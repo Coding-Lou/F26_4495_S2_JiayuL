@@ -1,5 +1,6 @@
 package com.jay.outdoor.activity.service;
 
+import com.jay.outdoor.activity.dto.MyRegistrationStatusResponse;
 import com.jay.outdoor.activity.entity.EventRegistration;
 import com.jay.outdoor.activity.entity.GroupEvent;
 import com.jay.outdoor.activity.entity.GroupEventStatus;
@@ -8,6 +9,8 @@ import com.jay.outdoor.activity.redis.AdmissionResult;
 import com.jay.outdoor.activity.redis.GroupEventSeatStore;
 import com.jay.outdoor.activity.repository.EventRegistrationRepository;
 import com.jay.outdoor.activity.repository.GroupEventRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -17,8 +20,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,20 +38,23 @@ public class EventRegistrationService {
     private final GroupEventRepository groupEventRepository;
     private final TransactionTemplate transactionTemplate;
     private final GroupEventSeatStore groupEventSeatStore;
+    private final Counter redisReleaseFailed;
 
     public EventRegistrationService(EventRegistrationRepository eventRegistrationRepository,
                                     Clock clock,
                                     GroupEventRepository groupEventRepository,
                                     PlatformTransactionManager transactionManager,
-                                    GroupEventSeatStore groupEventSeatStore) {
+                                    GroupEventSeatStore groupEventSeatStore,
+                                    MeterRegistry meterRegistry) {
         this.eventRegistrationRepository = eventRegistrationRepository;
         this.clock = clock;
         this.groupEventRepository = groupEventRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.groupEventSeatStore = groupEventSeatStore;
+        this.redisReleaseFailed = meterRegistry.counter("groupevent.redis.release.failed");
     }
 
-    public JoinEventResult join(UUID eventId, String participantSubject) {
+    public MyRegistrationStatusResponse join(UUID eventId, String participantSubject) {
         if (eventId == null) {
             throw new EventRegistrationValidationException("eventId", "Event id is null");
         }
@@ -73,38 +83,40 @@ public class EventRegistrationService {
                         .findByEventIdAndParticipantSubjectAndStatusIn(
                                 eventId, participantSubject, RegistrationStatus.ACTIVE_STATUSES);
                 if (check.isPresent()) {
-                    yield new JoinEventResult(check.get(), false);
+                    yield MyRegistrationStatusResponse.fromRegistration(check.get());
                 }
-                log.debug("Redis admission is pending without a visible registration for event {} and subject {}",
-                        eventId, participantSubject);
-                throw new RegistrationPendingException(eventId);
+                yield MyRegistrationStatusResponse.queued();
             }
-            case ADMITTED -> {
-                JoinEventResult result;
-                try {
-                    result = joinInPostgres(eventId, participantSubject);
-                } catch (RuntimeException e) {
-                    releaseRedisSeat(eventId, participantSubject);
-                    throw e;
-                }
-                if (!result.created()) {
-                    releaseRedisSeat(eventId, participantSubject);
-                }
-                yield result;
-            }
+            case ADMITTED -> MyRegistrationStatusResponse.queued();
         };
     }
 
     private void releaseRedisSeat(UUID eventId, String participantSubject) {
         try {
             if (!groupEventSeatStore.release(eventId, participantSubject)) {
-                log.error("Redis seat release removed no user for event {} and subject {}",
-                        eventId, participantSubject);
+                redisReleaseFailed.increment();
+                log.error("Redis seat release removed no user for event {} and subject fingerprint {}",
+                        eventId, subjectFingerprint(participantSubject));
             }
         } catch (RuntimeException e) {
-            log.error("Redis seat release failed for event {} and subject {}",
-                    eventId, participantSubject, e);
+            redisReleaseFailed.increment();
+            log.error("Redis seat release failed for event {} and subject fingerprint {} (cause: {})",
+                    eventId, subjectFingerprint(participantSubject), e.getClass().getSimpleName());
         }
+    }
+
+    private static String subjectFingerprint(String subject) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(subject.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest, 0, 6);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
+        }
+    }
+
+    public JoinEventResult joinAfterAdmission(UUID eventId, String subject) {
+        return joinInPostgres(eventId, subject);
     }
 
 
@@ -194,6 +206,35 @@ public class EventRegistrationService {
         }
 
         return Boolean.TRUE.equals(result);
+    }
+
+    public MyRegistrationStatusResponse getMyRegistrationStatus(UUID eventId, String participantSubject) {
+        if (eventId == null) {
+            throw new EventRegistrationValidationException("eventId", "Event id is null");
+        }
+        if (participantSubject == null || participantSubject.isBlank()) {
+            throw new EventRegistrationValidationException("participantSubject", "Participant subject is required");
+        }
+        if (!groupEventRepository.existsById(eventId)) {
+            throw new EventNotFoundException();
+        }
+
+        Optional<EventRegistration> registration = eventRegistrationRepository
+                .findByEventIdAndParticipantSubjectAndStatusIn(
+                        eventId, participantSubject, RegistrationStatus.ACTIVE_STATUSES);
+        if (registration.isPresent()) {
+            return MyRegistrationStatusResponse.fromRegistration(registration.get());
+        }
+
+        try {
+            if (groupEventSeatStore.isAdmitted(eventId, participantSubject)) {
+                return MyRegistrationStatusResponse.queued();
+            }
+        } catch (RedisConnectionFailureException | QueryTimeoutException e) {
+            throw new RedisAdmissionUnavailableException(eventId, e);
+        }
+
+        return MyRegistrationStatusResponse.notRegistered();
     }
 
 

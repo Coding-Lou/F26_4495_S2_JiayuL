@@ -29,6 +29,13 @@ const TripPreparationPage = lazyPage(
 )
 // My Plans (FEATURE-013 D1): one chunk.
 const PlansPage = lazyPage(() => import("./PlansPage"), "PlansPage")
+// Group Events (FEATURE-015): three chunks, sharing the feature's code.
+const EventsPage = lazyPage(() => import("./EventsPage"), "EventsPage")
+const MyEventsPage = lazyPage(() => import("./MyEventsPage"), "MyEventsPage")
+const EventDetailPage = lazyPage(
+  () => import("./EventDetailPage"),
+  "EventDetailPage",
+)
 // My Memories (FEATURE-009 D3): three chunks. Create and Edit share the
 // editor's chunk.
 const MemoriesPage = lazyPage(() => import("./MemoriesPage"), "MemoriesPage")
@@ -93,6 +100,30 @@ export function PlansRoute() {
   return (
     <Suspense fallback={<ShellFallback />}>
       <PlansPage />
+    </Suspense>
+  )
+}
+
+export function EventsRoute() {
+  return (
+    <Suspense fallback={<ShellFallback />}>
+      <EventsPage />
+    </Suspense>
+  )
+}
+
+export function MyEventsRoute() {
+  return (
+    <Suspense fallback={<ShellFallback />}>
+      <MyEventsPage />
+    </Suspense>
+  )
+}
+
+export function EventDetailRoute() {
+  return (
+    <Suspense fallback={<ShellFallback />}>
+      <EventDetailPage />
     </Suspense>
   )
 }

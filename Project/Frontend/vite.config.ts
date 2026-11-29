@@ -27,6 +27,8 @@ export default defineConfig({
     // in its local storage mode, the signed photo URLs under
     // `/api/memories/local-photos/`, which are root-relative.
     // FEATURE-011 adds plan-service: the owner Plan endpoints, `/api/plans`.
+    // FEATURE-015 adds activity-service: the registration endpoints of Group
+    // Events, `/api/group-events/**`. Nothing else of it.
     proxy: {
       "/api/planner": {
         target: "http://localhost:8083",
@@ -45,6 +47,9 @@ export default defineConfig({
       },
       "/api/plans": {
         target: "http://localhost:8086",
+      },
+      "/api/group-events": {
+        target: "http://localhost:8084",
       },
     },
   },

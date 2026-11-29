@@ -18,9 +18,10 @@ Do not scan the whole backend to answer a frontend question; `FRONTEND_CONTEXT.m
 
 ## Roadmap
 
-- FEATURE-001 to FEATURE-014: PASS / FROZEN (014 Plan → Memory Bridge, the final product feature, 2026-10-20). There is no FEATURE-015.
-- **Functional development: COMPLETE.** Final Full Regression PASS (classification B, 2026-10-21; Release / Product Gate accepted; LOW backlog FR4-1, FR4-2; record `.claude/state/final-regression-2026-10-20.md`).
-- **Feature freeze: ACTIVE.** Next phase: **Demo Preparation + Deployment Preparation**, started only on explicit instruction; no new feature number.
+- FEATURE-001 to FEATURE-014: PASS / FROZEN (014 Plan → Memory Bridge, 2026-10-20).
+- **Functional development of FEATURE-001 to FEATURE-014: COMPLETE.** Final Full Regression PASS (classification B, 2026-10-21; Release / Product Gate accepted; LOW backlog FR4-1, FR4-2; record `.claude/state/final-regression-2026-10-20.md`).
+- **FEATURE-015 Group Events (frontend only): IN PROGRESS.** The freeze was reopened on 2026-11-29 by explicit user decision for this feature only (PRD §26). The backend is `activity-service` (consolidated into `main`); frontend work never edits backend code, never creates events, and never calls `POST /api/group-events`. Spec `docs/features/015-group-events.md`, contract `docs/features/015-group-events-api-contract.md`, runbook `docs/features/015-group-events-integration-runbook.md`.
+- **Feature freeze: ACTIVE except FEATURE-015.** Next phase: **Demo Preparation + Deployment Preparation**, started only on explicit instruction; no new feature number beyond 015.
 
 The freeze, reopened on 2026-10-19 for 011–014 only, resumed after FEATURE-014: only fixes, polish, performance, deployment, documentation, and demo work, unless the user approves a new capability. Feature boundaries: PRD §11.2, `FRONTEND_CONTEXT.md` §9.
 
@@ -58,11 +59,11 @@ Variants: 3D features go lead → `ui-ux` + `three-d` (3D contract, then Blender
 
 ## Commands and local services
 
-Frontend, from `Project/Frontend/`: `npm run dev` (pinned to `http://localhost:5173`, required by Keycloak), `npm run build` (`tsc -b` then `vite build`), `npm run lint`. There is no test runner.
+Frontend, from `Project/Frontend/`: `npm run dev` (pinned to `http://localhost:5173`, required by Keycloak), `npm run build` (`tsc -b` then `vite build`), `npm run lint`, `npm test` (Vitest; added with FEATURE-015, covers the events feature only).
 
 Backend, from `Project/Backend/` (Maven multi-module, Java 21; no parent `mvnw`, use `mvn`): `mvn -pl <module> test` (single class `-Dtest=ClassName`), `mvn -pl <module> spring-boot:run`. If `mvn` is not on the PATH, the Maven the module wrappers downloaded under `~/.m2/wrapper/dists/` works. When starting a service from a shell, strip the quotes from the `Project/.env` values before exporting `POSTGRES_USER` / `POSTGRES_PASSWORD`.
 
-Ports: user 8081, trail 8082, recommendation 8083, memory 8085, plan 8086; Keycloak 8180 (realm `outdoor-trip`, configured by hand; no realm export). `api-gateway` (8080) and `activity-service` (8084) are empty shells; the browser reaches services only through the Vite dev proxy.
+Ports: user 8081, trail 8082, recommendation 8083, memory 8085, plan 8086; Keycloak 8180 (realm `outdoor-trip`, configured by hand; no realm export). `activity-service` (8084; Group Events: Postgres `activity_db`, Redis admission and Streams) is a real service since FEATURE-015; `api-gateway` (8080) is an empty shell; the browser reaches services only through the Vite dev proxy.
 
 Infrastructure, from `Project/`: `docker compose up -d` starts PostGIS/PostgreSQL and Keycloak only. `Project/docker/postgres/init-databases.sql` creates `user_db`, `trail_db`, `memory_db`, and `plan_db` on a fresh volume only; an older volume needs a one-time `CREATE DATABASE <name>;` (through `docker exec` and `psql`; `memory_db` and `plan_db` already exist on the development volume). **Never delete or recreate the volume or an existing database.** Memory photos are stored locally by default in `memory-service/.local-storage/` (git-ignored).
 

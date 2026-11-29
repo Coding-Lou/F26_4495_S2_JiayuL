@@ -7,6 +7,13 @@ interface ImportMetaEnv {
   readonly VITE_KEYCLOAK_REALM?: string
   /** The public web client. There is no client secret. */
   readonly VITE_KEYCLOAK_CLIENT_ID?: string
+  /**
+   * Development only (FEATURE-015 D3): "true" turns on sample event facts in
+   * `npm run dev`. A production build ignores it.
+   */
+  readonly VITE_GROUP_EVENTS_FIXTURES?: string
+  /** Development only: comma-separated real backend event UUIDs. */
+  readonly VITE_GROUP_EVENTS_FIXTURE_IDS?: string
 }
 
 interface ImportMeta {

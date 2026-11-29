@@ -1,6 +1,6 @@
 # Frontend Project Context
 
-Current implementation state of the Outdoor Trip Companion: what an agent needs to change the application safely. State as of 2026-10-21: FEATURE-001 to FEATURE-014 PASS / FROZEN (014 is the final product feature; there is no FEATURE-015); Final Full Regression PASS (classification B) and release gate accepted, so functional development is complete; the feature freeze is active; demo and deployment preparation are next (deployment gaps in §11). Paths are relative to the repository root.
+Current implementation state of the Outdoor Trip Companion: what an agent needs to change the application safely. State as of 2026-11-29: FEATURE-001 to FEATURE-014 PASS / FROZEN; Final Full Regression PASS (classification B, 2026-10-21) and release gate accepted for them; FEATURE-015 Group Events (frontend only) implemented, browser QA incomplete; the feature freeze is otherwise active; demo and deployment preparation are next (deployment gaps in §11). Paths are relative to the repository root.
 
 - Product intent: `docs/PRODUCT_REQUIREMENTS.md`. Visual rules: `docs/DESIGN_SYSTEM.md`.
 - Per-feature detail (acceptance criteria, decisions, QA, repairs): `docs/features/<feature>.md`; checkpoints `.claude/state/features/`; post-freeze polish `.claude/state/polish/`; cross-feature regressions `.claude/state/final-regression.md` (2026-10-19, 001–010) and `.claude/state/final-regression-2026-10-20.md` (final, 001–014; LOW backlog FR4-1, FR4-2).
@@ -25,7 +25,8 @@ Journey: **Discover → Plan → Prepare → Finish preparation → saved Plan �
 | 011 Plan Foundation & Finish Preparation | `plan-service`; **Finish preparation** in the Studio | PASS / FROZEN |
 | 012 Ready-to-Go 3D Completion | `ready_to_go` clip after a confirmed save; "Ready for the trail." completion | PASS / FROZEN |
 | 013 My Plans & Calendar | `/plans`: Upcoming / Past, monthly calendar, inline Plan detail, delete; **Plans** header link; Continue → `/plans` | PASS / FROZEN |
-| 014 Plan → Memory Bridge | `/plans` selected Past curated Plan: Add memory / View memory, derived from the owner's Memories; `/memories/new?trail=&date=` | PASS / FROZEN; final product feature |
+| 014 Plan → Memory Bridge | `/plans` selected Past curated Plan: Add memory / View memory, derived from the owner's Memories; `/memories/new?trail=&date=` | PASS / FROZEN |
+| 015 Group Events | `/events`, `/events/mine`, `/events/:eventId`: join, poll, recover, cancel against `activity-service`; reads behind an adapter | Implemented; QA pending |
 
 Approved changes without a feature number, all PASS: viewport-driven Discover and the curated/synthetic trail dataset (2026-10-17); planner no-preference semantics, planner duration modes, Discover trail name search, final polish (2026-10-19).
 
@@ -41,13 +42,15 @@ Backend: Java 21 / Spring Boot 4.1.1, Maven multi-module, `Project/Backend/`.
 | `memory-service` | 8085 | Memories: owner CRUD, public reads, photos |
 | `plan-service` | 8086 | Plans: idempotent create, list, read, soft delete |
 | `api-gateway` | 8080 | Shell only: no routes, security, or CORS |
-| `activity-service` | 8084 | Empty shell (activity is served by trail-service) |
+| `activity-service` | 8084 | Group event creation, admission, registration, cancellation, and registration status |
 
 Databases (Flyway per module): `user_db`, `trail_db` (PostGIS), `memory_db`, `plan_db`; no cross-database foreign keys; recommendation-service has none. `Project/docker/postgres/init-databases.sql` creates them only on a fresh volume; an older volume needs a one-time `CREATE DATABASE …`; never delete the volume or a database. `Project/docker-compose.yml` starts PostgreSQL/PostGIS and Keycloak 26.7.4 only. External: Keycloak issuer `http://localhost:8180/realms/outdoor-trip`, OpenAI Java SDK (`OpenAIOkHttpClient.fromEnv()`: `OPENAI_API_KEY`, `OPENAI_BASE_URL`), Open-Meteo (`weather.base-url`, env `WEATHER_BASE_URL`, default `https://api.open-meteo.com`). Every `spring.*` and `services.*` value is overridable by environment variable (Spring relaxed binding).
 
 **Container packaging** (deployment only; no product behavior): each service's `Dockerfile` and `Project/Frontend/Dockerfile` build one image per component for every environment. The frontend image is static nginx (non-root, port 8080) with no API routing and no baked environment values. The Local Demo (`deploy/local-demo/`, `scripts/demo-up.sh`; see its README) runs these images with an `edge` reverse proxy in the Ingress role, a demo realm import, and an external OpenAI mock.
 
 ## 3. Backend Capabilities
+
+**Activity service (group events).** `GET /api/group-events/{eventId}/registrations/me` requires a bearer JWT and uses only its subject; clients cannot choose a subject. It returns `200` with `{ "status": "CONFIRMED", "registration": { "id": "...", "eventId": "...", "status": "CONFIRMED", "createdAt": "..." } }` for an existing confirmed registration, `{ "status": "QUEUED", "registration": null }` when Redis has admitted the user but Postgres has no registration, or `{ "status": "NOT_REGISTERED", "registration": null }` when neither store has the user. Active Postgres rows with status `PENDING`, `REVIEW`, or `WAITLISTED` return that status and registration details; `REVIEW` and `WAITLISTED` have no producers yet. `POST /api/group-events/{eventId}/registrations` returns `202` with the same `QUEUED` body when Redis admits or recognizes an unconfirmed user; a duplicate with a visible registration returns `200` and that registration. A consumer writes newly admitted users to Postgres asynchronously. An unknown event returns `404 EVENT_NOT_FOUND`; missing authentication returns `401`; Redis unavailable after no Postgres registration returns `503 REDIS_ADMISSION_UNAVAILABLE`. Confirmed registrations remain readable when Redis is unavailable.
 
 **User service.** Validates JWTs; auto-creates the profile from `sub`, `email`, `name` → `preferred_username`; CRUD on the caller's gear only (soft delete). No registration, password, or profile-editing endpoints.
 
@@ -173,7 +176,7 @@ Spec 002. Code in `src/features/auth/`; `authSession.ts` is the only importer of
 
 **Keycloak setup** (manual for development; the only realm export is the Local Demo's, `deploy/local-demo/keycloak/`, never used by other environments): `outdoor-web` public, standard flow only, PKCE S256; redirect URIs `http://localhost:5173/auth/callback` and `/silent-check-sso.html`; post-logout `http://localhost:5173/`; web origin `http://localhost:5173`. Realm: registration on, access token 300 s, SSO idle 30 min, max 12 h, password ≥ 8. Login theme in `Project/docker/keycloak/themes/outdoor-trip-companion/`. The dev server is pinned to 5173; `npm run preview` cannot sign in.
 
-**Development proxy** (`vite.config.ts`; the only browser path, no gateway): `/api/planner/**`, `/api/recommendations/pack` → 8083; `/api/trails/**` → 8082; `/api/users/me/gear/**` → 8081; `/api/memories/**` → 8085; `/api/plans/**` → 8086. Nothing else.
+**Development proxy** (`vite.config.ts`; the only browser path, no gateway): `/api/planner/**`, `/api/recommendations/pack` → 8083; `/api/trails/**` → 8082; `/api/users/me/gear/**` → 8081; `/api/memories/**` → 8085; `/api/plans/**` → 8086; `/api/group-events/**` → 8084. Nothing else.
 
 ## 8. Frontend Architecture
 
@@ -190,6 +193,7 @@ Spec 002. Code in `src/features/auth/`; `authSession.ts` is the only importer of
 | `/gear` | My Gear | Protected |
 | `/memories`, `/new`, `/:memoryId`, `/:memoryId/edit` | My Memories | Protected. `/new?trail=<uuid>&date=<YYYY-MM-DD>` preselects (each optional; `date` only if ISO and ≤ today, else ignored) |
 | `/plans` | My Plans | Protected. `?plan=<id>` = the user-selected Plan (written with `replace`; dropped after a successful load without it) |
+| `/events`, `/events/mine`, `/events/:eventId` | Group Events | Protected. Header and Menu link **Events** after Plans (`aria-current` on `/events` only). Spec 015 |
 | `*` | Not Found | Public; only user of `AppLayout` |
 
 `ProtectedRoute` renders nothing protected before a session is confirmed (presentation only; services enforce auth). The trip screens, My Gear, and My Memories use `components/layout/TripShell` + `TripHeader` (current link `aria-current="page"`). Route pages are lazy chunks (`pages/LazyRoutes.tsx`); the map and avatar runtimes are separate dynamic imports; a signed-out `/` loads no planner, Studio, `three`, or GLB code.
@@ -256,13 +260,22 @@ Grid, detail panel (non-modal ≥ 1024 px, sheet below), one Add/Edit dialog, in
 
 **Signed photo URLs** (both Memory features): presentation only — never stored, put in a URL, or used as keys. `usePhotoRecovery`: a failed or already-expired image refetches its query once, only if that result is older than 60 s; otherwise "Photo couldn't be shown". Lists load covers lazily; gallery photos only in an opened Detail.
 
+### Group Events (`features/events`; spec 015, contract `docs/features/015-group-events-api-contract.md`)
+
+- Backend: `activity-service` (8084) is in this repository (consolidated into `main` from `Dev_activity-service`; Postgres `activity_db`, Redis, Redis Streams poller). Consumed: `POST /api/group-events/{id}/registrations` (`202 QUEUED` or `200` state), `GET …/registrations/me`, `DELETE …/registrations` (`204` always). `POST /api/group-events` (create) is never called and there is no create UI. Production routing and CORS are open (as for Memories and Plans).
+- **No read API** for events (list, detail, my events). `adapters/eventReads.ts` is the interface; the production adapter rejects every read with `EventReadsUnavailable` (a designed limited state, never an empty list). `adapters/fixtures/` is dev-only: `import.meta.env.DEV` and `VITE_GROUP_EVENTS_FIXTURES=true` (ids from `VITE_GROUP_EVENTS_FIXTURE_IDS`), dynamically imported, absent from production builds. Fixtures supply facts only, never registration state.
+- **Registration state machine:** pure `model/registrationMachine.ts` (`transition(model, action)` → model + effects), `state/registrationStore.ts` (one store per subject and event: one poll loop, one in-flight join), `state/poller.ts` and `model/pollSchedule.ts` (1.0 s, 1.5 … 4.5 s, then 5 s; 60 s visible budget; pauses when hidden; three failed reads → `unknown`). `202` / `QUEUED` / `PENDING` = processing, never registered; join never retried; `503`, timeout, network = `unknown` (Register hidden until a read succeeds); cancel only from `confirmed`, then a status read decides. Request layer `api/registration.ts`, `api/eventRequest.ts` (20 s; 10 s polling reads).
+- **Session list** (production My events): `outdoor-trip-companion.events` in session storage, `{ v, owner, ids }`, ≤ 20, bound to the subject, cleared by `EventsSessionBoundary`; each id re-read from the backend (≤ 3 concurrent).
+- Query keys `["group-events", "reads" | "list" | "detail", subject, …]`. Dependencies: `events` → `trails`, `auth`, `services`, layout, `lib`, `planning/presentation.ts`; nothing imports `events`.
+- **Tests:** `npm test` (Vitest, jsdom, Testing Library; `vitest.config.ts`, `tsconfig.test.json`); 224 tests at acceptance of the implementation.
+
 ## 9. Upcoming Feature Boundaries
 
 From spec 011 §4; each feature's spec refines them.
 
 - **FEATURE-012 Ready-to-Go 3D Completion:** PASS / FROZEN (2026-10-20); current behavior in §8. Continue goes to `/plans` since FEATURE-013 (`continueTo` in `GearStudioScreen.tsx`); it never appends `?plan=`.
 - **FEATURE-013 My Plans & Calendar:** PASS / FROZEN (2026-10-20); current behavior in §8 My Plans. Range filters, if ever needed, are additive optional params.
-- **FEATURE-014 Plan → Memory Bridge:** PASS / FROZEN (2026-10-20), the final product feature; current behavior in §8 My Plans (Memory bridge) and My Memories. Past Plans on synthetic trails have no bridge. There is no FEATURE-015; the Final Full Regression passed (2026-10-21) and the feature freeze is active.
+- **FEATURE-014 Plan → Memory Bridge:** PASS / FROZEN (2026-10-20), current behavior in §8 My Plans (Memory bridge) and My Memories. Past Plans on synthetic trails have no bridge. The Final Full Regression passed (2026-10-21); FEATURE-015 (Group Events, §8) was added afterwards by an explicit decision (2026-11-29).
 
 ## 10. Frontend Feature Boundaries
 
@@ -282,6 +295,7 @@ src/lib/  src/pages/ (LazyRoutes.tsx)  src/services/apiClient.ts
 ## 11. Known Missing Backend Capabilities
 
 - Production routing: no gateway routes or general CORS. A deployment routes `/api/*` same-origin per service, as the Local Demo edge does (`deploy/local-demo/edge/nginx.conf`); a cloud deployment needs the equivalent Ingress rules. Memories also need an S3 bucket. Services have no health endpoint (no actuator); the demo checks their ports.
+- **Group Events (activity-service):** no event list, detail, or my-events read; no registration window on the event; no reason for a failed queued registration; no release of a `QUEUED` admission; a queued request that errors in processing can stay `QUEUED`; no production routing / CORS. See the contract doc §4.
 - `/query` does not validate `tripDate`; recommendation errors other than unsafe prompts and user-service outage can surface as `500`.
 - Recommendations omit weather, distance, derived gear, and intent; pack returns category booleans, not item ids.
 - Equipped gear per trip is session-only (Plans store no gear by design).

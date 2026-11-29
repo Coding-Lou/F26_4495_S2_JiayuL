@@ -11,6 +11,12 @@ const WIDE_HEADER_QUERY = "(min-width: 768px)"
 /** The Plans link marks itself as the current page here only (FEATURE-013 D3). */
 const PLANS_PATH = "/plans"
 
+/**
+ * The Events link marks itself as the current page on `/events` exactly,
+ * never on `/events/mine` or an event's page (FEATURE-015 section 3.2).
+ */
+const EVENTS_PATH = "/events"
+
 /** The Gear link marks itself as the current page here only (FEATURE-007 D13). */
 const GEAR_PATH = "/gear"
 
@@ -25,6 +31,8 @@ const HEADER_CONTENT = {
   brandEnd: "Companion",
   /** FEATURE-013 PL1 */
   plans: "Plans",
+  /** FEATURE-015 GE1 */
+  events: "Events",
   gear: "Gear",
   /** FEATURE-009 MM7 */
   memories: "Memories",
@@ -75,6 +83,7 @@ function TripAccount({ part }: TripAccountProps) {
 export function TripHeader({ surface }: TripHeaderProps) {
   const wide = useMediaQuery(WIDE_HEADER_QUERY)
   const onPlans = useMatch({ path: PLANS_PATH, end: true }) !== null
+  const onEvents = useMatch({ path: EVENTS_PATH, end: true }) !== null
   const onGear = useMatch({ path: GEAR_PATH, end: true }) !== null
   const onMemories = useMatch({ path: MEMORIES_PATH, end: true }) !== null
 
@@ -95,6 +104,13 @@ export function TripHeader({ surface }: TripHeaderProps) {
             {HEADER_CONTENT.plans}
           </Link>
           <Link
+            to={EVENTS_PATH}
+            className="trip-control trip-nav-link"
+            aria-current={onEvents ? "page" : undefined}
+          >
+            {HEADER_CONTENT.events}
+          </Link>
+          <Link
             to={GEAR_PATH}
             className="trip-control trip-nav-link"
             aria-current={onGear ? "page" : undefined}
@@ -111,7 +127,12 @@ export function TripHeader({ surface }: TripHeaderProps) {
           <TripAccount />
         </div>
       ) : (
-        <TripMenu onPlans={onPlans} onGear={onGear} onMemories={onMemories} />
+        <TripMenu
+          onPlans={onPlans}
+          onEvents={onEvents}
+          onGear={onGear}
+          onMemories={onMemories}
+        />
       )}
     </header>
   )
@@ -120,6 +141,8 @@ export function TripHeader({ surface }: TripHeaderProps) {
 type TripMenuProps = {
   /** The page is My Plans: its row is marked as the current page. */
   onPlans: boolean
+  /** The page is the event list: its row is marked as the current page. */
+  onEvents: boolean
   /** The page is My Gear: its row is marked as the current page. */
   onGear: boolean
   /** The page is My Memories: its row is marked as the current page. */
@@ -132,7 +155,7 @@ type TripMenuProps = {
  * closes on Escape, a press outside, or focus leaving it. While sign-out is
  * working it stays open and its row shows the working state.
  */
-function TripMenu({ onPlans, onGear, onMemories }: TripMenuProps) {
+function TripMenu({ onPlans, onEvents, onGear, onMemories }: TripMenuProps) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const buttonId = useId()
@@ -190,6 +213,13 @@ function TripMenu({ onPlans, onGear, onMemories }: TripMenuProps) {
             aria-current={onPlans ? "page" : undefined}
           >
             {HEADER_CONTENT.plans}
+          </Link>
+          <Link
+            to={EVENTS_PATH}
+            className="trip-control trip-menu-link"
+            aria-current={onEvents ? "page" : undefined}
+          >
+            {HEADER_CONTENT.events}
           </Link>
           <Link
             to={GEAR_PATH}
