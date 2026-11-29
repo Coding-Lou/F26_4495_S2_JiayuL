@@ -14,6 +14,8 @@ const HEADER_CONTENT = {
   brandEnd: "Companion",
   /** FEATURE-013 PL1 */
   plans: "Plans",
+  /** FEATURE-015 GE1 */
+  events: "Events",
   gear: "Gear",
   /** FEATURE-009 MM7 */
   memories: "Memories",
@@ -68,6 +70,9 @@ export function HomeHeader() {
         <div className="home-header-end">
           <Link to="/plans" className="home-control home-nav-link">
             {HEADER_CONTENT.plans}
+          </Link>
+          <Link to="/events" className="home-control home-nav-link">
+            {HEADER_CONTENT.events}
           </Link>
           <Link to="/gear" className="home-control home-nav-link">
             {HEADER_CONTENT.gear}
@@ -144,6 +149,9 @@ function HomeMenu() {
           <HomeAccount part="identity" />
           <Link to="/plans" className="home-control home-menu-link">
             {HEADER_CONTENT.plans}
+          </Link>
+          <Link to="/events" className="home-control home-menu-link">
+            {HEADER_CONTENT.events}
           </Link>
           <Link to="/gear" className="home-control home-menu-link">
             {HEADER_CONTENT.gear}
