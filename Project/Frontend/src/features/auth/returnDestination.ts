@@ -33,6 +33,13 @@ const TRIP_PREPARATION_PATH =
 const MEMORIES_PATH =
   /^\/memories(?:\/new|\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:\/edit)?)?$/
 
+/**
+ * Group Events (FEATURE-015 section 3.1): `/events`, `/events/mine`, and
+ * `/events/<uuid>`. Pathname only.
+ */
+const EVENTS_PATH =
+  /^\/events(?:\/mine|\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?$/
+
 /** True only for the application's protected routes, as in-application paths. */
 export function isProtectedPath(path: string): boolean {
   return (
@@ -40,6 +47,7 @@ export function isProtectedPath(path: string): boolean {
     path === "/gear" ||
     // My Plans (FEATURE-013 D2). Pathname only: `?plan=` is never carried.
     path === "/plans" ||
+    EVENTS_PATH.test(path) ||
     TRAIL_DETAIL_PATH.test(path) ||
     TRIP_PREPARATION_PATH.test(path) ||
     MEMORIES_PATH.test(path)

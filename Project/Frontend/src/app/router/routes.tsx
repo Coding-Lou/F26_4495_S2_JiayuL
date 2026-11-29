@@ -9,12 +9,15 @@ import {
 import { GearStudioRoute } from "@/pages/GearStudioRoute"
 import {
   DiscoverRoute,
+  EventDetailRoute,
+  EventsRoute,
   GearRoute,
   HomeRoute,
   MemoriesRoute,
   MemoryCreateRoute,
   MemoryDetailRoute,
   MemoryEditRoute,
+  MyEventsRoute,
   PlansRoute,
   TrailDetailRoute,
   TripPreparationRoute,
@@ -66,6 +69,11 @@ export const appRoutes: RouteObject[] = [
       // My Plans (FEATURE-013 D1), in the same trip shell. One route: the
       // selected Plan is the `plan` search parameter, never a path segment.
       { path: "plans", element: <PlansRoute /> },
+      // Group Events (FEATURE-015 D1), in the same trip shell. The static
+      // `mine` segment ranks above `:eventId`, and is never an event id.
+      { path: "events", element: <EventsRoute /> },
+      { path: "events/mine", element: <MyEventsRoute /> },
+      { path: "events/:eventId", element: <EventDetailRoute /> },
       // My Memories (FEATURE-009 D1–D3), in the same trip shell. The static
       // `new` segment ranks above `:memoryId`.
       { path: "memories", element: <MemoriesRoute /> },

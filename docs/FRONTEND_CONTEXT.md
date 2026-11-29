@@ -1,6 +1,6 @@
 # Frontend Project Context
 
-Current implementation state of the Outdoor Trip Companion: what an agent needs to change the application safely. State as of 2026-10-20: FEATURE-001 to FEATURE-014 PASS / FROZEN (014 is the final product feature; there is no FEATURE-015); the feature freeze is active; Final Full Regression is next. Paths are relative to the repository root.
+Current implementation state of the Outdoor Trip Companion: what an agent needs to change the application safely. State as of 2026-11-29: FEATURE-001 to FEATURE-014 PASS / FROZEN; FEATURE-015 Group Events (frontend only) implemented, awaiting QA; the feature freeze is otherwise active; Final Full Regression is next. Paths are relative to the repository root.
 
 - Product intent: `docs/PRODUCT_REQUIREMENTS.md`. Visual rules: `docs/DESIGN_SYSTEM.md`.
 - Per-feature detail (acceptance criteria, decisions, QA, repairs): `docs/features/<feature>.md`; checkpoints `.claude/state/features/`; post-freeze polish `.claude/state/polish/`; cross-feature regression `.claude/state/final-regression.md`.
@@ -25,7 +25,8 @@ Journey: **Discover → Plan → Prepare → Finish preparation → saved Plan �
 | 011 Plan Foundation & Finish Preparation | `plan-service`; **Finish preparation** in the Studio | PASS / FROZEN |
 | 012 Ready-to-Go 3D Completion | `ready_to_go` clip after a confirmed save; "Ready for the trail." completion | PASS / FROZEN |
 | 013 My Plans & Calendar | `/plans`: Upcoming / Past, monthly calendar, inline Plan detail, delete; **Plans** header link; Continue → `/plans` | PASS / FROZEN |
-| 014 Plan → Memory Bridge | `/plans` selected Past curated Plan: Add memory / View memory, derived from the owner's Memories; `/memories/new?trail=&date=` | PASS / FROZEN; final product feature |
+| 014 Plan → Memory Bridge | `/plans` selected Past curated Plan: Add memory / View memory, derived from the owner's Memories; `/memories/new?trail=&date=` | PASS / FROZEN |
+| 015 Group Events | `/events`, `/events/mine`, `/events/:eventId`: join, poll, recover, cancel against `activity-service`; reads behind an adapter | Implemented; QA pending |
 
 Approved changes without a feature number, all PASS: viewport-driven Discover and the curated/synthetic trail dataset (2026-10-17); planner no-preference semantics, planner duration modes, Discover trail name search, final polish (2026-10-19).
 
@@ -171,7 +172,7 @@ Spec 002. Code in `src/features/auth/`; `authSession.ts` is the only importer of
 
 **Keycloak setup** (manual; no realm export): `outdoor-web` public, standard flow only, PKCE S256; redirect URIs `http://localhost:5173/auth/callback` and `/silent-check-sso.html`; post-logout `http://localhost:5173/`; web origin `http://localhost:5173`. Realm: registration on, access token 300 s, SSO idle 30 min, max 12 h, password ≥ 8. Login theme in `Project/docker/keycloak/themes/outdoor-trip-companion/`. The dev server is pinned to 5173; `npm run preview` cannot sign in.
 
-**Development proxy** (`vite.config.ts`; the only browser path, no gateway): `/api/planner/**`, `/api/recommendations/pack` → 8083; `/api/trails/**` → 8082; `/api/users/me/gear/**` → 8081; `/api/memories/**` → 8085; `/api/plans/**` → 8086. Nothing else.
+**Development proxy** (`vite.config.ts`; the only browser path, no gateway): `/api/planner/**`, `/api/recommendations/pack` → 8083; `/api/trails/**` → 8082; `/api/users/me/gear/**` → 8081; `/api/memories/**` → 8085; `/api/plans/**` → 8086; `/api/group-events/**` → 8084. Nothing else.
 
 ## 8. Frontend Architecture
 
@@ -188,6 +189,7 @@ Spec 002. Code in `src/features/auth/`; `authSession.ts` is the only importer of
 | `/gear` | My Gear | Protected |
 | `/memories`, `/new`, `/:memoryId`, `/:memoryId/edit` | My Memories | Protected. `/new?trail=<uuid>&date=<YYYY-MM-DD>` preselects (each optional; `date` only if ISO and ≤ today, else ignored) |
 | `/plans` | My Plans | Protected. `?plan=<id>` = the user-selected Plan (written with `replace`; dropped after a successful load without it) |
+| `/events`, `/events/mine`, `/events/:eventId` | Group Events | Protected. Header and Menu link **Events** after Plans (`aria-current` on `/events` only). Spec 015 |
 | `*` | Not Found | Public; only user of `AppLayout` |
 
 `ProtectedRoute` renders nothing protected before a session is confirmed (presentation only; services enforce auth). The trip screens, My Gear, and My Memories use `components/layout/TripShell` + `TripHeader` (current link `aria-current="page"`). Route pages are lazy chunks (`pages/LazyRoutes.tsx`); the map and avatar runtimes are separate dynamic imports; a signed-out `/` loads no planner, Studio, `three`, or GLB code.
@@ -254,6 +256,15 @@ Grid, detail panel (non-modal ≥ 1024 px, sheet below), one Add/Edit dialog, in
 
 **Signed photo URLs** (both Memory features): presentation only — never stored, put in a URL, or used as keys. `usePhotoRecovery`: a failed or already-expired image refetches its query once, only if that result is older than 60 s; otherwise "Photo couldn't be shown". Lists load covers lazily; gallery photos only in an opened Detail.
 
+### Group Events (`features/events`; spec 015, contract `docs/features/015-group-events-api-contract.md`)
+
+- Backend: `activity-service` (8084) exists only on branch `Dev_activity-service` (not merged here; read with `git show`). Consumed: `POST /api/group-events/{id}/registrations` (`202 QUEUED` or `200` state), `GET …/registrations/me`, `DELETE …/registrations` (`204` always). `POST /api/group-events` (create) is never called and there is no create UI. Production routing and CORS are open (as for Memories and Plans).
+- **No read API** for events (list, detail, my events). `adapters/eventReads.ts` is the interface; the production adapter rejects every read with `EventReadsUnavailable` (a designed limited state, never an empty list). `adapters/fixtures/` is dev-only: `import.meta.env.DEV` and `VITE_GROUP_EVENTS_FIXTURES=true` (ids from `VITE_GROUP_EVENTS_FIXTURE_IDS`), dynamically imported, absent from production builds. Fixtures supply facts only, never registration state.
+- **Registration state machine:** pure `model/registrationMachine.ts` (`transition(model, action)` → model + effects), `state/registrationStore.ts` (one store per subject and event: one poll loop, one in-flight join), `state/poller.ts` and `model/pollSchedule.ts` (1.0 s, 1.5 … 4.5 s, then 5 s; 60 s visible budget; pauses when hidden; three failed reads → `unknown`). `202` / `QUEUED` / `PENDING` = processing, never registered; join never retried; `503`, timeout, network = `unknown` (Register hidden until a read succeeds); cancel only from `confirmed`, then a status read decides. Request layer `api/registration.ts`, `api/eventRequest.ts` (20 s; 10 s polling reads).
+- **Session list** (production My events): `outdoor-trip-companion.events` in session storage, `{ v, owner, ids }`, ≤ 20, bound to the subject, cleared by `EventsSessionBoundary`; each id re-read from the backend (≤ 3 concurrent).
+- Query keys `["group-events", "reads" | "list" | "detail", subject, …]`. Dependencies: `events` → `trails`, `auth`, `services`, layout, `lib`, `planning/presentation.ts`; nothing imports `events`.
+- **Tests:** `npm test` (Vitest, jsdom, Testing Library; `vitest.config.ts`, `tsconfig.test.json`); 224 tests at acceptance of the implementation.
+
 ## 9. Upcoming Feature Boundaries
 
 From spec 011 §4; each feature's spec refines them.
@@ -279,6 +290,7 @@ src/lib/  src/pages/ (LazyRoutes.tsx)  src/services/apiClient.ts
 
 ## 11. Known Missing Backend Capabilities
 
+- **Group Events (activity-service):** no event list, detail, or my-events read; no registration window on the event; no reason for a failed queued registration; no release of a `QUEUED` admission; a queued request that errors in processing can stay `QUEUED`; no production routing / CORS. See the contract doc §4.
 - Production routing: no gateway routes or general CORS, so a deployed build reaches no API; Memories also need an S3 bucket.
 - `/query` does not validate `tripDate`; recommendation errors other than unsafe prompts and user-service outage can surface as `500`.
 - Recommendations omit weather, distance, derived gear, and intent; pack returns category booleans, not item ids.

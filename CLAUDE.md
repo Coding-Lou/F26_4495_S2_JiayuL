@@ -18,8 +18,9 @@ Do not scan the whole backend to answer a frontend question; `FRONTEND_CONTEXT.m
 
 ## Roadmap
 
-- FEATURE-001 to FEATURE-014: PASS / FROZEN (014 Plan → Memory Bridge, the final product feature, 2026-10-20). There is no FEATURE-015.
-- **Feature freeze: ACTIVE.** Next phase: **Final Full Regression** (not started; run only when the user asks), then approved final polish if necessary, demo preparation, and deployment preparation.
+- FEATURE-001 to FEATURE-014: PASS / FROZEN (014 Plan → Memory Bridge, 2026-10-20).
+- **FEATURE-015 Group Events (frontend only): IN PROGRESS.** The freeze was reopened on 2026-11-29 by explicit user decision for this feature only (PRD §26). The backend is `activity-service` on branch `Dev_activity-service`, not on `Dev_Frontend`; read it with `git show Dev_activity-service:<path>`; never merge it, switch branches, or edit backend code. Frontend must not create events and must not call `POST /api/group-events`.
+- **Feature freeze: ACTIVE except FEATURE-015.** Next phase: **Final Full Regression** (not started; run only when the user asks), then approved final polish if necessary, demo preparation, and deployment preparation.
 
 The freeze, reopened on 2026-10-19 for 011–014 only, resumed after FEATURE-014: only fixes, polish, performance, deployment, documentation, and demo work, unless the user approves a new capability. Feature boundaries: PRD §11.2, `FRONTEND_CONTEXT.md` §9.
 
@@ -57,7 +58,7 @@ Variants: 3D features go lead → `ui-ux` + `three-d` (3D contract, then Blender
 
 ## Commands and local services
 
-Frontend, from `Project/Frontend/`: `npm run dev` (pinned to `http://localhost:5173`, required by Keycloak), `npm run build` (`tsc -b` then `vite build`), `npm run lint`. There is no test runner.
+Frontend, from `Project/Frontend/`: `npm run dev` (pinned to `http://localhost:5173`, required by Keycloak), `npm run build` (`tsc -b` then `vite build`), `npm run lint`, `npm test` (Vitest; added with FEATURE-015, covers the events feature only).
 
 Backend, from `Project/Backend/` (Maven multi-module, Java 21; no parent `mvnw`, use `mvn`): `mvn -pl <module> test` (single class `-Dtest=ClassName`), `mvn -pl <module> spring-boot:run`. If `mvn` is not on the PATH, the Maven the module wrappers downloaded under `~/.m2/wrapper/dists/` works. When starting a service from a shell, strip the quotes from the `Project/.env` values before exporting `POSTGRES_USER` / `POSTGRES_PASSWORD`.
 

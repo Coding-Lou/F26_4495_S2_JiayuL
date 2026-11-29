@@ -1,0 +1,1222 @@
+/*
+ * FEATURE-015 — Group Events: one `paper` sheet on the trip shell's `ink`
+ * base for event discovery, the event page with its registration panel, and
+ * My events.
+ *
+ * Imported by the Events screens (EventsFrame), so it arrives with the Events
+ * chunks only. Every rule is scoped to .events. The shell, the header, the
+ * focus ring (`trip-control`), the secondary button (`trip-button`), and the
+ * entrance keyframes are in components/layout/trip-shell.css.
+ *
+ * Tokens come from docs/DESIGN_SYSTEM.md Version 2. Feature-level values come
+ * from docs/features/015-group-events.md; section numbers in comments refer
+ * to that specification. Tiers as My Plans: XL >=1680, L 1440-1679,
+ * M 1280-1439, S 1024-1279, T 768-1023, N <768.
+ */
+
+@layer components {
+  /* ------------------------------------------------------------------ *
+   * Per-tier values (section 6, 7.3, 13). N is the unprefixed block only
+   * because min-width queries cascade upward.
+   * ------------------------------------------------------------------ */
+  .events {
+    --events-ink-04: color-mix(in srgb, var(--color-ink) 4%, transparent);
+    --events-ink-08: color-mix(in srgb, var(--color-ink) 8%, transparent);
+    --events-ink-12: color-mix(in srgb, var(--color-ink) 12%, transparent);
+    --events-ink-16: color-mix(in srgb, var(--color-ink) 16%, transparent);
+
+    /* N, below 768px */
+    --events-sheet-top: 8px;
+    --events-sheet-bottom: 16px;
+    --events-sheet-pad: 20px;
+    --events-sheet-radius: 20px;
+    --events-h1-size: 1.75rem;
+    --events-h1-line: 2.125rem;
+    --events-support-size: 0.875rem;
+    --events-support-line: 1.25rem;
+    --events-date-col: 0px;
+    --events-row-gap: 16px;
+    --events-small-height: 36px;
+    --events-field-height: 44px;
+
+    @media (width < 360px) {
+      --events-sheet-pad: 16px;
+    }
+
+    /* T, 768-1023px */
+    @media (width >= 768px) {
+      --events-sheet-top: 16px;
+      --events-sheet-bottom: 24px;
+      --events-sheet-pad: 32px;
+      --events-sheet-radius: 24px;
+      --events-h1-size: 2rem;
+      --events-h1-line: 2.375rem;
+      --events-support-size: 1rem;
+      --events-support-line: 1.5rem;
+      --events-date-col: 112px;
+    }
+
+    /* S, 1024-1279px */
+    @media (width >= 1024px) {
+      --events-row-gap: 16px;
+    }
+
+    /* M, 1280-1439px */
+    @media (width >= 1280px) {
+      --events-sheet-pad: 40px;
+      --events-date-col: 128px;
+      --events-row-gap: 24px;
+    }
+
+    /* L, 1440-1679px */
+    @media (width >= 1440px) {
+      --events-sheet-bottom: 40px;
+      --events-sheet-pad: 48px;
+      --events-h1-size: 2.25rem;
+      --events-h1-line: 2.625rem;
+    }
+
+    /* XL, from 1680px */
+    @media (width >= 1680px) {
+      --events-sheet-pad: 56px;
+    }
+
+    /* Every control is 44px on a coarse pointer (section 13). */
+    @media (pointer: coarse) {
+      --events-small-height: 44px;
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Sheet (section 6): no shadow and no `overflow: hidden`, so no focus
+   * ring inside it is clipped. The transparent border is an edge in forced
+   * colors.
+   * ------------------------------------------------------------------ */
+  .events .events-sheet {
+    box-sizing: border-box;
+    width: min(100% - 2 * var(--trip-gutter), 1600px);
+    min-height: calc(
+      var(--trip-vh) - var(--trip-header-height) - var(--events-sheet-top) -
+        var(--events-sheet-bottom)
+    );
+    margin: var(--events-sheet-top) auto var(--events-sheet-bottom);
+    padding: var(--events-sheet-pad);
+    border: 1px solid transparent;
+    border-radius: var(--events-sheet-radius);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  .events .events-sheet[data-width="detail"] {
+    width: min(100% - 2 * var(--trip-gutter), 1440px);
+  }
+
+  /* Back row (section 3.3) on the `ink` base, above the sheet. */
+  .events .events-back-row {
+    box-sizing: border-box;
+    width: min(100% - 2 * var(--trip-gutter), 1440px);
+    margin: 8px auto 0;
+  }
+
+  .events .events-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    color: var(--color-snow);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 10px;
+  }
+
+  .events .events-back > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  @media (hover: hover) {
+    .events .events-back:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  .events .events-back-row + .events-sheet {
+    margin-top: 0;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Title block (section 6)
+   * ------------------------------------------------------------------ */
+  .events .events-title-block {
+    margin-bottom: 32px;
+  }
+
+  .events .events-title {
+    margin: 0;
+    font-size: var(--events-h1-size);
+    line-height: var(--events-h1-line);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .events .events-support {
+    margin: 8px 0 0;
+    color: var(--color-stone);
+    font-size: var(--events-support-size);
+    line-height: var(--events-support-line);
+  }
+
+  /* GE19: the development label. Static, not an alert. */
+  .events .events-dev-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    box-sizing: border-box;
+    max-width: 640px;
+    margin: 16px 0 0;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: var(--events-ink-04);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  .events .events-dev-label > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+  }
+
+  /* In-page navigation (section 3.3): text links, not tabs. */
+  .events .events-nav {
+    display: flex;
+    gap: 24px;
+    margin-top: 24px;
+  }
+
+  .events .events-nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 2px solid transparent;
+    border-radius: 2px;
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .events .events-nav-link[aria-current="page"] {
+    border-bottom-color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .events .events-nav-link:hover {
+      background-color: var(--events-ink-04);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Controls row (section 7.2)
+   * ------------------------------------------------------------------ */
+  .events .events-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  @media (width >= 768px) {
+    .events .events-controls {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px 16px;
+    }
+  }
+
+  .events .events-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .events .events-label {
+    padding: 0;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+  }
+
+  .events .events-search {
+    position: relative;
+  }
+
+  @media (width >= 768px) {
+    .events .events-search {
+      width: 320px;
+    }
+  }
+
+  .events .events-search-icon {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 12px;
+    width: 16px;
+    height: 100%;
+    color: var(--color-stone);
+    pointer-events: none;
+  }
+
+  .events .events-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--events-field-height);
+    padding: 0 12px;
+    border: 1px solid var(--color-stone);
+    border-radius: 10px;
+    background-color: var(--color-snow);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .events .events-search .events-input {
+    padding-inline: 36px 44px;
+  }
+
+  .events .events-input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .events .events-clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--events-small-height);
+    height: var(--events-small-height);
+    margin-block: auto;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .events .events-clear > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  @media (hover: hover) {
+    .events .events-clear:hover {
+      background-color: var(--events-ink-08);
+    }
+  }
+
+  .events .events-select {
+    min-width: 160px;
+  }
+
+  /* Status pills: a native radio group (DS 36.6) */
+  .events .events-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .events .events-pill {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .events .events-pill-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .events .events-pill-text {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--events-small-height);
+    padding: 0 16px;
+    border: 1px solid var(--events-ink-16);
+    border-radius: 9999px;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    transition: background-color var(--duration-fast) var(--ease-ui);
+  }
+
+  .events .events-pill-input:checked + .events-pill-text {
+    border-color: var(--color-ink);
+    background-color: var(--color-ink);
+    color: var(--color-snow);
+  }
+
+  @media (hover: hover) {
+    .events .events-pill-input:not(:checked):hover + .events-pill-text {
+      background-color: var(--events-ink-04);
+    }
+  }
+
+  .events .events-pill-input:focus-visible + .events-pill-text {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+  }
+
+  /* Result line and cap (section 7.4) */
+  .events .events-count {
+    margin: 0 0 16px;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  .events .events-capped {
+    margin: 12px 0 0;
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .events .events-partial {
+    margin: 0 0 16px;
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .events .events-no-match {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 560px;
+  }
+
+  .events .events-no-match > p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Event row (section 7.3): a typographic list, not cards.
+   * ------------------------------------------------------------------ */
+  .events .event-list {
+    max-width: 1040px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .events .event-item {
+    border-top: 1px solid var(--events-ink-12);
+  }
+
+  .events .event-item:last-child {
+    border-bottom: 1px solid var(--events-ink-12);
+  }
+
+  .events .event-row {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "date"
+      "main"
+      "end";
+    row-gap: 4px;
+    align-items: start;
+    padding: 14px 8px;
+    border-radius: 12px;
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-ui);
+  }
+
+  @media (width >= 768px) {
+    .events .event-row {
+      grid-template-columns: var(--events-date-col) minmax(0, 1fr) auto;
+      grid-template-areas: "date main end";
+      column-gap: var(--events-row-gap);
+      padding: 16px 12px;
+    }
+
+    /* My events without facts: the date column collapses. */
+    .events .event-row:not([data-dated]) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "main end";
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .events .event-row:not([data-skeleton]):hover {
+      background-color: var(--events-ink-04);
+    }
+
+    .events .event-row:not([data-skeleton]):hover .event-title {
+      text-decoration-line: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+  }
+
+  .events .event-row:not([data-skeleton]):active {
+    background-color: var(--events-ink-08);
+  }
+
+  .events .event-date {
+    grid-area: date;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .events .event-date-day {
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .events .event-date-time {
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  @media (width < 768px) {
+    /* N: line 1 = short date and time. */
+    .events .event-date {
+      flex-direction: row;
+      gap: 8px;
+    }
+
+    .events .event-date-day {
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+  }
+
+  .events .event-main {
+    grid-area: main;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .events .event-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  @media (width >= 768px) {
+    .events .event-title {
+      font-size: 1.125rem;
+      line-height: 1.5rem;
+    }
+  }
+
+  .events .event-trail {
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  .events .event-end {
+    grid-area: end;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  @media (width >= 768px) {
+    .events .event-end {
+      align-items: flex-end;
+      text-align: end;
+    }
+  }
+
+  .events .event-seats {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .events .event-status {
+    color: var(--color-stone);
+    font-weight: 500;
+  }
+
+  .events .event-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .events .event-state[data-unavailable] {
+    color: var(--color-stone);
+    font-weight: 500;
+  }
+
+  .events .event-state > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-stone);
+  }
+
+  .events .event-state > svg[data-tone="success"] {
+    color: var(--color-conifer);
+  }
+
+  /* Placeholders: static, no shimmer (sections 7.5, 8.5, 9.2) */
+  .events .events-bar {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background-color: var(--events-ink-08);
+  }
+
+  .events .events-bar-date {
+    width: 80px;
+    height: 14px;
+  }
+
+  .events .events-bar-title {
+    width: 55%;
+    height: 16px;
+  }
+
+  .events .events-bar-trail {
+    width: 35%;
+  }
+
+  .events .events-bar-heading {
+    width: 60%;
+    height: 28px;
+  }
+
+  .events .events-bar-fact {
+    width: 40%;
+    height: 16px;
+    margin-top: 8px;
+  }
+
+  .events .events-bar-line {
+    width: 60%;
+    height: 16px;
+  }
+
+  .events .events-bar-sub {
+    width: 40%;
+    margin-top: 12px;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Centred-column states (sections 7.5, 8.7, 11.4)
+   * ------------------------------------------------------------------ */
+  .events .events-state,
+  .events .events-not-found {
+    max-width: 560px;
+  }
+
+  .events .events-not-found {
+    max-width: 480px;
+  }
+
+  .events .events-state-heading {
+    margin: 0;
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+  }
+
+  .events .events-not-found .events-state-heading {
+    font-size: var(--events-h1-size);
+    line-height: var(--events-h1-line);
+    letter-spacing: -0.02em;
+  }
+
+  .events .events-state-body {
+    margin: 8px 0 0;
+    color: var(--color-stone);
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .events .events-state-action {
+    margin-top: 24px;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Buttons (section 6): recipes shared with the rest of the trip shell.
+   * ------------------------------------------------------------------ */
+  .events .events-secondary {
+    background-color: transparent;
+    text-decoration: none;
+  }
+
+  .events .events-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 12px;
+    background-color: var(--color-conifer);
+    color: var(--color-snow);
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-ui);
+  }
+
+  @media (hover: hover) {
+    .events .events-primary:hover {
+      background-color: var(--color-conifer-deep);
+    }
+  }
+
+  .events .events-primary:active {
+    background-color: var(--color-conifer-press);
+  }
+
+  .events .events-primary[aria-disabled="true"] {
+    cursor: progress;
+  }
+
+  .events .events-primary > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Quiet text button: Cancel registration (step one), Check all again. */
+  .events .events-quiet {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: var(--events-small-height);
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .events .events-quiet > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+
+  .events .events-quiet > svg[data-tone="danger"] {
+    color: var(--color-ember);
+  }
+
+  @media (hover: hover) {
+    .events .events-quiet:hover {
+      background-color: var(--events-ink-04);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  .events .events-quiet:active {
+    background-color: var(--events-ink-08);
+  }
+
+  .events .events-quiet[aria-disabled="true"] {
+    cursor: progress;
+  }
+
+  /* Destructive confirm (DS 36.9): `ember` fill, `snow` text. */
+  .events .events-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: var(--trip-button-height);
+    padding: 0 16px;
+    border: 0;
+    border-radius: 10px;
+    background-color: var(--color-ember);
+    color: var(--color-snow);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .events .events-danger:hover {
+      background-color: color-mix(in srgb, var(--color-ember) 88%, var(--color-ink));
+    }
+  }
+
+  .events .events-danger[aria-disabled="true"] {
+    cursor: progress;
+  }
+
+  .events .events-danger > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* A link styled as a quiet text action. */
+  .events .events-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--events-small-height);
+    padding: 0 10px;
+    border-radius: 10px;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .events .events-link > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  @media (hover: hover) {
+    .events .events-link:hover {
+      background-color: var(--events-ink-04);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  .events .events-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 4px;
+    color: var(--color-ink);
+  }
+
+  .events .events-icon[data-tone="success"] {
+    color: var(--color-conifer);
+  }
+
+  .events .events-icon[data-tone="danger"] {
+    color: var(--color-ember);
+  }
+
+  .events .events-spin {
+    animation: trip-spin 900ms linear infinite;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Event detail (section 8)
+   * ------------------------------------------------------------------ */
+  .events .event-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  @media (width >= 768px) {
+    .events .event-detail {
+      gap: 32px;
+    }
+
+    .events .event-panel-wrap {
+      max-width: 560px;
+    }
+  }
+
+  @media (width >= 1024px) {
+    .events .event-detail {
+      grid-template-columns: minmax(0, 1fr) 360px;
+      grid-template-areas:
+        "header panel"
+        "about panel";
+      grid-template-rows: auto 1fr;
+      column-gap: 32px;
+      row-gap: 32px;
+      align-items: start;
+    }
+
+    .events .event-header {
+      grid-area: header;
+    }
+
+    .events .event-about {
+      grid-area: about;
+    }
+
+    .events .event-panel-wrap {
+      grid-area: panel;
+      max-width: none;
+    }
+  }
+
+  @media (width >= 1280px) {
+    .events .event-detail {
+      grid-template-columns: minmax(0, 1fr) 400px;
+      column-gap: 48px;
+    }
+  }
+
+  @media (width >= 1024px) and (height >= 600px) {
+    .events .event-panel-wrap {
+      position: sticky;
+      top: 24px;
+    }
+  }
+
+  .events .event-header > .events-dev-label {
+    margin: 0 0 16px;
+  }
+
+  .events .event-heading {
+    margin: 0;
+    font-size: var(--events-h1-size);
+    line-height: var(--events-h1-line);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .events .event-status-line {
+    margin: 8px 0 0;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  .events .event-reference {
+    margin: 8px 0 0;
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .events .event-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 24px 0 0;
+  }
+
+  .events .event-fact {
+    margin: 0;
+  }
+
+  .events .event-fact dt {
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .events .event-fact dd {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+  }
+
+  .events .event-fact-main {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  .events .event-fact-sub {
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .events .event-trail-link {
+    margin-top: 4px;
+    margin-inline-start: -10px;
+  }
+
+  .events .event-unavailable {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    max-width: 560px;
+    margin-top: 24px;
+  }
+
+  .events .event-unavailable > p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .events .event-facts-loading {
+    margin-top: 24px;
+  }
+
+  .events .event-about-heading {
+    margin: 0 0 12px;
+    font-size: 1.25rem;
+    line-height: 1.625rem;
+    font-weight: 600;
+  }
+
+  @media (width >= 768px) {
+    .events .event-about-heading {
+      font-size: 1.375rem;
+      line-height: 1.75rem;
+    }
+  }
+
+  .events .event-description {
+    max-width: 66ch;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.625rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  @media (width >= 1280px) {
+    .events .event-description {
+      font-size: 1.125rem;
+      line-height: 1.875rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Registration panel (sections 8.4, 9)
+   * ------------------------------------------------------------------ */
+  .events .events-panel {
+    box-sizing: border-box;
+    padding: 20px;
+    border: 1px solid var(--events-ink-12);
+    border-radius: 20px;
+    background-color: var(--color-snow);
+  }
+
+  @media (width >= 768px) {
+    .events .events-panel {
+      padding: 24px;
+    }
+  }
+
+  .events .events-panel-heading {
+    margin: 0 0 12px;
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  /* Reserved height: checking -> result never moves the neighbours by more
+     than a line (section 8.4). */
+  .events .events-status-area {
+    min-height: 168px;
+  }
+
+  @media (width < 768px) {
+    .events .events-status-area {
+      min-height: 140px;
+    }
+  }
+
+  .events .events-status-area > * {
+    animation: trip-fade-in var(--duration-fast) var(--ease-ui) both;
+  }
+
+  .events .events-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .events .events-line:focus {
+    outline: none;
+  }
+
+  .events .events-line > .events-icon {
+    margin-top: 4px;
+  }
+
+  .events .events-sub {
+    margin: 8px 0 0;
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .events .events-line + .events-sub + .events-sub {
+    margin-top: 4px;
+  }
+
+  .events .events-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .events .events-register {
+    width: 100%;
+  }
+
+  @media (width >= 1024px) {
+    .events .events-register {
+      min-height: 48px;
+    }
+  }
+
+  .events .events-confirm {
+    gap: 8px;
+  }
+
+  @media (width < 768px) {
+    .events .events-confirm {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .events .events-confirm > * {
+      width: 100%;
+    }
+  }
+
+  .events .events-not-cancelled {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 12px 0 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  .events .events-not-cancelled > .events-icon {
+    margin-top: 2px;
+  }
+
+  /* My events (section 11.1) */
+  .events .events-caption-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin: -8px 0 24px;
+  }
+
+  @media (width >= 768px) {
+    .events .events-caption-row {
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      max-width: 1040px;
+    }
+  }
+
+  .events .events-caption {
+    max-width: 640px;
+    margin: 0;
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .events .events-check-all {
+    flex: none;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Forced colors and reduced motion (sections 14.1, 14.4)
+   * ------------------------------------------------------------------ */
+  @media (forced-colors: active) {
+    .events .event-item {
+      border-color: CanvasText;
+    }
+
+    .events .events-pill-input:checked + .events-pill-text {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .events .events-nav-link[aria-current="page"] {
+      border-bottom-color: CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .events .events-spin,
+    .events .events-status-area > * {
+      animation: none;
+    }
+
+    .events .event-row,
+    .events .events-pill-text {
+      transition: none;
+    }
+  }
+}

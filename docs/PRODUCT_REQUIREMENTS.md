@@ -25,6 +25,7 @@ Decisions that still shape current behavior. Earlier and superseded entries are 
 | 2026-10-19 | Planner polish: a "no preference" answer leaves a dimension open, each dimension is asked at most once, and durations carry a mode (around / up to / at least) | §7 |
 | 2026-10-20 | My Plans (`/plans`) accepted: the user's Plans as Upcoming / Past with a monthly calendar; Continue after Finish preparation leads there | §11 |
 | 2026-10-20 | Plan → Memory Bridge accepted (FEATURE-014, final product feature): a past Plan on a curated trail offers Add memory or View memory, derived from the user's own Memories (no stored link); past Plans on synthetic trails have no bridge. The feature freeze is active again | §11, §22, spec 014 |
+| 2026-11-29 | The feature freeze is reopened by explicit user decision for FEATURE-015 Group Events (frontend only). Events are created and managed only by the backend (`activity-service`, branch `Dev_activity-service`); users discover, view, register for, and cancel their registration for existing events. No create, host, edit, publish, or admin UI. Read APIs (list, detail, my events) do not exist yet, so those screens ship against an isolated development-only data adapter and are documented as backend dependencies | §26, spec 015 |
 
 ---
 
@@ -265,7 +266,7 @@ Owner and public access are separate. A Memory is private unless its author make
 
 ## 14. Information Architecture and Navigation
 
-Public navigation: product identity (to `/`), Discover, Sign in. Authenticated navigation: Planner (Home, reached through the product identity), Plans, Gear, Memories. A Profile destination belongs to the original information architecture but is neither built nor scheduled. Navigation represents user goals, never service names, and never exposes unbuilt destinations. Trail Detail, Trip Preparation, and the Gear Studio are states of one journey reached from the planner or Discover, not top-level destinations.
+Public navigation: product identity (to `/`), Discover, Sign in. Authenticated navigation: Planner (Home, reached through the product identity), Plans, Events, Gear, Memories. A Profile destination belongs to the original information architecture but is neither built nor scheduled. Navigation represents user goals, never service names, and never exposes unbuilt destinations. Trail Detail, Trip Preparation, and the Gear Studio are states of one journey reached from the planner or Discover, not top-level destinations.
 
 ---
 
@@ -344,7 +345,8 @@ Avoid purple-gradient AI SaaS styling, dashboard layouts, excess cards, heavy gl
 - A real-time 3D Authenticated Home or any object-level interaction with its room.
 - Accurate recreation of every trail; photorealistic environments; real-time global weather simulation.
 - Social networking (followers, feeds, likes, comments) beyond Community Memories; GPX or video generation pipelines; AI recap.
-- Features beyond FEATURE-014.
+- Features beyond FEATURE-015.
+- Creating, hosting, editing, publishing, or administering Group Events from the frontend; a business waitlist built from technical queue states.
 
 ---
 
@@ -365,9 +367,10 @@ Avoid purple-gradient AI SaaS styling, dashboard layouts, excess cards, heavy gl
 | FEATURE-011 | Plan Foundation & Finish Preparation | PASS / FROZEN |
 | FEATURE-012 | Ready-to-Go 3D Completion | PASS / FROZEN |
 | FEATURE-013 | My Plans & Calendar | PASS / FROZEN |
-| FEATURE-014 | Plan → Memory Bridge | PASS / FROZEN; final product feature |
+| FEATURE-014 | Plan → Memory Bridge | PASS / FROZEN |
+| FEATURE-015 | Group Events (frontend) | IN PROGRESS (reopened 2026-11-29) |
 
-The original roadmap ended at FEATURE-010; its final Full Regression and polish passed, and the freeze was reopened on 2026-10-19 by explicit user decision for FEATURE-011 to FEATURE-014 only. There is no FEATURE-015. **The feature freeze is active again since FEATURE-014 was accepted (2026-10-20).** The next phase is a Final Full Regression, then approved final polish if necessary, demo preparation, and deployment preparation. Work is limited to bug fixes, UI, gear-illustration and 3D polish, performance, regression, accessibility and correctness fixes, deployment and configuration (e.g. production routing for Memories and Plans), documentation, and demo and presentation preparation. Any new capability needs an explicit product decision that updates this document.
+The original roadmap ended at FEATURE-010; its final Full Regression and polish passed, and the freeze was reopened on 2026-10-19 by explicit user decision for FEATURE-011 to FEATURE-014 only. The freeze was reopened a second time on 2026-11-29 by explicit user decision for FEATURE-015 Group Events only (§26); it resumes once FEATURE-015 is accepted. **The feature freeze was active again from FEATURE-014's acceptance (2026-10-20) until that decision.** The next phase is a Final Full Regression, then approved final polish if necessary, demo preparation, and deployment preparation. Work is limited to bug fixes, UI, gear-illustration and 3D polish, performance, regression, accessibility and correctness fixes, deployment and configuration (e.g. production routing for Memories and Plans), documentation, and demo and presentation preparation. Any new capability needs an explicit product decision that updates this document.
 
 Delivery is incremental vertical slices: specify → close backend gaps → implement → validate → continue.
 
@@ -387,7 +390,7 @@ Agents must not reinterpret major requirements without explicit instruction. In 
 - persistent avatar identity, fixed visual gear categories and their mapping, equipment slots, real-time visual updates, web-optimized assets;
 - Plans as private, one per owner, trail, and date, with no snapshot; completion shown only after a confirmed save;
 - curated vs synthetic trail rules (§13); PRIVATE Memories never public; no author identity in public;
-- the roadmap ending at FEATURE-014, then the freeze.
+- the roadmap ending at FEATURE-015, then the freeze.
 
 Without an explicit product decision that updates this document, agents must not: reintroduce a public planner or change the Hero-then-Discover order; create a public Trail Detail or "View trail"; request geolocation automatically or show presence-like activity; build gameplay, simulation, or outdoor scenes; make the Home a real-time 3D scene or add 3D assets or interaction to it; make planning depend on media or 3D; or weaken the Gear Studio requirements.
 
@@ -408,3 +411,15 @@ If an implementation limitation makes a requirement difficult, report the limita
 ## 25. Document Maintenance
 
 Update this document when a product feature is added or removed, the journey, MVP scope, or roadmap changes, 3D or gear-interaction semantics change, or Daily Trail Activity, Plan, or Remember behavior changes. Keep it a statement of the current product: put history, acceptance criteria, and implementation detail in feature specs, and APIs, DTOs, and routes in `FRONTEND_CONTEXT.md`.
+
+---
+
+## 26. Group Events (FEATURE-015)
+
+A **Group Event** is a scheduled outing with a limited number of seats that the backend creates and manages. The product lets a signed-in user find an event, read it, register for it, follow the registration to its authoritative result, and cancel their own registration. Detailed behavior and acceptance criteria: `docs/features/015-group-events.md`; the backend contract inventory: `docs/features/015-group-events-api-contract.md`.
+
+- **Backend-owned events.** Events are created and managed only by the backend. The frontend has no event creation, hosting, editing, publishing, or administration, and never calls the create endpoint.
+- **Authenticated only.** Every Group Event endpoint needs a token; the signed-out product shows no Group Events.
+- **Registration is asynchronous.** An accepted request (`202`, `QUEUED`) means "being processed", never "registered". Only the backend's registration status is authoritative: the UI never confirms optimistically, never reads a timeout or `503` as proof of failure or of success, recovers the real state after a refresh or navigation, and polls with a bound. A technical queue state is never presented as a business waitlist; `WAITLISTED` is shown only when the backend reports it.
+- **Honest data.** Where the backend has no read API (event list, event detail, the user's events), the product shows an explicit limited experience; it never fabricates events, never invents endpoints, and never falls back to sample data in production. Development fixtures are isolated from the production code path.
+- **No presence claims.** Seat counts are planning figures from the backend, not live presence.
