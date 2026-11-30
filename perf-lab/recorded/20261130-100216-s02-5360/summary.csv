@@ -1,0 +1,36 @@
+section,name,value,detail
+run,runId,20261130-100216-s02-5360,
+run,scenario,S02 Flash crowd / overselling,
+run,status,PASS,
+run,startedAt,2026-11-30T18:02:16.502Z,
+run,durationMs,19362,
+run,gitCommit,6e2658263a1b,dirty
+kpi,totalRequests,500,
+kpi,distinctParticipants,500,
+kpi,capacity,50,
+kpi,acceptedAdmissions,50,
+kpi,confirmed,50,
+kpi,rejected,450,
+kpi,duplicateRequests,0,
+kpi,duplicateActiveRecords,0,
+kpi,oversold,0,
+kpi,remainingInventory,0,
+kpi,pending,0,
+kpi,compensations,0,
+kpi,throughputRps,456,
+kpi,p95AdmissionMs,1085.9,
+kpi,p99AdmissionMs,1092.2,
+kpi,p95FulfillmentMs,4500.3,
+http.byStatus,202,50,
+http.byStatus,409,450,
+http.businessRejection,FULL,450,
+invariant,NO_OVERSELLING,PASS,confirmed <= capacity and seats_taken <= capacity | S02 flash crowd 500/50: confirmed=50 seats_taken=50 capacity=50 oversold=0 | PostgreSQL verification query
+invariant,NO_DUPLICATE_ACTIVE,PASS,0 participants with more than one active registration per event | S02 flash crowd 500/50: duplicate active rows=0 | PostgreSQL verification query
+invariant,REMAINING_NON_NEGATIVE,PASS,redis seats counter >= 0 | S02 flash crowd 500/50: redis remaining=0 | Redis inspection
+invariant,INVENTORY_REDIS,PASS,seatsRedis + confirmed = capacity | S02 flash crowd 500/50: 0 + 50 = 50 | Redis inspection
+invariant,INVENTORY_PG,PASS,seats_taken = confirmed registrations | S02 flash crowd 500/50: seats_taken=50 confirmed=50 | PostgreSQL verification query
+invariant,ADMITTED_EQUALS_ACTIVE,PASS,SCARD admitted = active registrations | S02 flash crowd 500/50: admitted=50 active=50 | Redis inspection
+invariant,ALL_ACCEPTED_TERMINAL,PASS,"no QUEUED/PENDING work remains; stream pending = 0 | stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved of 50 | Status API"
+invariant,ACCEPTED_NOT_LOST,PASS,distinct accepted participants = distinct participants with a registration row | S02 flash crowd 500/50: accepted=50 participants with a row=50 | PostgreSQL verification query
+invariant,SEATS_FULLY_USED,PASS,"confirmed = min(capacity 50, accepted 50) = 50 | confirmed=50 | PostgreSQL verification query"
+invariant,REJECTED_CONSUMED_NOTHING,PASS,"participants with a row = accepted (50); 450 rejected users hold no row or admitted entry | participants with a row=50, admitted=50, seats left=0 | PostgreSQL verification query"

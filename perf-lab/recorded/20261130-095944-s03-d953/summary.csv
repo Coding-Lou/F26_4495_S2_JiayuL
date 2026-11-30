@@ -1,0 +1,37 @@
+section,name,value,detail
+run,runId,20261130-095944-s03-d953,
+run,scenario,S03 Duplicate registration,
+run,status,PASS,
+run,startedAt,2026-11-30T17:59:44.792Z,
+run,durationMs,5977,
+run,gitCommit,6e2658263a1b,dirty
+kpi,totalRequests,105,
+kpi,distinctParticipants,1,
+kpi,capacity,10,
+kpi,acceptedAdmissions,1,
+kpi,confirmed,1,
+kpi,rejected,0,
+kpi,duplicateRequests,104,
+kpi,duplicateActiveRecords,0,
+kpi,oversold,0,
+kpi,remainingInventory,9,
+kpi,pending,0,
+kpi,compensations,0,
+kpi,throughputRps,302.5,
+kpi,p95AdmissionMs,104.8,
+kpi,p99AdmissionMs,106.3,
+kpi,p95FulfillmentMs,233.5,
+http.byStatus,200,5,
+http.byStatus,202,100,
+invariant,NO_OVERSELLING,PASS,confirmed <= capacity and seats_taken <= capacity | S03 duplicate registration: confirmed=1 seats_taken=1 capacity=10 oversold=0 | PostgreSQL verification query
+invariant,NO_DUPLICATE_ACTIVE,PASS,0 participants with more than one active registration per event | S03 duplicate registration: duplicate active rows=0 | PostgreSQL verification query
+invariant,REMAINING_NON_NEGATIVE,PASS,redis seats counter >= 0 | S03 duplicate registration: redis remaining=9 | Redis inspection
+invariant,INVENTORY_REDIS,PASS,seatsRedis + confirmed = capacity | S03 duplicate registration: 9 + 1 = 10 | Redis inspection
+invariant,INVENTORY_PG,PASS,seats_taken = confirmed registrations | S03 duplicate registration: seats_taken=1 confirmed=1 | PostgreSQL verification query
+invariant,ADMITTED_EQUALS_ACTIVE,PASS,SCARD admitted = active registrations | S03 duplicate registration: admitted=1 active=1 | Redis inspection
+invariant,ALL_ACCEPTED_TERMINAL,PASS,"no QUEUED/PENDING work remains; stream pending = 0 | stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved of 1 | Status API"
+invariant,EXACTLY_ONE_ACTIVE,PASS,"1 active row | active rows=1, confirmed=1 | PostgreSQL verification query"
+invariant,EXACTLY_ONE_SEAT,PASS,"seats_taken = 1 and Redis remaining = 9 | seats_taken=1, redis remaining=9, admitted=1 | PostgreSQL verification query"
+invariant,NO_DUPLICATE_ROWS,PASS,1 row in event_registrations for this participant and event | rows=1 ({}) | PostgreSQL verification query
+invariant,IDEMPOTENT_OUTCOMES,PASS,"burst: only 202/200; repeats after confirmation: 200 CONFIRMED | burst {""200"":5,""202"":100}; 5 repeat joins after confirmation: [""200/CONFIRMED"",""200/CONFIRMED"",""200/CONFIRMED"",""200/CONFIRMED"",""200/CONFIRMED""] | HTTP responses"
+invariant,NO_UNEXPECTED_ERRORS,PASS,"0 responses of 5xx, timeouts or unexpected 4xx | 0 infrastructure error(s), 0 unexpected 4xx of 105 requests | HTTP responses"

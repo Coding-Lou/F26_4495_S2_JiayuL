@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance & Reliability Lab</title>
+<meta name="description" content="Measured performance and reliability experiments for Group Event registration.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div id="fixture-banner" class="fixture-banner" role="alert" hidden></div>
+
+<header class="top" role="banner">
+  <div class="top-row">
+    <div class="brand">
+      <span class="brand-product">Outdoor Trip Companion</span>
+      <span class="brand-lab">Performance &amp; Reliability Lab</span>
+    </div>
+    <div id="env" class="env" aria-label="Environment">Environment: connecting&hellip;</div>
+    <div class="top-right">
+      <div id="state" class="state" role="status" aria-label="Current run state"></div>
+      <a id="grafana-link" class="btn btn-secondary" target="_blank" rel="noopener" hidden>Open Grafana &#8599;</a>
+    </div>
+  </div>
+  <div id="recorded-strip" class="recorded-strip" role="note" hidden></div>
+  <div class="top-row top-row-2">
+    <ul id="pills" class="pills" aria-label="Service health"></ul>
+    <div id="active-run" class="active-run" hidden></div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="side" aria-label="Experiments">
+    <p class="side-h">Experiments</p>
+    <ul id="nav-list" class="nav-list"></ul>
+  </nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <form method="dialog" class="dlg-form" onsubmit="return false">
+    <div id="dlg-body"></div>
+    <div class="dlg-actions">
+      <button type="button" id="dlg-cancel" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="dlg-ok" class="btn btn-primary">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<noscript><p class="pad">This lab needs JavaScript. It uses only local scripts and no network services other than its orchestrator.</p></noscript>
+
+<script src="js/util.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/content.js"></script>
+<script src="js/api.js"></script>
+<script src="js/resultview.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@
 //
 //   KEYCLOAK_ADMIN=... KEYCLOAK_ADMIN_PASSWORD=... node e2e/group-events/cleanup-qa-users.mjs            # list
 //   KEYCLOAK_ADMIN=... KEYCLOAK_ADMIN_PASSWORD=... node e2e/group-events/cleanup-qa-users.mjs --delete   # delete them
-// (--all prints every matching name instead of the first 15.)
+// (--all prints every matching name instead of the first 15; --prefix=perf-lab- targets the Performance Lab's users.)
 //
 // It never touches the realm role `event-admin` (the demo and the dev realm may still need it), other
 // users, the activity database, or Redis. Registrations those users made stay in the database as rows
@@ -16,7 +16,10 @@
 // (default http://localhost:8180), E2E_KEYCLOAK_REALM (default outdoor-trip).
 const base = process.env.E2E_KEYCLOAK_URL ?? "http://localhost:8180";
 const realm = process.env.E2E_KEYCLOAK_REALM ?? "outdoor-trip";
-const PREFIX = "otc-qa-";
+// Only these two prefixes can be targeted (the harness's and the Performance Lab's users); anything else is refused.
+const requested = process.argv.find((a) => a.startsWith("--prefix="))?.slice("--prefix=".length) ?? "otc-qa-";
+if (!["otc-qa-", "perf-lab-"].includes(requested)) { console.error("--prefix must be otc-qa- or perf-lab-"); process.exit(2); }
+const PREFIX = requested;
 const doDelete = process.argv.includes("--delete");
 
 const user = process.env.KEYCLOAK_ADMIN, pass = process.env.KEYCLOAK_ADMIN_PASSWORD;

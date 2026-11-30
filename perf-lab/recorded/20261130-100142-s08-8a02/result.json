@@ -1,0 +1,898 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261130-100142-s08-8a02",
+  "scenario": {
+    "id": "S08",
+    "key": "cancel-and-rebook",
+    "title": "Cancellation and rebooking"
+  },
+  "startedAt": "2026-11-30T18:01:42.165Z",
+  "endedAt": "2026-11-30T18:01:59.093Z",
+  "durationMs": 16928,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "6e2658263a1b",
+    "branch": "Dev_Performance_Lab",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-rc",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale."
+  },
+  "config": {
+    "capacity": 10,
+    "raceRounds": 3,
+    "effectiveLimits": {
+      "maxUsers": 1000,
+      "maxDurationSec": 300,
+      "trackedParticipantsMax": 100,
+      "fulfilmentPollIntervalMs": 150,
+      "quiescenceTimeoutMs": 90000
+    },
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "S08 cancel and rebook",
+      "id": "aa61aaee-dbef-43c1-bd39-58e4c0dc52e0",
+      "capacity": 10,
+      "initial": {
+        "seatsRedis": 10,
+        "seatsTaken": 0,
+        "confirmed": 0,
+        "failed": 0,
+        "status": "OPEN"
+      },
+      "final": {
+        "seatsRedis": 0,
+        "seatsTaken": 10,
+        "confirmed": 10,
+        "failed": 0,
+        "status": "OPEN"
+      }
+    }
+  ],
+  "http": {
+    "total": 18,
+    "byStatus": {
+      "202": 14,
+      "409": 4
+    },
+    "businessRejections": {
+      "FULL": 4
+    },
+    "infrastructureErrors": 0,
+    "unexpectedClientErrors": 0,
+    "infrastructureErrorKinds": {},
+    "throughputRps": {
+      "avg": 1.7,
+      "peak": 10
+    },
+    "observedConcurrency": {
+      "peakInFlight": 1,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "admissionMs": {
+      "p50": 4.1,
+      "p95": 10.4,
+      "p99": 10.4,
+      "max": 10.4
+    },
+    "fulfillmentMs": {
+      "p50": 1096.5,
+      "p95": 1112.9,
+      "p99": 1112.9,
+      "max": 1112.9
+    }
+  },
+  "fulfilment": {
+    "tracked": 10,
+    "unresolved": 0,
+    "polls": 62,
+    "states": {
+      "CONFIRMED": 10
+    },
+    "reasons": {},
+    "ms": {
+      "count": 10,
+      "p50": 1096.5,
+      "p95": 1112.9,
+      "p99": 1112.9,
+      "max": 1112.9,
+      "min": 170.9,
+      "mean": 821.5
+    },
+    "intervalMs": 150
+  },
+  "registrations": {
+    "states": {
+      "CANCELLED": 4,
+      "CONFIRMED": 10,
+      "NOT_REGISTERED": 4
+    },
+    "failedReasons": {}
+  },
+  "snapshots": {
+    "pre": {
+      "at": "2026-11-30T18:01:42.815Z",
+      "redis": {
+        "stream": {
+          "streamLen": 1259,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "aa61aaee-dbef-43c1-bd39-58e4c0dc52e0": {
+            "seats": 10,
+            "admitted": 0,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "aa61aaee-dbef-43c1-bd39-58e4c0dc52e0": {
+            "capacity": 10,
+            "seatsTaken": 0,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "aa61aaee-dbef-43c1-bd39-58e4c0dc52e0": {
+            "byStatus": {},
+            "failedReasons": {},
+            "rows": 0,
+            "activeRows": 0,
+            "distinctParticipants": 0,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    },
+    "post": {
+      "at": "2026-11-30T18:01:57.633Z",
+      "redis": {
+        "stream": {
+          "streamLen": 1273,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "aa61aaee-dbef-43c1-bd39-58e4c0dc52e0": {
+            "seats": 0,
+            "admitted": 10,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "aa61aaee-dbef-43c1-bd39-58e4c0dc52e0": {
+            "capacity": 10,
+            "seatsTaken": 10,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "aa61aaee-dbef-43c1-bd39-58e4c0dc52e0": {
+            "byStatus": {
+              "CANCELLED": 4,
+              "CONFIRMED": 10
+            },
+            "failedReasons": {},
+            "rows": 14,
+            "activeRows": 10,
+            "distinctParticipants": 14,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    }
+  },
+  "invariants": [
+    {
+      "id": "NO_OVERSELLING",
+      "name": "No overselling (confirmed <= capacity)",
+      "expected": "confirmed <= capacity and seats_taken <= capacity",
+      "observed": "S08 cancel and rebook: confirmed=10 seats_taken=10 capacity=10 oversold=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:01:57.633Z"
+    },
+    {
+      "id": "NO_DUPLICATE_ACTIVE",
+      "name": "No duplicate active registrations",
+      "expected": "0 participants with more than one active registration per event",
+      "observed": "S08 cancel and rebook: duplicate active rows=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:01:57.633Z"
+    },
+    {
+      "id": "REMAINING_NON_NEGATIVE",
+      "name": "Remaining inventory never negative",
+      "expected": "redis seats counter >= 0",
+      "observed": "S08 cancel and rebook: redis remaining=0",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T18:01:57.633Z"
+    },
+    {
+      "id": "INVENTORY_REDIS",
+      "name": "Redis inventory converged",
+      "expected": "seatsRedis + confirmed = capacity",
+      "observed": "S08 cancel and rebook: 0 + 10 = 10",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T18:01:57.633Z"
+    },
+    {
+      "id": "INVENTORY_PG",
+      "name": "PostgreSQL inventory converged",
+      "expected": "seats_taken = confirmed registrations",
+      "observed": "S08 cancel and rebook: seats_taken=10 confirmed=10",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:01:57.633Z"
+    },
+    {
+      "id": "ADMITTED_EQUALS_ACTIVE",
+      "name": "Admitted set matches active registrations",
+      "expected": "SCARD admitted = active registrations",
+      "observed": "S08 cancel and rebook: admitted=10 active=10",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T18:01:57.633Z"
+    },
+    {
+      "id": "ALL_ACCEPTED_TERMINAL",
+      "name": "Every accepted request reached a terminal state",
+      "expected": "no QUEUED/PENDING work remains; stream pending = 0",
+      "observed": "stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved of 10",
+      "result": "PASS",
+      "source": "Status API",
+      "at": "2026-11-30T18:01:57.633Z"
+    },
+    {
+      "id": "RELEASE_VERIFIED",
+      "name": "A cancel releases exactly one seat",
+      "expected": "HTTP 204; seats_taken = 9 and Redis remaining = 1",
+      "observed": "DELETE answered 204; seats_taken=9, redis remaining=1",
+      "result": "PASS",
+      "source": "PostgreSQL verification query + Redis inspection",
+      "at": "2026-11-30T18:01:58.733Z"
+    },
+    {
+      "id": "RELEASED_SEAT_ALLOCATABLE",
+      "name": "A released seat can be allocated",
+      "expected": "full event answered 409 FULL; after the cancel the waiting user got 202/200 and became CONFIRMED; remaining = 0",
+      "observed": "before: 409 FULL; after: 202, confirmed=yes; confirmed=10, remaining=0",
+      "result": "PASS",
+      "source": "HTTP responses + Status API + Redis inspection",
+      "at": "2026-11-30T18:01:58.733Z"
+    },
+    {
+      "id": "NO_DOUBLE_RELEASE",
+      "name": "Repeated cancel does not release twice",
+      "expected": "DELETE answers 204 each time and inventory is unchanged",
+      "observed": "answers [204,204,204]; before {\"seatsRedis\":0,\"seatsTaken\":10,\"confirmed\":10}, after {\"seatsRedis\":0,\"seatsTaken\":10,\"confirmed\":10}",
+      "result": "PASS",
+      "source": "HTTP responses + Redis inspection + PostgreSQL verification query",
+      "at": "2026-11-30T18:01:58.733Z"
+    },
+    {
+      "id": "RACE_OUTCOMES_VALID",
+      "name": "Cancel/join races ended in valid outcomes",
+      "expected": "cancel 204; join 202/200 or 409 FULL; never oversold",
+      "observed": "cancel 204/join 409->202; cancel 204/join 409->202; cancel 204/join 409->202",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-11-30T18:01:58.733Z"
+    },
+    {
+      "id": "NO_UNEXPECTED_ERRORS",
+      "name": "No infrastructure errors",
+      "expected": "0 responses of 5xx, timeouts or unexpected 4xx",
+      "observed": "0 infrastructure error(s), 0 unexpected 4xx of 18 requests",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-11-30T18:01:58.733Z"
+    }
+  ],
+  "kpis": {
+    "totalRequests": 18,
+    "distinctParticipants": 14,
+    "capacity": 10,
+    "acceptedAdmissions": 14,
+    "confirmed": 10,
+    "rejected": 4,
+    "duplicateRequests": 0,
+    "duplicateActiveRecords": 0,
+    "oversold": 0,
+    "remainingInventory": 0,
+    "pending": 0,
+    "compensations": 4,
+    "throughputRps": 1.7,
+    "p95AdmissionMs": 10.4,
+    "p99AdmissionMs": 10.4,
+    "p95FulfillmentMs": 1112.9
+  },
+  "recovery": null,
+  "observations": [],
+  "samples": [
+    {
+      "seq": 1,
+      "t": 0,
+      "http": {
+        "total": 10,
+        "byStatus": {
+          "202": 10
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1269,
+        "streamPending": 0,
+        "streamLag": 7,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 3,
+        "failed": 0,
+        "queued": null,
+        "active": 3,
+        "seatsTaken": 3
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 4.5,
+        "admissionP95Ms": 6.8,
+        "admissionP99Ms": 6.8
+      }
+    },
+    {
+      "seq": 2,
+      "t": 1001,
+      "http": {
+        "total": 10,
+        "byStatus": {
+          "202": 10
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1269,
+        "streamPending": 7,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 3,
+      "t": 2003,
+      "http": {
+        "total": 11,
+        "byStatus": {
+          "202": 10,
+          "409": 1
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1269,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 4.7,
+        "admissionP95Ms": 4.7,
+        "admissionP99Ms": 4.7
+      }
+    },
+    {
+      "seq": 4,
+      "t": 3003,
+      "http": {
+        "total": 11,
+        "byStatus": {
+          "202": 10,
+          "409": 1
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 1,
+        "admitted": 9,
+        "streamLen": 1269,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 9,
+        "failed": 0,
+        "queued": null,
+        "active": 9,
+        "seatsTaken": 9
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 5,
+      "t": 4005,
+      "http": {
+        "total": 12,
+        "byStatus": {
+          "202": 11,
+          "409": 1
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1270,
+        "streamPending": 0,
+        "streamLag": 1,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 10.4,
+        "admissionP95Ms": 10.4,
+        "admissionP99Ms": 10.4
+      }
+    },
+    {
+      "seq": 6,
+      "t": 5006,
+      "http": {
+        "total": 12,
+        "byStatus": {
+          "202": 11,
+          "409": 1
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1270,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 7,
+      "t": 6007,
+      "http": {
+        "total": 12,
+        "byStatus": {
+          "202": 11,
+          "409": 1
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1270,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 8,
+      "t": 7009,
+      "http": {
+        "total": 12,
+        "byStatus": {
+          "202": 11,
+          "409": 1
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1270,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 9,
+      "t": 8010,
+      "http": {
+        "total": 13,
+        "byStatus": {
+          "202": 11,
+          "409": 2
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1270,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 6.4,
+        "admissionP95Ms": 6.4,
+        "admissionP99Ms": 6.4
+      }
+    },
+    {
+      "seq": 10,
+      "t": 9011,
+      "http": {
+        "total": 14,
+        "byStatus": {
+          "202": 12,
+          "409": 2
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1271,
+        "streamPending": 0,
+        "streamLag": 1,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 2.2,
+        "admissionP95Ms": 2.2,
+        "admissionP99Ms": 2.2
+      }
+    },
+    {
+      "seq": 11,
+      "t": 10013,
+      "http": {
+        "total": 16,
+        "byStatus": {
+          "202": 13,
+          "409": 3
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1272,
+        "streamPending": 0,
+        "streamLag": 1,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 1.8,
+        "admissionP95Ms": 4.1,
+        "admissionP99Ms": 4.1
+      }
+    },
+    {
+      "seq": 12,
+      "t": 11014,
+      "http": {
+        "total": 18,
+        "byStatus": {
+          "202": 14,
+          "409": 4
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1273,
+        "streamPending": 0,
+        "streamLag": 1,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 2,
+        "admissionP95Ms": 3.5,
+        "admissionP99Ms": 3.5
+      }
+    },
+    {
+      "seq": 13,
+      "t": 12015,
+      "http": {
+        "total": 18,
+        "byStatus": {
+          "202": 14,
+          "409": 4
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1273,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 14,
+      "t": 13016,
+      "http": {
+        "total": 18,
+        "byStatus": {
+          "202": 14,
+          "409": 4
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1273,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 15,
+      "t": 14018,
+      "http": {
+        "total": 18,
+        "byStatus": {
+          "202": 14,
+          "409": 4
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 10,
+        "streamLen": 1273,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    }
+  ],
+  "grafana": {
+    "from": 1796061702165,
+    "to": 1796061719093
+  },
+  "limitations": [
+    "Single-machine run: the load generator, the Docker VM and the system under test share the same CPU and memory; numbers characterise this laptop and are not a claim about production scale.",
+    "Percentiles are nearest-rank values over the observed client-side samples (no interpolation).",
+    "Admission latency is the time from writing a request to receiving the complete response, measured in the Node load generator (includes edge proxy and Keycloak-token validation).",
+    "Cancelling a registration that is still QUEUED is a documented no-op in this product (nothing is released until the registration is persisted); this scenario cancels CONFIRMED registrations only and does not change that behaviour.",
+    "Cancel releases PostgreSQL inventory in the committed transaction and Redis inventory right after it; a short convergence window exists and is polled, not assumed.",
+    "Fulfilment latency is measured client-side by polling GET .../registrations/me every ~150 ms for up to 100 accepted participants per run; resolution is therefore about the polling interval plus one status request (tens of ms), and the first observation of a terminal state is an upper bound of the true commit time."
+  ],
+  "measurementGaps": [],
+  "summary": "10/10 confirmed, 4 rejected, admission P95 10.4 ms",
+  "log": [
+    {
+      "t": 351,
+      "level": "info",
+      "message": "run 20261130-100142-s08-8a02 (S08 Cancellation and rebooking) started on compose project outdoor-rc"
+    },
+    {
+      "t": 503,
+      "level": "info",
+      "message": "users: 0 created, 14 reused"
+    },
+    {
+      "t": 650,
+      "level": "info",
+      "message": "event \"S08 cancel and rebook\" created (capacity 10)"
+    },
+    {
+      "t": 1899,
+      "level": "info",
+      "message": "filling the event: 10 users join"
+    },
+    {
+      "t": 4231,
+      "level": "info",
+      "message": "10/10 confirmed"
+    },
+    {
+      "t": 4236,
+      "level": "info",
+      "message": "waiting user joins the full event: 409 FULL"
+    },
+    {
+      "t": 4236,
+      "level": "info",
+      "message": "participant 1 cancels (DELETE)"
+    },
+    {
+      "t": 5604,
+      "level": "info",
+      "message": "seat released: seats_taken and Redis remaining agree (N-1 / 1)"
+    },
+    {
+      "t": 6141,
+      "level": "info",
+      "message": "waiting user CONFIRMED after the release"
+    },
+    {
+      "t": 13592,
+      "level": "info",
+      "message": "races: [\"cancel 204 / join 409 then 202\",\"cancel 204 / join 409 then 202\",\"cancel 204 / join 409 then 202\"]"
+    },
+    {
+      "t": 16568,
+      "level": "info",
+      "message": "quiescent after 3.0 s"
+    }
+  ]
+}

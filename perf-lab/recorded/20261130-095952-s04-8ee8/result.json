@@ -1,0 +1,1507 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261130-095952-s04-8ee8",
+  "scenario": {
+    "id": "S04",
+    "key": "high-concurrency",
+    "title": "High concurrency (k6)"
+  },
+  "startedAt": "2026-11-30T17:59:52.312Z",
+  "endedAt": "2026-11-30T18:00:28.424Z",
+  "durationMs": 36112,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "6e2658263a1b",
+    "branch": "Dev_Performance_Lab",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-rc",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale."
+  },
+  "config": {
+    "virtualUsers": 100,
+    "events": 2,
+    "capacityPerEvent": 100,
+    "rampSec": 5,
+    "durationSec": 20,
+    "arrivalRate": 0,
+    "effectiveLimits": {
+      "maxUsers": 1000,
+      "maxDurationSec": 300,
+      "trackedParticipantsMax": 100,
+      "fulfilmentPollIntervalMs": 150,
+      "quiescenceTimeoutMs": 240000
+    },
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "S04 load 1/2",
+      "id": "cc63190a-9f9d-4912-82eb-dd1724319e4f",
+      "capacity": 100,
+      "initial": {
+        "seatsRedis": 100,
+        "seatsTaken": 0,
+        "confirmed": 0,
+        "failed": 0,
+        "status": "OPEN"
+      },
+      "final": {
+        "seatsRedis": 0,
+        "seatsTaken": 100,
+        "confirmed": 100,
+        "failed": 0,
+        "status": "OPEN"
+      }
+    },
+    {
+      "label": "S04 load 2/2",
+      "id": "b3e0ceb2-bab4-4e36-9574-a2c5cadbe5c1",
+      "capacity": 100,
+      "initial": {
+        "seatsRedis": 100,
+        "seatsTaken": 0,
+        "confirmed": 0,
+        "failed": 0,
+        "status": "OPEN"
+      },
+      "final": {
+        "seatsRedis": 0,
+        "seatsTaken": 100,
+        "confirmed": 100,
+        "failed": 0,
+        "status": "OPEN"
+      }
+    }
+  ],
+  "http": {
+    "total": 204,
+    "byStatus": {
+      "accepted (202/200)": 204,
+      "409 rejection": 0,
+      "5xx/timeout": 0,
+      "other 4xx": 0
+    },
+    "businessRejections": {
+      "FULL": 0,
+      "OTHER": 0
+    },
+    "infrastructureErrors": 0,
+    "unexpectedClientErrors": 0,
+    "throughputRps": {
+      "avg": 8.2,
+      "peak": null
+    },
+    "observedConcurrency": {
+      "peakInFlight": 27,
+      "burstSpreadMs": null
+    },
+    "droppedIterations": 0
+  },
+  "latency": {
+    "admissionMs": {
+      "p50": 3.1,
+      "p95": 11,
+      "p99": 42.7,
+      "max": 64.8
+    },
+    "fulfillmentMs": {
+      "p50": 552.7,
+      "p95": 1026,
+      "p99": 1073.7,
+      "max": null
+    }
+  },
+  "fulfilment": null,
+  "registrations": {
+    "states": {
+      "CONFIRMED": 200
+    },
+    "failedReasons": {}
+  },
+  "snapshots": {
+    "pre": {
+      "at": "2026-11-30T17:59:53.601Z",
+      "redis": {
+        "stream": {
+          "streamLen": 988,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "cc63190a-9f9d-4912-82eb-dd1724319e4f": {
+            "seats": 100,
+            "admitted": 0,
+            "metaStatus": "OPEN"
+          },
+          "b3e0ceb2-bab4-4e36-9574-a2c5cadbe5c1": {
+            "seats": 100,
+            "admitted": 0,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "cc63190a-9f9d-4912-82eb-dd1724319e4f": {
+            "capacity": 100,
+            "seatsTaken": 0,
+            "status": "OPEN"
+          },
+          "b3e0ceb2-bab4-4e36-9574-a2c5cadbe5c1": {
+            "capacity": 100,
+            "seatsTaken": 0,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "cc63190a-9f9d-4912-82eb-dd1724319e4f": {
+            "byStatus": {},
+            "failedReasons": {},
+            "rows": 0,
+            "activeRows": 0,
+            "distinctParticipants": 0,
+            "duplicateActive": 0
+          },
+          "b3e0ceb2-bab4-4e36-9574-a2c5cadbe5c1": {
+            "byStatus": {},
+            "failedReasons": {},
+            "rows": 0,
+            "activeRows": 0,
+            "distinctParticipants": 0,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    },
+    "post": {
+      "at": "2026-11-30T18:00:26.844Z",
+      "redis": {
+        "stream": {
+          "streamLen": 1188,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "cc63190a-9f9d-4912-82eb-dd1724319e4f": {
+            "seats": 0,
+            "admitted": 100,
+            "metaStatus": "OPEN"
+          },
+          "b3e0ceb2-bab4-4e36-9574-a2c5cadbe5c1": {
+            "seats": 0,
+            "admitted": 100,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "b3e0ceb2-bab4-4e36-9574-a2c5cadbe5c1": {
+            "capacity": 100,
+            "seatsTaken": 100,
+            "status": "OPEN"
+          },
+          "cc63190a-9f9d-4912-82eb-dd1724319e4f": {
+            "capacity": 100,
+            "seatsTaken": 100,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "cc63190a-9f9d-4912-82eb-dd1724319e4f": {
+            "byStatus": {
+              "CONFIRMED": 100
+            },
+            "failedReasons": {},
+            "rows": 100,
+            "activeRows": 100,
+            "distinctParticipants": 100,
+            "duplicateActive": 0
+          },
+          "b3e0ceb2-bab4-4e36-9574-a2c5cadbe5c1": {
+            "byStatus": {
+              "CONFIRMED": 100
+            },
+            "failedReasons": {},
+            "rows": 100,
+            "activeRows": 100,
+            "distinctParticipants": 100,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    }
+  },
+  "invariants": [
+    {
+      "id": "NO_OVERSELLING",
+      "name": "No overselling (confirmed <= capacity)",
+      "expected": "confirmed <= capacity and seats_taken <= capacity",
+      "observed": "S04 load 1/2: confirmed=100 seats_taken=100 capacity=100 oversold=0; S04 load 2/2: confirmed=100 seats_taken=100 capacity=100 oversold=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:00:26.844Z"
+    },
+    {
+      "id": "NO_DUPLICATE_ACTIVE",
+      "name": "No duplicate active registrations",
+      "expected": "0 participants with more than one active registration per event",
+      "observed": "S04 load 1/2: duplicate active rows=0; S04 load 2/2: duplicate active rows=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:00:26.844Z"
+    },
+    {
+      "id": "REMAINING_NON_NEGATIVE",
+      "name": "Remaining inventory never negative",
+      "expected": "redis seats counter >= 0",
+      "observed": "S04 load 1/2: redis remaining=0; S04 load 2/2: redis remaining=0",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T18:00:26.844Z"
+    },
+    {
+      "id": "INVENTORY_REDIS",
+      "name": "Redis inventory converged",
+      "expected": "seatsRedis + confirmed = capacity",
+      "observed": "S04 load 1/2: 0 + 100 = 100; S04 load 2/2: 0 + 100 = 100",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T18:00:26.844Z"
+    },
+    {
+      "id": "INVENTORY_PG",
+      "name": "PostgreSQL inventory converged",
+      "expected": "seats_taken = confirmed registrations",
+      "observed": "S04 load 1/2: seats_taken=100 confirmed=100; S04 load 2/2: seats_taken=100 confirmed=100",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:00:26.844Z"
+    },
+    {
+      "id": "ADMITTED_EQUALS_ACTIVE",
+      "name": "Admitted set matches active registrations",
+      "expected": "SCARD admitted = active registrations",
+      "observed": "S04 load 1/2: admitted=100 active=100; S04 load 2/2: admitted=100 active=100",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T18:00:26.844Z"
+    },
+    {
+      "id": "ALL_ACCEPTED_TERMINAL",
+      "name": "Every accepted request reached a terminal state",
+      "expected": "no QUEUED/PENDING work remains; stream pending = 0",
+      "observed": "stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved",
+      "result": "PASS",
+      "source": "Status API",
+      "at": "2026-11-30T18:00:26.844Z"
+    },
+    {
+      "id": "ACCEPTED_NOT_LOST",
+      "name": "No accepted request lost",
+      "expected": "accepted participants = participants with a row (uncertain 5xx/timeouts may add rows)",
+      "observed": "S04 load 1/2: accepted 100, with a row 100; S04 load 2/2: accepted 100, with a row 100",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:00:28.141Z"
+    }
+  ],
+  "kpis": {
+    "totalRequests": 204,
+    "distinctParticipants": 100,
+    "capacity": 200,
+    "acceptedAdmissions": 200,
+    "confirmed": 200,
+    "rejected": 0,
+    "duplicateRequests": 4,
+    "duplicateActiveRecords": 0,
+    "oversold": 0,
+    "remainingInventory": 0,
+    "pending": 0,
+    "compensations": 0,
+    "throughputRps": 8.2,
+    "p95AdmissionMs": 11,
+    "p99AdmissionMs": 42.7,
+    "p95FulfillmentMs": 1026,
+    "infrastructureErrorRatePct": 0
+  },
+  "recovery": null,
+  "observations": [
+    "200 first joins accepted, 0 rejected (409), 0 infrastructure errors, 0 unexpected 4xx; 4 duplicate joins"
+  ],
+  "samples": [
+    {
+      "seq": 1,
+      "t": 0,
+      "http": {
+        "total": 0,
+        "byStatus": {
+          "admitted": 0,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 100,
+        "admitted": 0,
+        "streamLen": 988,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 0,
+        "failed": 0,
+        "queued": null,
+        "active": 0,
+        "seatsTaken": 0
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 2,
+      "t": 1961,
+      "http": {
+        "total": 0,
+        "byStatus": {
+          "admitted": 0,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 100,
+        "admitted": 0,
+        "streamLen": 988,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 0,
+        "failed": 0,
+        "queued": null,
+        "active": 0,
+        "seatsTaken": 0
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 3,
+      "t": 2961,
+      "http": {
+        "total": 2,
+        "byStatus": {
+          "admitted": 2,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 99,
+        "admitted": 1,
+        "streamLen": 989,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 1,
+        "failed": 0,
+        "queued": null,
+        "active": 1,
+        "seatsTaken": 1
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 4,
+      "t": 3963,
+      "http": {
+        "total": 7,
+        "byStatus": {
+          "admitted": 7,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 95,
+        "admitted": 5,
+        "streamLen": 993,
+        "streamPending": 0,
+        "streamLag": 1,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 4,
+        "failed": 0,
+        "queued": null,
+        "active": 4,
+        "seatsTaken": 4
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 5,
+      "t": 4964,
+      "http": {
+        "total": 14,
+        "byStatus": {
+          "admitted": 14,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 90,
+        "admitted": 10,
+        "streamLen": 998,
+        "streamPending": 0,
+        "streamLag": 1,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 9,
+        "failed": 0,
+        "queued": null,
+        "active": 9,
+        "seatsTaken": 9
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 6,
+      "t": 5966,
+      "http": {
+        "total": 19,
+        "byStatus": {
+          "admitted": 19,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 84,
+        "admitted": 16,
+        "streamLen": 1004,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 16,
+        "failed": 0,
+        "queued": null,
+        "active": 16,
+        "seatsTaken": 16
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 7,
+      "t": 6967,
+      "http": {
+        "total": 29,
+        "byStatus": {
+          "admitted": 29,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 75,
+        "admitted": 25,
+        "streamLen": 1013,
+        "streamPending": 0,
+        "streamLag": 1,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 24,
+        "failed": 0,
+        "queued": null,
+        "active": 24,
+        "seatsTaken": 24
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 8,
+      "t": 7968,
+      "http": {
+        "total": 37,
+        "byStatus": {
+          "admitted": 37,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 66,
+        "admitted": 34,
+        "streamLen": 1022,
+        "streamPending": 9,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 34,
+        "failed": 0,
+        "queued": null,
+        "active": 34,
+        "seatsTaken": 34
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 9,
+      "t": 8969,
+      "http": {
+        "total": 46,
+        "byStatus": {
+          "admitted": 46,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 57,
+        "admitted": 43,
+        "streamLen": 1031,
+        "streamPending": 0,
+        "streamLag": 9,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 43,
+        "failed": 0,
+        "queued": null,
+        "active": 43,
+        "seatsTaken": 43
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 10,
+      "t": 9969,
+      "http": {
+        "total": 54,
+        "byStatus": {
+          "admitted": 54,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 48,
+        "admitted": 52,
+        "streamLen": 1040,
+        "streamPending": 0,
+        "streamLag": 9,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 53,
+        "failed": 0,
+        "queued": null,
+        "active": 53,
+        "seatsTaken": 53
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 11,
+      "t": 10969,
+      "http": {
+        "total": 64,
+        "byStatus": {
+          "admitted": 64,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 39,
+        "admitted": 61,
+        "streamLen": 1049,
+        "streamPending": 0,
+        "streamLag": 8,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 62,
+        "failed": 0,
+        "queued": null,
+        "active": 62,
+        "seatsTaken": 62
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 12,
+      "t": 11970,
+      "http": {
+        "total": 73,
+        "byStatus": {
+          "admitted": 73,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 30,
+        "admitted": 70,
+        "streamLen": 1058,
+        "streamPending": 0,
+        "streamLag": 8,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 71,
+        "failed": 0,
+        "queued": null,
+        "active": 71,
+        "seatsTaken": 71
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 13,
+      "t": 12970,
+      "http": {
+        "total": 82,
+        "byStatus": {
+          "admitted": 82,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 21,
+        "admitted": 79,
+        "streamLen": 1067,
+        "streamPending": 0,
+        "streamLag": 8,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 81,
+        "failed": 0,
+        "queued": null,
+        "active": 81,
+        "seatsTaken": 81
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 14,
+      "t": 13971,
+      "http": {
+        "total": 90,
+        "byStatus": {
+          "admitted": 90,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 12,
+        "admitted": 88,
+        "streamLen": 1076,
+        "streamPending": 0,
+        "streamLag": 7,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 83,
+        "failed": 0,
+        "queued": null,
+        "active": 83,
+        "seatsTaken": 83
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 15,
+      "t": 14973,
+      "http": {
+        "total": 100,
+        "byStatus": {
+          "admitted": 100,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 3,
+        "admitted": 97,
+        "streamLen": 1085,
+        "streamPending": 0,
+        "streamLag": 7,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 90,
+        "failed": 0,
+        "queued": null,
+        "active": 90,
+        "seatsTaken": 90
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 16,
+      "t": 15974,
+      "http": {
+        "total": 109,
+        "byStatus": {
+          "admitted": 109,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1094,
+        "streamPending": 0,
+        "streamLag": 7,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 99,
+        "failed": 0,
+        "queued": null,
+        "active": 99,
+        "seatsTaken": 99
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 17,
+      "t": 16976,
+      "http": {
+        "total": 118,
+        "byStatus": {
+          "admitted": 118,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1103,
+        "streamPending": 0,
+        "streamLag": 6,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 18,
+      "t": 17978,
+      "http": {
+        "total": 127,
+        "byStatus": {
+          "admitted": 127,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1112,
+        "streamPending": 0,
+        "streamLag": 6,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 19,
+      "t": 18978,
+      "http": {
+        "total": 136,
+        "byStatus": {
+          "admitted": 136,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1121,
+        "streamPending": 0,
+        "streamLag": 6,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 20,
+      "t": 19978,
+      "http": {
+        "total": 145,
+        "byStatus": {
+          "admitted": 145,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1130,
+        "streamPending": 0,
+        "streamLag": 5,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 21,
+      "t": 20980,
+      "http": {
+        "total": 154,
+        "byStatus": {
+          "admitted": 154,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1139,
+        "streamPending": 0,
+        "streamLag": 5,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 22,
+      "t": 21981,
+      "http": {
+        "total": 163,
+        "byStatus": {
+          "admitted": 163,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1148,
+        "streamPending": 0,
+        "streamLag": 5,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 23,
+      "t": 22984,
+      "http": {
+        "total": 174,
+        "byStatus": {
+          "admitted": 174,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1158,
+        "streamPending": 0,
+        "streamLag": 5,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 24,
+      "t": 23983,
+      "http": {
+        "total": 186,
+        "byStatus": {
+          "admitted": 186,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1167,
+        "streamPending": 0,
+        "streamLag": 4,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 25,
+      "t": 24984,
+      "http": {
+        "total": 192,
+        "byStatus": {
+          "admitted": 192,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1175,
+        "streamPending": 0,
+        "streamLag": 3,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 26,
+      "t": 25984,
+      "http": {
+        "total": 199,
+        "byStatus": {
+          "admitted": 199,
+          "cancelled": 0,
+          "duplicate": 0,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1184,
+        "streamPending": 0,
+        "streamLag": 2,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 27,
+      "t": 26984,
+      "http": {
+        "total": 204,
+        "byStatus": {
+          "admitted": 200,
+          "cancelled": 0,
+          "duplicate": 4,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1188,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 28,
+      "t": 27984,
+      "http": {
+        "total": 204,
+        "byStatus": {
+          "admitted": 200,
+          "cancelled": 0,
+          "duplicate": 4,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1188,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 29,
+      "t": 29007,
+      "http": {
+        "total": 204,
+        "byStatus": {
+          "admitted": 200,
+          "cancelled": 0,
+          "duplicate": 4,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1188,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 30,
+      "t": 30009,
+      "http": {
+        "total": 204,
+        "byStatus": {
+          "admitted": 200,
+          "cancelled": 0,
+          "duplicate": 4,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1188,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 31,
+      "t": 31009,
+      "http": {
+        "total": 204,
+        "byStatus": {
+          "admitted": 200,
+          "cancelled": 0,
+          "duplicate": 4,
+          "full": 0
+        },
+        "errors": null,
+        "source": "server groupevent_admission_total (delta)"
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 100,
+        "streamLen": 1188,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 100,
+        "failed": 0,
+        "queued": null,
+        "active": 100,
+        "seatsTaken": 100
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    }
+  ],
+  "grafana": {
+    "from": 1796061592312,
+    "to": 1796061628424
+  },
+  "limitations": [
+    "Single-machine run: the load generator, the Docker VM and the system under test share the same CPU and memory; numbers characterise this laptop and are not a claim about production scale.",
+    "Percentiles are nearest-rank values over the observed client-side samples (no interpolation).",
+    "Admission latency is the time from writing a request to receiving the complete response, measured in the Node load generator (includes edge proxy and Keycloak-token validation).",
+    "k6 runs in a Docker container on the same machine as the system under test; its latency figures are client-side time-to-response through the edge proxy.",
+    "Fulfilment latency here is the server-side Micrometer histogram groupevent_registration_latency_seconds (admission to committed registration, application-wide delta over the run, bucket-interpolated); it is an estimate and records CONFIRMED registrations only.",
+    "Fulfilment is bounded by the consumer poll cycle (one poll per second, batch of 10): when admissions arrive faster than about 10 per second a backlog builds and the run waits for it to drain before verification.",
+    "Access tokens live 300 s, so ramp + hold is capped at 240 s. Requests beyond one per user and event are duplicate joins (idempotent answers) and are reported separately.",
+    "The live time series shows the server's own groupevent_admission_total deltas (k6 does not stream to the orchestrator); k6 also remote-writes to Prometheus for the Grafana dashboard."
+  ],
+  "measurementGaps": [],
+  "summary": "200/200 confirmed, 0 rejected, admission P95 11 ms",
+  "log": [
+    {
+      "t": 712,
+      "level": "info",
+      "message": "run 20261130-095952-s04-8ee8 (S04 High concurrency (k6)) started on compose project outdoor-rc"
+    },
+    {
+      "t": 1033,
+      "level": "info",
+      "message": "users: 0 created, 100 reused"
+    },
+    {
+      "t": 1262,
+      "level": "info",
+      "message": "event \"S04 load 1/2\" created (capacity 100)"
+    },
+    {
+      "t": 1289,
+      "level": "info",
+      "message": "event \"S04 load 2/2\" created (capacity 100)"
+    },
+    {
+      "t": 3972,
+      "level": "info",
+      "message": "plan: 100 users x 2 events = 200 first joins; target 9 req/s"
+    },
+    {
+      "t": 4012,
+      "level": "info",
+      "message": "k6 started (9 req/s, ramp 5s, hold 20s)"
+    },
+    {
+      "t": 31481,
+      "level": "info",
+      "message": "k6 finished"
+    },
+    {
+      "t": 35828,
+      "level": "info",
+      "message": "quiescent after 4.3 s"
+    },
+    {
+      "t": 35829,
+      "level": "info",
+      "message": "200 first joins accepted, 0 rejected (409), 0 infrastructure errors, 0 unexpected 4xx; 4 duplicate joins"
+    }
+  ]
+}

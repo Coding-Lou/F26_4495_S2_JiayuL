@@ -1,0 +1,38 @@
+section,name,value,detail
+run,runId,20261130-100142-s08-8a02,
+run,scenario,S08 Cancellation and rebooking,
+run,status,PASS,
+run,startedAt,2026-11-30T18:01:42.165Z,
+run,durationMs,16928,
+run,gitCommit,6e2658263a1b,dirty
+kpi,totalRequests,18,
+kpi,distinctParticipants,14,
+kpi,capacity,10,
+kpi,acceptedAdmissions,14,
+kpi,confirmed,10,
+kpi,rejected,4,
+kpi,duplicateRequests,0,
+kpi,duplicateActiveRecords,0,
+kpi,oversold,0,
+kpi,remainingInventory,0,
+kpi,pending,0,
+kpi,compensations,4,
+kpi,throughputRps,1.7,
+kpi,p95AdmissionMs,10.4,
+kpi,p99AdmissionMs,10.4,
+kpi,p95FulfillmentMs,1112.9,
+http.byStatus,202,14,
+http.byStatus,409,4,
+http.businessRejection,FULL,4,
+invariant,NO_OVERSELLING,PASS,confirmed <= capacity and seats_taken <= capacity | S08 cancel and rebook: confirmed=10 seats_taken=10 capacity=10 oversold=0 | PostgreSQL verification query
+invariant,NO_DUPLICATE_ACTIVE,PASS,0 participants with more than one active registration per event | S08 cancel and rebook: duplicate active rows=0 | PostgreSQL verification query
+invariant,REMAINING_NON_NEGATIVE,PASS,redis seats counter >= 0 | S08 cancel and rebook: redis remaining=0 | Redis inspection
+invariant,INVENTORY_REDIS,PASS,seatsRedis + confirmed = capacity | S08 cancel and rebook: 0 + 10 = 10 | Redis inspection
+invariant,INVENTORY_PG,PASS,seats_taken = confirmed registrations | S08 cancel and rebook: seats_taken=10 confirmed=10 | PostgreSQL verification query
+invariant,ADMITTED_EQUALS_ACTIVE,PASS,SCARD admitted = active registrations | S08 cancel and rebook: admitted=10 active=10 | Redis inspection
+invariant,ALL_ACCEPTED_TERMINAL,PASS,"no QUEUED/PENDING work remains; stream pending = 0 | stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved of 10 | Status API"
+invariant,RELEASE_VERIFIED,PASS,"HTTP 204; seats_taken = 9 and Redis remaining = 1 | DELETE answered 204; seats_taken=9, redis remaining=1 | PostgreSQL verification query + Redis inspection"
+invariant,RELEASED_SEAT_ALLOCATABLE,PASS,"full event answered 409 FULL; after the cancel the waiting user got 202/200 and became CONFIRMED; remaining = 0 | before: 409 FULL; after: 202, confirmed=yes; confirmed=10, remaining=0 | HTTP responses + Status API + Redis inspection"
+invariant,NO_DOUBLE_RELEASE,PASS,"DELETE answers 204 each time and inventory is unchanged | answers [204,204,204]; before {""seatsRedis"":0,""seatsTaken"":10,""confirmed"":10}, after {""seatsRedis"":0,""seatsTaken"":10,""confirmed"":10} | HTTP responses + Redis inspection + PostgreSQL verification query"
+invariant,RACE_OUTCOMES_VALID,PASS,cancel 204; join 202/200 or 409 FULL; never oversold | cancel 204/join 409->202; cancel 204/join 409->202; cancel 204/join 409->202 | HTTP responses
+invariant,NO_UNEXPECTED_ERRORS,PASS,"0 responses of 5xx, timeouts or unexpected 4xx | 0 infrastructure error(s), 0 unexpected 4xx of 18 requests | HTTP responses"

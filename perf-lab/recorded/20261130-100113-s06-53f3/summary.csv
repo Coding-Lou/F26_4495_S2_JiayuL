@@ -1,0 +1,38 @@
+section,name,value,detail
+run,runId,20261130-100113-s06-53f3,
+run,scenario,S06 Inventory compensation,
+run,status,PASS,
+run,startedAt,2026-11-30T18:01:13.575Z,
+run,durationMs,16086,
+run,gitCommit,6e2658263a1b,dirty
+kpi,totalRequests,11,
+kpi,distinctParticipants,11,
+kpi,capacity,20,
+kpi,acceptedAdmissions,10,
+kpi,confirmed,0,
+kpi,rejected,1,
+kpi,duplicateRequests,0,
+kpi,duplicateActiveRecords,0,
+kpi,oversold,0,
+kpi,remainingInventory,20,
+kpi,pending,0,
+kpi,compensations,10,
+kpi,throughputRps,2.5,
+kpi,p95AdmissionMs,11.5,
+kpi,p99AdmissionMs,11.5,
+kpi,p95FulfillmentMs,N/A,
+http.byStatus,202,10,
+http.byStatus,409,1,
+http.businessRejection,CANCELLED,1,
+invariant,NO_OVERSELLING,PASS,confirmed <= capacity and seats_taken <= capacity | S06 compensation: confirmed=0 seats_taken=0 capacity=20 oversold=0 | PostgreSQL verification query
+invariant,NO_DUPLICATE_ACTIVE,PASS,0 participants with more than one active registration per event | S06 compensation: duplicate active rows=0 | PostgreSQL verification query
+invariant,REMAINING_NON_NEGATIVE,PASS,redis seats counter >= 0 | S06 compensation: redis remaining=20 | Redis inspection
+invariant,INVENTORY_REDIS,PASS,seatsRedis + confirmed = capacity | S06 compensation: 20 + 0 = 20 | Redis inspection
+invariant,INVENTORY_PG,PASS,seats_taken = confirmed registrations | S06 compensation: seats_taken=0 confirmed=0 | PostgreSQL verification query
+invariant,ADMITTED_EQUALS_ACTIVE,PASS,SCARD admitted = active registrations | S06 compensation: admitted=0 active=0 | Redis inspection
+invariant,ALL_ACCEPTED_TERMINAL,PASS,"no QUEUED/PENDING work remains; stream pending = 0 | stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved | Status API"
+invariant,PAUSE_EFFECT_OBSERVED,PASS,"Redis remaining = 20 - 10, admitted = 10, no PostgreSQL rows | redis remaining=10, admitted=10, persisted rows=0 | Redis inspection + PostgreSQL verification query"
+invariant,LATE_JOIN_REFUSED,PASS,"409 CANCELLED, no state change | HTTP 409 CANCELLED | HTTP responses"
+invariant,ALL_FAILED_WITH_REASON,PASS,"10 FAILED rows with failure_reason CANCELLED; status API FAILED/CANCELLED | failed rows=10, reasons={""CANCELLED"":10}, status API sample [""FAILED/CANCELLED"",""FAILED/CANCELLED"",""FAILED/CANCELLED"",""FAILED/CANCELLED"",""FAILED/CANCELLED""] | PostgreSQL verification query + Status API"
+invariant,COMPENSATION_RELEASED,PASS,"Redis remaining = 20, admitted = 0, seats_taken = 0, compensation applied = 10 | redis remaining=20, admitted=0, seats_taken=0, compensations applied (app-wide delta)=10 | Redis inspection + PostgreSQL verification query"
+invariant,IDEMPOTENT_DELETE,PASS,"204 and no inventory change | DELETE answers [204,204,204]; seats {""seatsRedis"":20,""seatsTaken"":0} -> {""seatsRedis"":20,""seatsTaken"":0} | HTTP responses + Redis inspection"

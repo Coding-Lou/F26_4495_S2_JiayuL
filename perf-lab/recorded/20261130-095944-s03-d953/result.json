@@ -1,0 +1,519 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261130-095944-s03-d953",
+  "scenario": {
+    "id": "S03",
+    "key": "duplicate-registration",
+    "title": "Duplicate registration"
+  },
+  "startedAt": "2026-11-30T17:59:44.792Z",
+  "endedAt": "2026-11-30T17:59:50.769Z",
+  "durationMs": 5977,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "6e2658263a1b",
+    "branch": "Dev_Performance_Lab",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-rc",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale."
+  },
+  "config": {
+    "requests": 100,
+    "capacity": 10,
+    "effectiveLimits": {
+      "maxUsers": 1000,
+      "maxDurationSec": 300,
+      "trackedParticipantsMax": 100,
+      "fulfilmentPollIntervalMs": 150,
+      "quiescenceTimeoutMs": 90000
+    },
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "S03 duplicate registration",
+      "id": "fe26328b-0202-4e46-aa0c-56803412886e",
+      "capacity": 10,
+      "initial": {
+        "seatsRedis": 10,
+        "seatsTaken": 0,
+        "confirmed": 0,
+        "failed": 0,
+        "status": "OPEN"
+      },
+      "final": {
+        "seatsRedis": 9,
+        "seatsTaken": 1,
+        "confirmed": 1,
+        "failed": 0,
+        "status": "OPEN"
+      }
+    }
+  ],
+  "http": {
+    "total": 105,
+    "byStatus": {
+      "200": 5,
+      "202": 100
+    },
+    "businessRejections": {},
+    "infrastructureErrors": 0,
+    "unexpectedClientErrors": 0,
+    "infrastructureErrorKinds": {},
+    "throughputRps": {
+      "avg": 302.5,
+      "peak": 100
+    },
+    "observedConcurrency": {
+      "peakInFlight": 100,
+      "burstSpreadMs": 0.7,
+      "burstRequests": 100
+    }
+  },
+  "latency": {
+    "admissionMs": {
+      "p50": 79.5,
+      "p95": 104.8,
+      "p99": 106.3,
+      "max": 106.4
+    },
+    "fulfillmentMs": {
+      "p50": 233.5,
+      "p95": 233.5,
+      "p99": 233.5,
+      "max": 233.5
+    }
+  },
+  "fulfilment": {
+    "tracked": 1,
+    "unresolved": 0,
+    "polls": 2,
+    "states": {
+      "CONFIRMED": 1
+    },
+    "reasons": {},
+    "ms": {
+      "count": 1,
+      "p50": 233.5,
+      "p95": 233.5,
+      "p99": 233.5,
+      "max": 233.5,
+      "min": 233.5,
+      "mean": 233.5
+    },
+    "intervalMs": 150
+  },
+  "registrations": {
+    "states": {
+      "CONFIRMED": 1,
+      "NOT_REGISTERED": 0
+    },
+    "failedReasons": {}
+  },
+  "snapshots": {
+    "pre": {
+      "at": "2026-11-30T17:59:45.467Z",
+      "redis": {
+        "stream": {
+          "streamLen": 987,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "fe26328b-0202-4e46-aa0c-56803412886e": {
+            "seats": 10,
+            "admitted": 0,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "fe26328b-0202-4e46-aa0c-56803412886e": {
+            "capacity": 10,
+            "seatsTaken": 0,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "fe26328b-0202-4e46-aa0c-56803412886e": {
+            "byStatus": {},
+            "failedReasons": {},
+            "rows": 0,
+            "activeRows": 0,
+            "distinctParticipants": 0,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    },
+    "post": {
+      "at": "2026-11-30T17:59:49.354Z",
+      "redis": {
+        "stream": {
+          "streamLen": 988,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "fe26328b-0202-4e46-aa0c-56803412886e": {
+            "seats": 9,
+            "admitted": 1,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "fe26328b-0202-4e46-aa0c-56803412886e": {
+            "capacity": 10,
+            "seatsTaken": 1,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "fe26328b-0202-4e46-aa0c-56803412886e": {
+            "byStatus": {
+              "CONFIRMED": 1
+            },
+            "failedReasons": {},
+            "rows": 1,
+            "activeRows": 1,
+            "distinctParticipants": 1,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    }
+  },
+  "invariants": [
+    {
+      "id": "NO_OVERSELLING",
+      "name": "No overselling (confirmed <= capacity)",
+      "expected": "confirmed <= capacity and seats_taken <= capacity",
+      "observed": "S03 duplicate registration: confirmed=1 seats_taken=1 capacity=10 oversold=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:49.354Z"
+    },
+    {
+      "id": "NO_DUPLICATE_ACTIVE",
+      "name": "No duplicate active registrations",
+      "expected": "0 participants with more than one active registration per event",
+      "observed": "S03 duplicate registration: duplicate active rows=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:49.354Z"
+    },
+    {
+      "id": "REMAINING_NON_NEGATIVE",
+      "name": "Remaining inventory never negative",
+      "expected": "redis seats counter >= 0",
+      "observed": "S03 duplicate registration: redis remaining=9",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T17:59:49.354Z"
+    },
+    {
+      "id": "INVENTORY_REDIS",
+      "name": "Redis inventory converged",
+      "expected": "seatsRedis + confirmed = capacity",
+      "observed": "S03 duplicate registration: 9 + 1 = 10",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T17:59:49.354Z"
+    },
+    {
+      "id": "INVENTORY_PG",
+      "name": "PostgreSQL inventory converged",
+      "expected": "seats_taken = confirmed registrations",
+      "observed": "S03 duplicate registration: seats_taken=1 confirmed=1",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:49.354Z"
+    },
+    {
+      "id": "ADMITTED_EQUALS_ACTIVE",
+      "name": "Admitted set matches active registrations",
+      "expected": "SCARD admitted = active registrations",
+      "observed": "S03 duplicate registration: admitted=1 active=1",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T17:59:49.354Z"
+    },
+    {
+      "id": "ALL_ACCEPTED_TERMINAL",
+      "name": "Every accepted request reached a terminal state",
+      "expected": "no QUEUED/PENDING work remains; stream pending = 0",
+      "observed": "stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved of 1",
+      "result": "PASS",
+      "source": "Status API",
+      "at": "2026-11-30T17:59:49.354Z"
+    },
+    {
+      "id": "EXACTLY_ONE_ACTIVE",
+      "name": "Exactly one active registration",
+      "expected": "1 active row",
+      "observed": "active rows=1, confirmed=1",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:50.463Z"
+    },
+    {
+      "id": "EXACTLY_ONE_SEAT",
+      "name": "Exactly one net seat consumed",
+      "expected": "seats_taken = 1 and Redis remaining = 9",
+      "observed": "seats_taken=1, redis remaining=9, admitted=1",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:50.463Z"
+    },
+    {
+      "id": "NO_DUPLICATE_ROWS",
+      "name": "No duplicate database rows",
+      "expected": "1 row in event_registrations for this participant and event",
+      "observed": "rows=1 ({})",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:50.463Z"
+    },
+    {
+      "id": "IDEMPOTENT_OUTCOMES",
+      "name": "Repeated joins gave valid idempotent outcomes",
+      "expected": "burst: only 202/200; repeats after confirmation: 200 CONFIRMED",
+      "observed": "burst {\"200\":5,\"202\":100}; 5 repeat joins after confirmation: [\"200/CONFIRMED\",\"200/CONFIRMED\",\"200/CONFIRMED\",\"200/CONFIRMED\",\"200/CONFIRMED\"]",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-11-30T17:59:50.463Z"
+    },
+    {
+      "id": "NO_UNEXPECTED_ERRORS",
+      "name": "No infrastructure errors",
+      "expected": "0 responses of 5xx, timeouts or unexpected 4xx",
+      "observed": "0 infrastructure error(s), 0 unexpected 4xx of 105 requests",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-11-30T17:59:50.463Z"
+    }
+  ],
+  "kpis": {
+    "totalRequests": 105,
+    "distinctParticipants": 1,
+    "capacity": 10,
+    "acceptedAdmissions": 1,
+    "confirmed": 1,
+    "rejected": 0,
+    "duplicateRequests": 104,
+    "duplicateActiveRecords": 0,
+    "oversold": 0,
+    "remainingInventory": 9,
+    "pending": 0,
+    "compensations": 0,
+    "throughputRps": 302.5,
+    "p95AdmissionMs": 104.8,
+    "p99AdmissionMs": 106.3,
+    "p95FulfillmentMs": 233.5
+  },
+  "recovery": null,
+  "observations": [],
+  "samples": [
+    {
+      "seq": 1,
+      "t": 0,
+      "http": {
+        "total": 105,
+        "byStatus": {
+          "200": 5,
+          "202": 100
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 9,
+        "admitted": 1,
+        "streamLen": 988,
+        "streamPending": 0,
+        "streamLag": 1,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 1,
+        "failed": 0,
+        "queued": null,
+        "active": 1,
+        "seatsTaken": 1
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 79.5,
+        "admissionP95Ms": 104.8,
+        "admissionP99Ms": 106.3
+      }
+    },
+    {
+      "seq": 2,
+      "t": 1000,
+      "http": {
+        "total": 105,
+        "byStatus": {
+          "200": 5,
+          "202": 100
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 9,
+        "admitted": 1,
+        "streamLen": 988,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 1,
+        "failed": 0,
+        "queued": null,
+        "active": 1,
+        "seatsTaken": 1
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 3,
+      "t": 2002,
+      "http": {
+        "total": 105,
+        "byStatus": {
+          "200": 5,
+          "202": 100
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 9,
+        "admitted": 1,
+        "streamLen": 988,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 1,
+        "failed": 0,
+        "queued": null,
+        "active": 1,
+        "seatsTaken": 1
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 4,
+      "t": 3004,
+      "http": {
+        "total": 105,
+        "byStatus": {
+          "200": 5,
+          "202": 100
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 9,
+        "admitted": 1,
+        "streamLen": 988,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 1,
+        "failed": 0,
+        "queued": null,
+        "active": 1,
+        "seatsTaken": 1
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    }
+  ],
+  "grafana": {
+    "from": 1796061584792,
+    "to": 1796061590769
+  },
+  "limitations": [
+    "Single-machine run: the load generator, the Docker VM and the system under test share the same CPU and memory; numbers characterise this laptop and are not a claim about production scale.",
+    "Percentiles are nearest-rank values over the observed client-side samples (no interpolation).",
+    "Admission latency is the time from writing a request to receiving the complete response, measured in the Node load generator (includes edge proxy and Keycloak-token validation).",
+    "All requests come from one account; they exercise the Redis SISMEMBER guard and the PostgreSQL partial unique index, not the multi-user path.",
+    "Fulfilment latency is measured client-side by polling GET .../registrations/me every ~150 ms for up to 100 accepted participants per run; resolution is therefore about the polling interval plus one status request (tens of ms), and the first observation of a terminal state is an upper bound of the true commit time."
+  ],
+  "measurementGaps": [],
+  "summary": "1/10 confirmed, 0 rejected, admission P95 104.8 ms",
+  "log": [
+    {
+      "t": 377,
+      "level": "info",
+      "message": "run 20261130-095944-s03-d953 (S03 Duplicate registration) started on compose project outdoor-rc"
+    },
+    {
+      "t": 536,
+      "level": "info",
+      "message": "users: 0 created, 1 reused"
+    },
+    {
+      "t": 675,
+      "level": "info",
+      "message": "event \"S03 duplicate registration\" created (capacity 10)"
+    },
+    {
+      "t": 1944,
+      "level": "info",
+      "message": "releasing 100 concurrent joins from one user"
+    },
+    {
+      "t": 2305,
+      "level": "info",
+      "message": "participant state before repeat joins: CONFIRMED"
+    },
+    {
+      "t": 5671,
+      "level": "info",
+      "message": "quiescent after 3.3 s"
+    }
+  ]
+}

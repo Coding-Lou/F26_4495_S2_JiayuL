@@ -1,0 +1,40 @@
+section,name,value,detail
+run,runId,20261130-100131-s07-c8f7,
+run,scenario,S07 Eligibility,
+run,status,PASS,
+run,startedAt,2026-11-30T18:01:31.622Z,
+run,durationMs,9887,
+run,gitCommit,6e2658263a1b,dirty
+kpi,totalRequests,80,
+kpi,distinctParticipants,20,
+kpi,capacity,31,
+kpi,acceptedAdmissions,0,
+kpi,confirmed,1,
+kpi,rejected,80,
+kpi,duplicateRequests,0,
+kpi,duplicateActiveRecords,0,
+kpi,oversold,0,
+kpi,remainingInventory,30,
+kpi,pending,0,
+kpi,compensations,0,
+kpi,throughputRps,622.1,
+kpi,p95AdmissionMs,124.3,
+kpi,p99AdmissionMs,127.9,
+kpi,p95FulfillmentMs,N/A,
+http.byStatus,409,80,
+http.businessRejection,FULL,20,
+http.businessRejection,CANCELLED,20,
+http.businessRejection,NOT_OPEN,20,
+http.businessRejection,CLOSED,20,
+invariant,NO_OVERSELLING,PASS,confirmed <= capacity and seats_taken <= capacity | S07 not yet open: confirmed=0 seats_taken=0 capacity=10 oversold=0; S07 registration closed: confirmed=0 seats_taken=0 capacity=10 oversold=0; S07 cancelled: confirmed=0 seats_taken=0 capacity=10 oversold=0; S07 full: confirmed=1 seats_taken=1 capacity=1 oversold=0 | PostgreSQL verification query
+invariant,NO_DUPLICATE_ACTIVE,PASS,0 participants with more than one active registration per event | S07 not yet open: duplicate active rows=0; S07 registration closed: duplicate active rows=0; S07 cancelled: duplicate active rows=0; S07 full: duplicate active rows=0 | PostgreSQL verification query
+invariant,REMAINING_NON_NEGATIVE,PASS,redis seats counter >= 0 | S07 not yet open: redis remaining=10; S07 registration closed: redis remaining=10; S07 cancelled: redis remaining=10; S07 full: redis remaining=0 | Redis inspection
+invariant,INVENTORY_REDIS,PASS,seatsRedis + confirmed = capacity | S07 not yet open: 10 + 0 = 10; S07 registration closed: 10 + 0 = 10; S07 cancelled: 10 + 0 = 10; S07 full: 0 + 1 = 1 | Redis inspection
+invariant,INVENTORY_PG,PASS,seats_taken = confirmed registrations | S07 not yet open: seats_taken=0 confirmed=0; S07 registration closed: seats_taken=0 confirmed=0; S07 cancelled: seats_taken=0 confirmed=0; S07 full: seats_taken=1 confirmed=1 | PostgreSQL verification query
+invariant,ADMITTED_EQUALS_ACTIVE,PASS,SCARD admitted = active registrations | S07 not yet open: admitted=0 active=0; S07 registration closed: admitted=0 active=0; S07 cancelled: admitted=0 active=0; S07 full: admitted=1 active=1 | Redis inspection
+invariant,ALL_ACCEPTED_TERMINAL,PASS,"no QUEUED/PENDING work remains; stream pending = 0 | stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved | Status API"
+invariant,CORRECT_REJECTION_CODES,PASS,every join: 409 with NOT_OPEN / CLOSED / CANCELLED / FULL respectively | NOT_OPEN: 20/20; CLOSED: 20/20; CANCELLED: 20/20; FULL: 20/20 | HTTP responses
+invariant,NO_ADMISSION,PASS,admitted set size unchanged by the burst | NOT_OPEN: 0 -> 0; CLOSED: 0 -> 0; CANCELLED: 0 -> 0; FULL: 1 -> 1 | Redis inspection
+invariant,INVENTORY_UNCHANGED,PASS,"Redis remaining and seats_taken equal the pre-run values | NOT_OPEN: redis 10->10, seats_taken 0->0; CLOSED: redis 10->10, seats_taken 0->0; CANCELLED: redis 10->10, seats_taken 0->0; FULL: redis 0->0, seats_taken 1->1 | Redis inspection + PostgreSQL verification query"
+invariant,NO_UNRESOLVED_REGISTRATION,PASS,"no new rows; status API NOT_REGISTERED for a sampled rejected user | NOT_OPEN: rows 0->0; CLOSED: rows 0->0; CANCELLED: rows 0->0; FULL: rows 1->1; status API [{""kind"":""NOT_OPEN"",""status"":""NOT_REGISTERED""},{""kind"":""CLOSED"",""status"":""NOT_REGISTERED""},{""kind"":""CANCELLED"",""status"":""NOT_REGISTERED""},{""kind"":""FULL"",""status"":""NOT_REGISTERED""}] | PostgreSQL verification query + Status API"
+invariant,NO_UNEXPECTED_ERRORS,PASS,"0 responses of 5xx, timeouts or unexpected 4xx | 0 infrastructure error(s), 0 unexpected 4xx of 80 requests | HTTP responses"

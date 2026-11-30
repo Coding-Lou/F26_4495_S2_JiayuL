@@ -21,3 +21,14 @@ frontend/dist/
 
 # Local Demo: the template is committed, the local copy is not.
 !deploy/local-demo/.env.demo.example
+
+# Performance Lab: generated local secrets (never committed).
+deploy/perf-lab/.env.perf
+
+# Performance & Reliability Lab: run artifacts are local (a curated perf-lab/recorded/ set is promoted by hand)
+perf-lab/results/*
+!perf-lab/results/.gitkeep
+# Lab UI working screenshots: only the curated grafana/ and final/ sets are committed
+perf-lab/ui/screenshots/*
+!perf-lab/ui/screenshots/grafana/
+!perf-lab/ui/screenshots/final/

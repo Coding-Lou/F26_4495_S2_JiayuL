@@ -1,0 +1,36 @@
+section,name,value,detail
+run,runId,20261130-100052-s05-21dd,
+run,scenario,S05 Consumer recovery,
+run,status,PASS,
+run,startedAt,2026-11-30T18:00:52.528Z,
+run,durationMs,20418,
+run,gitCommit,6e2658263a1b,dirty
+kpi,totalRequests,30,
+kpi,distinctParticipants,30,
+kpi,capacity,100,
+kpi,acceptedAdmissions,30,
+kpi,confirmed,30,
+kpi,rejected,0,
+kpi,duplicateRequests,0,
+kpi,duplicateActiveRecords,0,
+kpi,oversold,0,
+kpi,remainingInventory,70,
+kpi,pending,0,
+kpi,compensations,0,
+kpi,throughputRps,187.9,
+kpi,p95AdmissionMs,11.1,
+kpi,p99AdmissionMs,13.7,
+kpi,p95FulfillmentMs,N/A,
+http.byStatus,202,30,
+invariant,NO_OVERSELLING,PASS,confirmed <= capacity and seats_taken <= capacity | S05 case B: confirmed=30 seats_taken=30 capacity=100 oversold=0 | PostgreSQL verification query
+invariant,NO_DUPLICATE_ACTIVE,PASS,0 participants with more than one active registration per event | S05 case B: duplicate active rows=0 | PostgreSQL verification query
+invariant,REMAINING_NON_NEGATIVE,PASS,redis seats counter >= 0 | S05 case B: redis remaining=70 | Redis inspection
+invariant,INVENTORY_REDIS,PASS,seatsRedis + confirmed = capacity | S05 case B: 70 + 30 = 100 | Redis inspection
+invariant,INVENTORY_PG,PASS,seats_taken = confirmed registrations | S05 case B: seats_taken=30 confirmed=30 | PostgreSQL verification query
+invariant,ADMITTED_EQUALS_ACTIVE,PASS,SCARD admitted = active registrations | S05 case B: admitted=30 active=30 | Redis inspection
+invariant,ALL_ACCEPTED_TERMINAL,PASS,"no QUEUED/PENDING work remains; stream pending = 0 | stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved | Status API"
+invariant,FAULT_EFFECT_OBSERVED,PASS,"entries pending (read, not acknowledged), no registration persisted, status API QUEUED | lag=0, pending=30, persisted rows=0, status API sample [""QUEUED"",""QUEUED"",""QUEUED"",""QUEUED"",""QUEUED""] | Redis inspection + PostgreSQL verification query + Status API"
+invariant,ACCEPTED_NOT_LOST,PASS,distinct accepted participants = distinct participants with a registration row | S05 case B: accepted=30 participants with a row=30 | PostgreSQL verification query
+invariant,ALL_RECOVERED,PASS,"confirmed = accepted (30), pending = 0, lag = 0 | confirmed=30, recovery 4.4 s | PostgreSQL verification query"
+invariant,EXACTLY_ONCE_EFFECT,PASS,"seats_taken = confirmed = accepted; one row per participant | seats_taken=30, confirmed=30, rows=30, accepted=30 | PostgreSQL verification query"
+invariant,FAULT_RESTORED,PASS,consumer mode NONE verified through the status endpoint | NONE verified | Fault status endpoint

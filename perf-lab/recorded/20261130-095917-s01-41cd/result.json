@@ -1,0 +1,548 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261130-095917-s01-41cd",
+  "scenario": {
+    "id": "S01",
+    "key": "baseline",
+    "title": "Baseline"
+  },
+  "startedAt": "2026-11-30T17:59:17.716Z",
+  "endedAt": "2026-11-30T17:59:31.684Z",
+  "durationMs": 13968,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "6e2658263a1b",
+    "branch": "Dev_Performance_Lab",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-rc",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale."
+  },
+  "config": {
+    "users": 20,
+    "capacity": 100,
+    "paceMs": 50,
+    "effectiveLimits": {
+      "maxUsers": 1000,
+      "maxDurationSec": 300,
+      "trackedParticipantsMax": 100,
+      "fulfilmentPollIntervalMs": 150,
+      "quiescenceTimeoutMs": 90000
+    },
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "S01 baseline",
+      "id": "4dc9089a-8ea7-41f0-a8eb-184a0f9c195d",
+      "capacity": 100,
+      "initial": {
+        "seatsRedis": 100,
+        "seatsTaken": 0,
+        "confirmed": 0,
+        "failed": 0,
+        "status": "OPEN"
+      },
+      "final": {
+        "seatsRedis": 80,
+        "seatsTaken": 20,
+        "confirmed": 20,
+        "failed": 0,
+        "status": "OPEN"
+      }
+    }
+  ],
+  "http": {
+    "total": 20,
+    "byStatus": {
+      "202": 20
+    },
+    "businessRejections": {},
+    "infrastructureErrors": 0,
+    "unexpectedClientErrors": 0,
+    "infrastructureErrorKinds": {},
+    "throughputRps": {
+      "avg": 18.7,
+      "peak": 13
+    },
+    "observedConcurrency": {
+      "peakInFlight": 1,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "admissionMs": {
+      "p50": 3.9,
+      "p95": 10.3,
+      "p99": 20.1,
+      "max": 20.1
+    },
+    "fulfillmentMs": {
+      "p50": 934.7,
+      "p95": 1418.8,
+      "p99": 1434.2,
+      "max": 1434.2
+    }
+  },
+  "fulfilment": {
+    "tracked": 20,
+    "unresolved": 0,
+    "polls": 138,
+    "states": {
+      "CONFIRMED": 20
+    },
+    "reasons": {},
+    "ms": {
+      "count": 20,
+      "p50": 934.7,
+      "p95": 1418.8,
+      "p99": 1434.2,
+      "max": 1434.2,
+      "min": 470.6,
+      "mean": 979.6
+    },
+    "intervalMs": 150
+  },
+  "registrations": {
+    "states": {
+      "CONFIRMED": 20,
+      "NOT_REGISTERED": 0
+    },
+    "failedReasons": {}
+  },
+  "snapshots": {
+    "pre": {
+      "at": "2026-11-30T17:59:22.357Z",
+      "redis": {
+        "stream": {
+          "streamLen": 957,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "4dc9089a-8ea7-41f0-a8eb-184a0f9c195d": {
+            "seats": 100,
+            "admitted": 0,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "4dc9089a-8ea7-41f0-a8eb-184a0f9c195d": {
+            "capacity": 100,
+            "seatsTaken": 0,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "4dc9089a-8ea7-41f0-a8eb-184a0f9c195d": {
+            "byStatus": {},
+            "failedReasons": {},
+            "rows": 0,
+            "activeRows": 0,
+            "distinctParticipants": 0,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    },
+    "post": {
+      "at": "2026-11-30T17:59:29.909Z",
+      "redis": {
+        "stream": {
+          "streamLen": 977,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "4dc9089a-8ea7-41f0-a8eb-184a0f9c195d": {
+            "seats": 80,
+            "admitted": 20,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "4dc9089a-8ea7-41f0-a8eb-184a0f9c195d": {
+            "capacity": 100,
+            "seatsTaken": 20,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "4dc9089a-8ea7-41f0-a8eb-184a0f9c195d": {
+            "byStatus": {
+              "CONFIRMED": 20
+            },
+            "failedReasons": {},
+            "rows": 20,
+            "activeRows": 20,
+            "distinctParticipants": 20,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    }
+  },
+  "invariants": [
+    {
+      "id": "NO_OVERSELLING",
+      "name": "No overselling (confirmed <= capacity)",
+      "expected": "confirmed <= capacity and seats_taken <= capacity",
+      "observed": "S01 baseline: confirmed=20 seats_taken=20 capacity=100 oversold=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:29.909Z"
+    },
+    {
+      "id": "NO_DUPLICATE_ACTIVE",
+      "name": "No duplicate active registrations",
+      "expected": "0 participants with more than one active registration per event",
+      "observed": "S01 baseline: duplicate active rows=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:29.909Z"
+    },
+    {
+      "id": "REMAINING_NON_NEGATIVE",
+      "name": "Remaining inventory never negative",
+      "expected": "redis seats counter >= 0",
+      "observed": "S01 baseline: redis remaining=80",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T17:59:29.909Z"
+    },
+    {
+      "id": "INVENTORY_REDIS",
+      "name": "Redis inventory converged",
+      "expected": "seatsRedis + confirmed = capacity",
+      "observed": "S01 baseline: 80 + 20 = 100",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T17:59:29.909Z"
+    },
+    {
+      "id": "INVENTORY_PG",
+      "name": "PostgreSQL inventory converged",
+      "expected": "seats_taken = confirmed registrations",
+      "observed": "S01 baseline: seats_taken=20 confirmed=20",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:29.909Z"
+    },
+    {
+      "id": "ADMITTED_EQUALS_ACTIVE",
+      "name": "Admitted set matches active registrations",
+      "expected": "SCARD admitted = active registrations",
+      "observed": "S01 baseline: admitted=20 active=20",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T17:59:29.909Z"
+    },
+    {
+      "id": "ALL_ACCEPTED_TERMINAL",
+      "name": "Every accepted request reached a terminal state",
+      "expected": "no QUEUED/PENDING work remains; stream pending = 0",
+      "observed": "stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved of 20",
+      "result": "PASS",
+      "source": "Status API",
+      "at": "2026-11-30T17:59:29.909Z"
+    },
+    {
+      "id": "ACCEPTED_NOT_LOST",
+      "name": "No accepted request lost",
+      "expected": "distinct accepted participants = distinct participants with a registration row",
+      "observed": "S01 baseline: accepted=20 participants with a row=20",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T17:59:29.909Z"
+    },
+    {
+      "id": "ALL_JOINS_ACCEPTED",
+      "name": "Every join answered 202/200",
+      "expected": "every response is 202 or 200 (capacity exceeds users)",
+      "observed": "20 of 20 accepted; by status {\"202\":20}",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-11-30T17:59:31.114Z"
+    },
+    {
+      "id": "NO_UNEXPECTED_ERRORS",
+      "name": "No infrastructure errors",
+      "expected": "0 responses of 5xx, timeouts or unexpected 4xx",
+      "observed": "0 infrastructure error(s), 0 unexpected 4xx of 20 requests",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-11-30T17:59:31.114Z"
+    }
+  ],
+  "kpis": {
+    "totalRequests": 20,
+    "distinctParticipants": 20,
+    "capacity": 100,
+    "acceptedAdmissions": 20,
+    "confirmed": 20,
+    "rejected": 0,
+    "duplicateRequests": 0,
+    "duplicateActiveRecords": 0,
+    "oversold": 0,
+    "remainingInventory": 80,
+    "pending": 0,
+    "compensations": 0,
+    "throughputRps": 18.7,
+    "p95AdmissionMs": 10.3,
+    "p99AdmissionMs": 20.1,
+    "p95FulfillmentMs": 1418.8
+  },
+  "recovery": null,
+  "observations": [],
+  "samples": [
+    {
+      "seq": 1,
+      "t": 0,
+      "http": {
+        "total": 13,
+        "byStatus": {
+          "202": 13
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 97,
+        "admitted": 3,
+        "streamLen": 960,
+        "streamPending": 0,
+        "streamLag": 3,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 0,
+        "failed": 0,
+        "queued": null,
+        "active": 0,
+        "seatsTaken": 0
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 5.2,
+        "admissionP95Ms": 20.1,
+        "admissionP99Ms": 20.1
+      }
+    },
+    {
+      "seq": 2,
+      "t": 1000,
+      "http": {
+        "total": 20,
+        "byStatus": {
+          "202": 20
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 80,
+        "admitted": 20,
+        "streamLen": 977,
+        "streamPending": 0,
+        "streamLag": 10,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 2.6,
+        "admissionP95Ms": 4.9,
+        "admissionP99Ms": 4.9
+      }
+    },
+    {
+      "seq": 3,
+      "t": 2001,
+      "http": {
+        "total": 20,
+        "byStatus": {
+          "202": 20
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 80,
+        "admitted": 20,
+        "streamLen": 977,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 20,
+        "failed": 0,
+        "queued": null,
+        "active": 20,
+        "seatsTaken": 20
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 4,
+      "t": 3003,
+      "http": {
+        "total": 20,
+        "byStatus": {
+          "202": 20
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 80,
+        "admitted": 20,
+        "streamLen": 977,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 20,
+        "failed": 0,
+        "queued": null,
+        "active": 20,
+        "seatsTaken": 20
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 5,
+      "t": 4005,
+      "http": {
+        "total": 20,
+        "byStatus": {
+          "202": 20
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 80,
+        "admitted": 20,
+        "streamLen": 977,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 20,
+        "failed": 0,
+        "queued": null,
+        "active": 20,
+        "seatsTaken": 20
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 6,
+      "t": 5005,
+      "http": {
+        "total": 20,
+        "byStatus": {
+          "202": 20
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 80,
+        "admitted": 20,
+        "streamLen": 977,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 20,
+        "failed": 0,
+        "queued": null,
+        "active": 20,
+        "seatsTaken": 20
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    }
+  ],
+  "grafana": {
+    "from": 1796061557716,
+    "to": 1796061571684
+  },
+  "limitations": [
+    "Single-machine run: the load generator, the Docker VM and the system under test share the same CPU and memory; numbers characterise this laptop and are not a claim about production scale.",
+    "Percentiles are nearest-rank values over the observed client-side samples (no interpolation).",
+    "Admission latency is the time from writing a request to receiving the complete response, measured in the Node load generator (includes edge proxy and Keycloak-token validation).",
+    "Fulfilment is bounded by the consumer poll cycle (one poll per second, batch of 10 entries); the measured fulfilment latency therefore includes up to one poll delay.",
+    "Fulfilment latency is measured client-side by polling GET .../registrations/me every ~150 ms for up to 100 accepted participants per run; resolution is therefore about the polling interval plus one status request (tens of ms), and the first observation of a terminal state is an upper bound of the true commit time."
+  ],
+  "measurementGaps": [],
+  "summary": "20/100 confirmed, 0 rejected, admission P95 10.3 ms",
+  "log": [
+    {
+      "t": 466,
+      "level": "info",
+      "message": "run 20261130-095917-s01-41cd (S01 Baseline) started on compose project outdoor-rc"
+    },
+    {
+      "t": 1568,
+      "level": "info",
+      "message": "users: 0 created, 20 reused"
+    },
+    {
+      "t": 4639,
+      "level": "info",
+      "message": "event \"S01 baseline\" created (capacity 100)"
+    },
+    {
+      "t": 13396,
+      "level": "info",
+      "message": "quiescent after 3.3 s"
+    }
+  ]
+}

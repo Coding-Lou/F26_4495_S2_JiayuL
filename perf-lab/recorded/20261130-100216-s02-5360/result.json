@@ -1,0 +1,669 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261130-100216-s02-5360",
+  "scenario": {
+    "id": "S02",
+    "key": "flash-crowd",
+    "title": "Flash crowd / overselling"
+  },
+  "startedAt": "2026-11-30T18:02:16.502Z",
+  "endedAt": "2026-11-30T18:02:35.864Z",
+  "durationMs": 19362,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "6e2658263a1b",
+    "branch": "Dev_Performance_Lab",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-rc",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale."
+  },
+  "config": {
+    "users": 500,
+    "capacity": 50,
+    "effectiveLimits": {
+      "maxUsers": 1000,
+      "maxDurationSec": 300,
+      "trackedParticipantsMax": 100,
+      "fulfilmentPollIntervalMs": 150,
+      "quiescenceTimeoutMs": 90000
+    },
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "S02 flash crowd 500/50",
+      "id": "abaff003-3471-4b34-8c86-07285473df7a",
+      "capacity": 50,
+      "initial": {
+        "seatsRedis": 50,
+        "seatsTaken": 0,
+        "confirmed": 0,
+        "failed": 0,
+        "status": "OPEN"
+      },
+      "final": {
+        "seatsRedis": 0,
+        "seatsTaken": 50,
+        "confirmed": 50,
+        "failed": 0,
+        "status": "OPEN"
+      }
+    }
+  ],
+  "http": {
+    "total": 500,
+    "byStatus": {
+      "202": 50,
+      "409": 450
+    },
+    "businessRejections": {
+      "FULL": 450
+    },
+    "infrastructureErrors": 0,
+    "unexpectedClientErrors": 0,
+    "infrastructureErrorKinds": {},
+    "throughputRps": {
+      "avg": 456,
+      "peak": 470
+    },
+    "observedConcurrency": {
+      "peakInFlight": 500,
+      "burstSpreadMs": 3.8,
+      "burstRequests": 500
+    }
+  },
+  "latency": {
+    "admissionMs": {
+      "p50": 464.4,
+      "p95": 1085.9,
+      "p99": 1092.2,
+      "max": 1094.5
+    },
+    "fulfillmentMs": {
+      "p50": 2441.3,
+      "p95": 4500.3,
+      "p99": 4556.8,
+      "max": 4556.8
+    }
+  },
+  "fulfilment": {
+    "tracked": 50,
+    "unresolved": 0,
+    "polls": 760,
+    "states": {
+      "CONFIRMED": 50
+    },
+    "reasons": {},
+    "ms": {
+      "count": 50,
+      "p50": 2441.3,
+      "p95": 4500.3,
+      "p99": 4556.8,
+      "max": 4556.8,
+      "min": 404.8,
+      "mean": 2494.3
+    },
+    "intervalMs": 150
+  },
+  "registrations": {
+    "states": {
+      "CONFIRMED": 50,
+      "NOT_REGISTERED": 450
+    },
+    "failedReasons": {}
+  },
+  "snapshots": {
+    "pre": {
+      "at": "2026-11-30T18:02:19.931Z",
+      "redis": {
+        "stream": {
+          "streamLen": 1273,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "abaff003-3471-4b34-8c86-07285473df7a": {
+            "seats": 50,
+            "admitted": 0,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "abaff003-3471-4b34-8c86-07285473df7a": {
+            "capacity": 50,
+            "seatsTaken": 0,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "abaff003-3471-4b34-8c86-07285473df7a": {
+            "byStatus": {},
+            "failedReasons": {},
+            "rows": 0,
+            "activeRows": 0,
+            "distinctParticipants": 0,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    },
+    "post": {
+      "at": "2026-11-30T18:02:33.821Z",
+      "redis": {
+        "stream": {
+          "streamLen": 1323,
+          "streamPending": 0,
+          "streamLag": 0,
+          "groupPending": 0,
+          "dlqLen": 0
+        },
+        "events": {
+          "abaff003-3471-4b34-8c86-07285473df7a": {
+            "seats": 0,
+            "admitted": 50,
+            "metaStatus": "OPEN"
+          }
+        }
+      },
+      "pg": {
+        "events": {
+          "abaff003-3471-4b34-8c86-07285473df7a": {
+            "capacity": 50,
+            "seatsTaken": 50,
+            "status": "OPEN"
+          }
+        },
+        "registrations": {
+          "abaff003-3471-4b34-8c86-07285473df7a": {
+            "byStatus": {
+              "CONFIRMED": 50
+            },
+            "failedReasons": {},
+            "rows": 50,
+            "activeRows": 50,
+            "distinctParticipants": 50,
+            "duplicateActive": 0
+          }
+        },
+        "transient": 0
+      },
+      "errors": []
+    }
+  },
+  "invariants": [
+    {
+      "id": "NO_OVERSELLING",
+      "name": "No overselling (confirmed <= capacity)",
+      "expected": "confirmed <= capacity and seats_taken <= capacity",
+      "observed": "S02 flash crowd 500/50: confirmed=50 seats_taken=50 capacity=50 oversold=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:02:33.821Z"
+    },
+    {
+      "id": "NO_DUPLICATE_ACTIVE",
+      "name": "No duplicate active registrations",
+      "expected": "0 participants with more than one active registration per event",
+      "observed": "S02 flash crowd 500/50: duplicate active rows=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:02:33.821Z"
+    },
+    {
+      "id": "REMAINING_NON_NEGATIVE",
+      "name": "Remaining inventory never negative",
+      "expected": "redis seats counter >= 0",
+      "observed": "S02 flash crowd 500/50: redis remaining=0",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T18:02:33.821Z"
+    },
+    {
+      "id": "INVENTORY_REDIS",
+      "name": "Redis inventory converged",
+      "expected": "seatsRedis + confirmed = capacity",
+      "observed": "S02 flash crowd 500/50: 0 + 50 = 50",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T18:02:33.821Z"
+    },
+    {
+      "id": "INVENTORY_PG",
+      "name": "PostgreSQL inventory converged",
+      "expected": "seats_taken = confirmed registrations",
+      "observed": "S02 flash crowd 500/50: seats_taken=50 confirmed=50",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:02:33.821Z"
+    },
+    {
+      "id": "ADMITTED_EQUALS_ACTIVE",
+      "name": "Admitted set matches active registrations",
+      "expected": "SCARD admitted = active registrations",
+      "observed": "S02 flash crowd 500/50: admitted=50 active=50",
+      "result": "PASS",
+      "source": "Redis inspection",
+      "at": "2026-11-30T18:02:33.821Z"
+    },
+    {
+      "id": "ALL_ACCEPTED_TERMINAL",
+      "name": "Every accepted request reached a terminal state",
+      "expected": "no QUEUED/PENDING work remains; stream pending = 0",
+      "observed": "stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved of 50",
+      "result": "PASS",
+      "source": "Status API",
+      "at": "2026-11-30T18:02:33.821Z"
+    },
+    {
+      "id": "ACCEPTED_NOT_LOST",
+      "name": "No accepted request lost",
+      "expected": "distinct accepted participants = distinct participants with a registration row",
+      "observed": "S02 flash crowd 500/50: accepted=50 participants with a row=50",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:02:33.821Z"
+    },
+    {
+      "id": "SEATS_FULLY_USED",
+      "name": "All seats used when enough valid requests arrived",
+      "expected": "confirmed = min(capacity 50, accepted 50) = 50",
+      "observed": "confirmed=50",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:02:35.070Z"
+    },
+    {
+      "id": "REJECTED_CONSUMED_NOTHING",
+      "name": "Rejected requests consumed nothing",
+      "expected": "participants with a row = accepted (50); 450 rejected users hold no row or admitted entry",
+      "observed": "participants with a row=50, admitted=50, seats left=0",
+      "result": "PASS",
+      "source": "PostgreSQL verification query",
+      "at": "2026-11-30T18:02:35.070Z"
+    }
+  ],
+  "kpis": {
+    "totalRequests": 500,
+    "distinctParticipants": 500,
+    "capacity": 50,
+    "acceptedAdmissions": 50,
+    "confirmed": 50,
+    "rejected": 450,
+    "duplicateRequests": 0,
+    "duplicateActiveRecords": 0,
+    "oversold": 0,
+    "remainingInventory": 0,
+    "pending": 0,
+    "compensations": 0,
+    "throughputRps": 456,
+    "p95AdmissionMs": 1085.9,
+    "p99AdmissionMs": 1092.2,
+    "p95FulfillmentMs": 4500.3
+  },
+  "recovery": null,
+  "observations": [],
+  "samples": [
+    {
+      "seq": 1,
+      "t": 0,
+      "http": {
+        "total": 470,
+        "byStatus": {
+          "202": 50,
+          "409": 420
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 35,
+        "admitted": 15,
+        "streamLen": 1288,
+        "streamPending": 0,
+        "streamLag": 15,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 429.3,
+        "admissionP95Ms": 551.3,
+        "admissionP99Ms": 555.5
+      }
+    },
+    {
+      "seq": 2,
+      "t": 1001,
+      "http": {
+        "total": 500,
+        "byStatus": {
+          "202": 50,
+          "409": 450
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 50,
+        "streamLen": 1323,
+        "streamPending": 0,
+        "streamLag": 40,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 10,
+        "failed": 0,
+        "queued": null,
+        "active": 10,
+        "seatsTaken": 10
+      },
+      "latencyWindow": {
+        "admissionP50Ms": 1089.6,
+        "admissionP95Ms": 1093.4,
+        "admissionP99Ms": 1094.5
+      }
+    },
+    {
+      "seq": 3,
+      "t": 2002,
+      "http": {
+        "total": 500,
+        "byStatus": {
+          "202": 50,
+          "409": 450
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 50,
+        "streamLen": 1323,
+        "streamPending": 0,
+        "streamLag": 30,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 20,
+        "failed": 0,
+        "queued": null,
+        "active": 20,
+        "seatsTaken": 20
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 4,
+      "t": 3003,
+      "http": {
+        "total": 500,
+        "byStatus": {
+          "202": 50,
+          "409": 450
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 50,
+        "streamLen": 1323,
+        "streamPending": 0,
+        "streamLag": 20,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 30,
+        "failed": 0,
+        "queued": null,
+        "active": 30,
+        "seatsTaken": 30
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 5,
+      "t": 4004,
+      "http": {
+        "total": 500,
+        "byStatus": {
+          "202": 50,
+          "409": 450
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 50,
+        "streamLen": 1323,
+        "streamPending": 0,
+        "streamLag": 10,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 40,
+        "failed": 0,
+        "queued": null,
+        "active": 40,
+        "seatsTaken": 40
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 6,
+      "t": 5005,
+      "http": {
+        "total": 500,
+        "byStatus": {
+          "202": 50,
+          "409": 450
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 50,
+        "streamLen": 1323,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 50,
+        "failed": 0,
+        "queued": null,
+        "active": 50,
+        "seatsTaken": 50
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 7,
+      "t": 6007,
+      "http": {
+        "total": 500,
+        "byStatus": {
+          "202": 50,
+          "409": 450
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 50,
+        "streamLen": 1323,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 50,
+        "failed": 0,
+        "queued": null,
+        "active": 50,
+        "seatsTaken": 50
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 8,
+      "t": 7013,
+      "http": {
+        "total": 500,
+        "byStatus": {
+          "202": 50,
+          "409": 450
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 50,
+        "streamLen": 1323,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 50,
+        "failed": 0,
+        "queued": null,
+        "active": 50,
+        "seatsTaken": 50
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    },
+    {
+      "seq": 9,
+      "t": 8014,
+      "http": {
+        "total": 500,
+        "byStatus": {
+          "202": 50,
+          "409": 450
+        },
+        "errors": 0
+      },
+      "redis": {
+        "seats": 0,
+        "admitted": 50,
+        "streamLen": 1323,
+        "streamPending": 0,
+        "streamLag": 0,
+        "dlqLen": 0
+      },
+      "pg": {
+        "confirmed": 50,
+        "failed": 0,
+        "queued": null,
+        "active": 50,
+        "seatsTaken": 50
+      },
+      "latencyWindow": {
+        "admissionP50Ms": null,
+        "admissionP95Ms": null,
+        "admissionP99Ms": null
+      }
+    }
+  ],
+  "grafana": {
+    "from": 1796061736502,
+    "to": 1796061755864
+  },
+  "limitations": [
+    "Single-machine run: the load generator, the Docker VM and the system under test share the same CPU and memory; numbers characterise this laptop and are not a claim about production scale.",
+    "Percentiles are nearest-rank values over the observed client-side samples (no interpolation).",
+    "Admission latency is the time from writing a request to receiving the complete response, measured in the Node load generator (includes edge proxy and Keycloak-token validation).",
+    "The burst is synchronised inside one Node process: all requests are built and connected first and then written in one loop. The observed peak in-flight count and the release spread (first to last write) are recorded; the spread is not zero, it is the real figure.",
+    "Above 500 users the load generator and the system under test compete for the same CPU; treat 1000-user figures as a statement about this machine.",
+    "Fulfilment latency is measured client-side by polling GET .../registrations/me every ~150 ms for up to 100 accepted participants per run; resolution is therefore about the polling interval plus one status request (tens of ms), and the first observation of a terminal state is an upper bound of the true commit time."
+  ],
+  "measurementGaps": [],
+  "summary": "50/50 confirmed, 450 rejected, admission P95 1085.9 ms",
+  "log": [
+    {
+      "t": 361,
+      "level": "info",
+      "message": "run 20261130-100216-s02-5360 (S02 Flash crowd / overselling) started on compose project outdoor-rc"
+    },
+    {
+      "t": 3273,
+      "level": "info",
+      "message": "users: 200 created, 300 reused"
+    },
+    {
+      "t": 3429,
+      "level": "info",
+      "message": "event \"S02 flash crowd 500/50\" created (capacity 50)"
+    },
+    {
+      "t": 10253,
+      "level": "info",
+      "message": "tokens ready for 500 users"
+    },
+    {
+      "t": 10321,
+      "level": "info",
+      "message": "releasing the synchronised burst"
+    },
+    {
+      "t": 11593,
+      "level": "info",
+      "message": "burst answered: {\"202\":50,\"409:FULL\":450}"
+    },
+    {
+      "t": 18567,
+      "level": "info",
+      "message": "quiescent after 3.3 s"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+section,name,value,detail
+run,runId,20261130-095917-s01-41cd,
+run,scenario,S01 Baseline,
+run,status,PASS,
+run,startedAt,2026-11-30T17:59:17.716Z,
+run,durationMs,13968,
+run,gitCommit,6e2658263a1b,dirty
+kpi,totalRequests,20,
+kpi,distinctParticipants,20,
+kpi,capacity,100,
+kpi,acceptedAdmissions,20,
+kpi,confirmed,20,
+kpi,rejected,0,
+kpi,duplicateRequests,0,
+kpi,duplicateActiveRecords,0,
+kpi,oversold,0,
+kpi,remainingInventory,80,
+kpi,pending,0,
+kpi,compensations,0,
+kpi,throughputRps,18.7,
+kpi,p95AdmissionMs,10.3,
+kpi,p99AdmissionMs,20.1,
+kpi,p95FulfillmentMs,1418.8,
+http.byStatus,202,20,
+invariant,NO_OVERSELLING,PASS,confirmed <= capacity and seats_taken <= capacity | S01 baseline: confirmed=20 seats_taken=20 capacity=100 oversold=0 | PostgreSQL verification query
+invariant,NO_DUPLICATE_ACTIVE,PASS,0 participants with more than one active registration per event | S01 baseline: duplicate active rows=0 | PostgreSQL verification query
+invariant,REMAINING_NON_NEGATIVE,PASS,redis seats counter >= 0 | S01 baseline: redis remaining=80 | Redis inspection
+invariant,INVENTORY_REDIS,PASS,seatsRedis + confirmed = capacity | S01 baseline: 80 + 20 = 100 | Redis inspection
+invariant,INVENTORY_PG,PASS,seats_taken = confirmed registrations | S01 baseline: seats_taken=20 confirmed=20 | PostgreSQL verification query
+invariant,ADMITTED_EQUALS_ACTIVE,PASS,SCARD admitted = active registrations | S01 baseline: admitted=20 active=20 | Redis inspection
+invariant,ALL_ACCEPTED_TERMINAL,PASS,"no QUEUED/PENDING work remains; stream pending = 0 | stream pending=0, lag=0, no transient rows; 0 tracked participant(s) unresolved of 20 | Status API"
+invariant,ACCEPTED_NOT_LOST,PASS,distinct accepted participants = distinct participants with a registration row | S01 baseline: accepted=20 participants with a row=20 | PostgreSQL verification query
+invariant,ALL_JOINS_ACCEPTED,PASS,"every response is 202 or 200 (capacity exceeds users) | 20 of 20 accepted; by status {""202"":20} | HTTP responses"
+invariant,NO_UNEXPECTED_ERRORS,PASS,"0 responses of 5xx, timeouts or unexpected 4xx | 0 infrastructure error(s), 0 unexpected 4xx of 20 requests | HTTP responses"
