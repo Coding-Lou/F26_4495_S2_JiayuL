@@ -100,7 +100,8 @@ class PerfLabFaultSwitchTests extends AbstractIntegrationTest {
 
     @Test
     void applicationEndpointsStillRequireAuthenticationWhenTheLabIsEnabled() throws Exception {
-        mockMvc.perform(get("/api/group-events")).andExpect(status().isUnauthorized());
+        // Personal endpoints stay protected (the event list itself is public for homepage discovery).
+        mockMvc.perform(get("/api/group-events/registrations/me")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/internal/other")).andExpect(status().isUnauthorized());
     }
 

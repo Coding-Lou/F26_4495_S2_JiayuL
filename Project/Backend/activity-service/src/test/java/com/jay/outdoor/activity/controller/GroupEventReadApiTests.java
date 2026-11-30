@@ -248,10 +248,15 @@ class GroupEventReadApiTests extends AbstractIntegrationTest {
     }
 
     @Test
-    void readsRequireAuthentication() throws Exception {
-        mockMvc.perform(get("/api/group-events")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/group-events/{id}", UUID.randomUUID())).andExpect(status().isUnauthorized());
+    void onlyPersonalReadsRequireAuthentication() throws Exception {
+        // Public discovery (homepage): the list and one event by id are readable without a token.
+        // The full matrix is in GroupEventPublicReadSecurityTests.
+        mockMvc.perform(get("/api/group-events")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/group-events/{id}", UUID.randomUUID())).andExpect(status().isNotFound());
+        // A user's own registrations stay protected.
         mockMvc.perform(get("/api/group-events/registrations/me")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/group-events/{id}/registrations/me", UUID.randomUUID()))
+                .andExpect(status().isUnauthorized());
     }
 
     // ----- detail -----

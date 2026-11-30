@@ -12,9 +12,10 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Every endpoint needs a valid token. Creating and cancelling an event additionally need the realm
- * role {@code activity.security.admin-role} (default {@code event-admin}, mapped from the token's
- * {@code realm_access.roles}); reads and registrations stay open to any authenticated user.
+ * Every endpoint needs a valid token except the two public discovery reads (the event list and one
+ * event by id). Creating and cancelling an event additionally need the realm role
+ * {@code activity.security.admin-role} (default {@code event-admin}, mapped from the token's
+ * {@code realm_access.roles}); registrations and a user's own records need any authenticated user.
  */
 @Configuration
 public class SecurityConfig {
@@ -36,6 +37,14 @@ public class SecurityConfig {
                         // Test-only Performance Lab fault switch; the controller checks its own shared key.
                         .requestMatchers(request -> perfLabEnabled
                                 && request.getRequestURI().startsWith("/internal/perf-lab/"))
+                        .permitAll()
+                        // Public discovery: exactly the event list and one event by id. The id must be a UUID,
+                        // so no other path under /api/group-events (registrations/me, {id}/registrations/me,
+                        // anything added later) can ever match this rule. Neither response carries a subject,
+                        // an e-mail address or a registration record.
+                        .requestMatchers(HttpMethod.GET, "/api/group-events").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/group-events/{eventId:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/group-events").hasRole(adminRole)
                         .requestMatchers(HttpMethod.POST, "/api/group-events/*/cancel").hasRole(adminRole)
