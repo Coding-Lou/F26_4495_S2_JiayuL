@@ -1,0 +1,20 @@
+# Local Demo, development overlay (scripts/demo-up.sh --dev).
+#
+# Publishes the backend services on the host's loopback so the Vite development
+# server (Project/Frontend, `npm run dev`) can proxy to them exactly as it does
+# in normal development (vite.config.ts targets localhost:8081-8086). Loopback
+# only: nothing here is reachable from another machine. Used together with
+# docker-compose.demo.yml; it changes no image and no application setting.
+services:
+  user-service:
+    ports: ["127.0.0.1:8081:8081"]
+  trail-service:
+    ports: ["127.0.0.1:8082:8082"]
+  recommendation-service:
+    ports: ["127.0.0.1:8083:8083"]
+  activity-service:
+    ports: ["127.0.0.1:8084:8084"]
+  memory-service:
+    ports: ["127.0.0.1:8085:8085"]
+  plan-service:
+    ports: ["127.0.0.1:8086:8086"]

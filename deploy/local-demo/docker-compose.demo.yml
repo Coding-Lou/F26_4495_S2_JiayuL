@@ -7,6 +7,7 @@
 #   - keycloak      imports the demo realm from ./keycloak (demo only)
 #   - external-mocks stands in for OpenAI (and, opt-in, Open-Meteo)
 #   - postgres      one PostGIS container with the service databases
+#   - redis         Group Events admission (Lua) and registration stream
 #
 # Use scripts/demo-up.sh and scripts/demo-down.sh. Values: .env.demo.
 # The project name keeps every container, network, and volume separate from
@@ -21,7 +22,11 @@ x-service-env: &service-env
   # the network. Both are standard Spring Boot properties.
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:${DEMO_KEYCLOAK_PORT:-8181}/realms/outdoor-trip
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/outdoor-trip/protocol/openid-connect/certs
-  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
+  # Bounded memory: six JVMs share the Docker VM with PostgreSQL and Keycloak. Without a
+  # cap each may grow to 60 % of the VM's RAM, and a small VM starts swapping, which
+  # slows everything (builds included). Serial GC and C1-only JIT: smaller and quicker
+  # to start, ample for a demo. Override with DEMO_JAVA_OPTS in .env.demo.
+  JAVA_TOOL_OPTIONS: ${DEMO_JAVA_OPTS:--Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k}
 
 x-java-health: &java-health
   interval: 5s
@@ -31,8 +36,14 @@ x-java-health: &java-health
 
 services:
   postgres:
-    image: postgis/postgis:17-3.5
-    platform: linux/amd64
+    # The official PostGIS image is amd64 only, so Apple Silicon runs it under emulation
+    # (slower, and it can drop connections under a startup burst). Defaults keep the
+    # official image. For a NEW demo volume on an arm64 host, set in .env.demo:
+    #   DEMO_POSTGIS_IMAGE=imresamu/postgis:17-3.5-bookworm   (community multi-arch build)
+    #   DEMO_POSTGIS_PLATFORM=linux/arm64
+    # Do not switch an existing volume: the C library differs between the images.
+    image: ${DEMO_POSTGIS_IMAGE:-postgis/postgis:17-3.5}
+    platform: ${DEMO_POSTGIS_PLATFORM:-linux/amd64}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-outdoor}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-outdoor-demo}
@@ -47,6 +58,21 @@ services:
       interval: 3s
       timeout: 3s
       retries: 60
+
+  # Group Events: seat counters, admitted set, and the registration stream live
+  # here. Append-only persistence keeps admissions across a restart; a managed
+  # Redis in a cluster should have equivalent durability (docs/deployment.md).
+  # No host port: only activity-service talks to it.
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.7.4
@@ -150,6 +176,8 @@ services:
       TRAIL_SERVICE_BASE_URL: http://trail-service:8082
       MEMORY_STORAGE_TYPE: local
       MEMORY_STORAGE_LOCAL_ROOT: /data/memory-photos
+      # Photo processing decodes images of up to 40 megapixels: a larger heap than the others.
+      JAVA_TOOL_OPTIONS: ${DEMO_JAVA_OPTS_MEMORY:--Xmx1g -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k}
       MEMORY_STORAGE_LOCAL_SIGNING_SECRET: ${MEMORY_STORAGE_LOCAL_SIGNING_SECRET:-local-demo-photo-signing-secret}
     volumes:
       - memory-photos:/data/memory-photos
@@ -175,6 +203,33 @@ services:
     healthcheck:
       <<: *java-health
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8086"]
+
+  activity-service:
+    build: ../../Project/Backend/activity-service
+    image: outdoor/activity-service:${IMAGE_TAG:-local}
+    environment:
+      <<: *service-env
+      ACTIVITY_DB_URL: jdbc:postgresql://postgres:5432/activity_db
+      ACTIVITY_REDIS_HOST: redis
+      ACTIVITY_REDIS_PORT: "6379"
+      TRAIL_SERVICE_BASE_URL: http://trail-service:8082
+      # Keycloak realm role that may create and cancel events (demo-admin).
+      ACTIVITY_ADMIN_ROLE: event-admin
+      # Rehearsal switch: ACTIVITY_REGISTRATION_POLLER_ENABLED=false stops the background
+      # fulfilment, so a join stays "being processed" (shows the still-processing screen).
+      # Set it back to true (or unset it) and the waiting requests are fulfilled.
+      ACTIVITY_REGISTRATION_POLLER_ENABLED: ${ACTIVITY_REGISTRATION_POLLER_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      <<: *java-health
+      # The runtime image is Alpine (no bash); BusyBox wget reads actuator health
+      # (database, Redis, and the application state).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8084/actuator/health"]
 
   frontend:
     build: ../../Project/Frontend
@@ -209,12 +264,16 @@ services:
       SEEDER_CLIENT_ID: demo-seeder
       SEEDER_CLIENT_SECRET: ${DEMO_SEEDER_CLIENT_SECRET:-demo-seeder-secret}
       DEMO_USERNAME: demo
+      DEMO2_USERNAME: demo2
+      # Realm role event-admin: creates and cancels the example Group Events.
+      DEMO_ADMIN_USERNAME: demo-admin
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-demo-password}
     volumes:
-      - ./seed/seed.py:/seed/seed.py:ro
+      - ./seed:/seed:ro
       - seed-state:/state
 
 volumes:
   postgres-data:
   memory-photos:
+  redis-data:
   seed-state:

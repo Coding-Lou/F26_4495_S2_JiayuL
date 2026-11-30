@@ -1,48 +1,57 @@
-import type { GroupEventFacts } from "../types/events"
+import type {
+  EventPage,
+  EventScope,
+  EventStatus,
+  GroupEventFacts,
+  MyEventRegistration,
+} from "../types/events"
+import { apiEventReads } from "./apiEventReads"
+
+export {
+  EventNotFound,
+  EventReadsFailed,
+  EventReadsUnavailable,
+  type EventReadsFailure,
+} from "./eventReadErrors"
 
 /**
  * Event reads (FEATURE-015 section 4): the one boundary through which event
- * facts reach the screens. The backend has no read API for events (CD section
- * 4), so the production implementation says so, deterministically, and the
- * screens show their designed limited states. The adapter supplies facts
- * only; it never supplies registration status, which always comes from the
+ * facts reach the screens. Since Stage 2 the production implementation calls
+ * the three read endpoints of activity-service (`apiEventReads`). The adapter
+ * supplies facts and the user's persisted registrations only; it never
+ * supplies the live registration status, which always comes from the
  * registration endpoints (D4).
  */
 
-/**
- * The backend has no read API: a typed, expected, deterministic outcome. A
- * retry cannot change it, so the UI offers none, and it is never an empty
- * list, a zero, or an error alert.
- */
-export class EventReadsUnavailable extends Error {
-  constructor() {
-    super("Event reads are not available")
-    this.name = "EventReadsUnavailable"
-  }
+export const EVENTS_PAGE_SIZE = 20
+
+export type ListEventsParams = {
+  /** Zero-based. */
+  page: number
+  size: number
+  scope: EventScope
+  /** Absent = every status. */
+  status?: EventStatus
 }
 
-/** The one transient failure: a read that could work later. */
-export class EventReadsFailed extends Error {
-  constructor() {
-    super("Event reads failed")
-    this.name = "EventReadsFailed"
-  }
-}
-
-/** An adapter that can prove the event does not exist (section 4.2). */
-export class EventNotFound extends Error {
-  constructor() {
-    super("Event not found")
-    this.name = "EventNotFound"
-  }
+export type ListMyEventsParams = {
+  page: number
+  size: number
+  scope: EventScope
 }
 
 export type EventReads = {
-  listEvents: (signal: AbortSignal) => Promise<GroupEventFacts[]>
+  listEvents: (
+    params: ListEventsParams,
+    signal: AbortSignal,
+  ) => Promise<EventPage<GroupEventFacts>>
   /** `null`: this adapter has no facts for that id. */
   getEvent: (id: string, signal: AbortSignal) => Promise<GroupEventFacts | null>
-  /** Events the user is registered for. */
-  listMyEvents: (signal: AbortSignal) => Promise<GroupEventFacts[]>
+  /** The user's persisted registrations (never a QUEUED admission). */
+  listMyEvents: (
+    params: ListMyEventsParams,
+    signal: AbortSignal,
+  ) => Promise<EventPage<MyEventRegistration>>
   /**
    * The development label's text (GE19). Present only on the fixture
    * adapter, so the string ships only with the fixtures.
@@ -50,19 +59,12 @@ export type EventReads = {
   readonly notice?: string
 }
 
-/** Production: every read is unavailable, with no network request. */
-export const productionEventReads: EventReads = {
-  listEvents: () => Promise.reject(new EventReadsUnavailable()),
-  getEvent: () => Promise.reject(new EventReadsUnavailable()),
-  listMyEvents: () => Promise.reject(new EventReadsUnavailable()),
-}
-
 /**
  * Chooses the adapter (D3). Fixtures run only when `import.meta.env.DEV` is
  * true and the explicit flag is set, and are loaded by a dynamic import
  * inside that branch: in a production build both conditions are replaced by
  * constants, the branch is removed, and the fixture module, its strings, and
- * its environment names are not in the bundle.
+ * its environment names are not in the bundle. Otherwise the real API.
  */
 export async function selectEventReads(): Promise<EventReads> {
   if (
@@ -74,5 +76,5 @@ export async function selectEventReads(): Promise<EventReads> {
     )
     return createFixtureEventReads()
   }
-  return productionEventReads
+  return apiEventReads
 }

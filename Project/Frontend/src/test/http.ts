@@ -18,9 +18,13 @@ export function jsonResponse(status: number, body?: unknown): Response {
 }
 
 /** A `ProblemDetail` with the backend's custom `code` (CD section 1). */
-export function problemResponse(status: number, code: string): Response {
+export function problemResponse(
+  status: number,
+  code: string,
+  extra: Record<string, unknown> = {},
+): Response {
   return new Response(
-    JSON.stringify({ status, code, detail: "text that must never be shown" }),
+    JSON.stringify({ status, code, detail: "text that must never be shown", ...extra }),
     { status, headers: { "Content-Type": "application/problem+json" } },
   )
 }

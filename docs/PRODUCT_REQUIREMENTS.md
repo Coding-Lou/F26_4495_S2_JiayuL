@@ -26,7 +26,7 @@ Decisions that still shape current behavior. Earlier and superseded entries are 
 | 2026-10-20 | My Plans (`/plans`) accepted: the user's Plans as Upcoming / Past with a monthly calendar; Continue after Finish preparation leads there | §11 |
 | 2026-10-20 | Plan → Memory Bridge accepted (FEATURE-014, final product feature): a past Plan on a curated trail offers Add memory or View memory, derived from the user's own Memories (no stored link); past Plans on synthetic trails have no bridge. The feature freeze is active again | §11, §22, spec 014 |
 | 2026-10-21 | Final Full Regression PASS (classification B) and release / product gate accepted: functional development complete; next demo and deployment preparation | §22 |
-| 2026-11-29 | The feature freeze is reopened by explicit user decision for FEATURE-015 Group Events (frontend only). Events are created and managed only by the backend (`activity-service`, branch `Dev_activity-service`); users discover, view, register for, and cancel their registration for existing events. No create, host, edit, publish, or admin UI. Read APIs (list, detail, my events) do not exist yet, so those screens ship against an isolated development-only data adapter and are documented as backend dependencies | §26, spec 015 |
+| 2026-11-29 | The feature freeze is reopened by explicit user decision for FEATURE-015 Group Events (frontend only). Events are created and managed only by the backend (`activity-service`, branch `Dev_activity-service`); users discover, view, register for, and cancel their registration for existing events. No create, host, edit, publish, or admin UI. Read APIs (list, detail, my registrations) and administrator-only creation were added in the delivery stage (2026-11-29 to 2026-12-09) | §26, spec 015 |
 
 ---
 
@@ -369,7 +369,7 @@ Avoid purple-gradient AI SaaS styling, dashboard layouts, excess cards, heavy gl
 | FEATURE-012 | Ready-to-Go 3D Completion | PASS / FROZEN |
 | FEATURE-013 | My Plans & Calendar | PASS / FROZEN |
 | FEATURE-014 | Plan → Memory Bridge | PASS / FROZEN |
-| FEATURE-015 | Group Events (frontend) | IN PROGRESS (reopened 2026-11-29) |
+| FEATURE-015 | Group Events (backend reliability, read APIs, admin authorization, frontend) | Implemented; final verification in the delivery report |
 
 The original roadmap ended at FEATURE-010; its final Full Regression and polish passed, and the freeze was reopened on 2026-10-19 by explicit user decision for FEATURE-011 to FEATURE-014 only. The Final Full Regression passed on 2026-10-21 (classification B: no blocking, high, or medium finding; two low Community polish items in the backlog) and the release / product gate was accepted: functional development of FEATURE-001 to FEATURE-014 is complete. The freeze was reopened a second time on 2026-11-29 by explicit user decision for FEATURE-015 Group Events only (§26); it resumes once FEATURE-015 is accepted. The next phase is demo preparation and deployment preparation, each started only on explicit instruction. Work is limited to bug fixes, UI, gear-illustration and 3D polish, performance, regression, accessibility and correctness fixes, deployment and configuration (e.g. production routing for Memories and Plans), documentation, and demo and presentation preparation. Any new capability needs an explicit product decision that updates this document.
 
@@ -419,8 +419,8 @@ Update this document when a product feature is added or removed, the journey, MV
 
 A **Group Event** is a scheduled outing with a limited number of seats that the backend creates and manages. The product lets a signed-in user find an event, read it, register for it, follow the registration to its authoritative result, and cancel their own registration. Detailed behavior and acceptance criteria: `docs/features/015-group-events.md`; the backend contract inventory: `docs/features/015-group-events-api-contract.md`.
 
-- **Backend-owned events.** Events are created and managed only by the backend. The frontend has no event creation, hosting, editing, publishing, or administration, and never calls the create endpoint.
+- **Backend-owned events.** Events are created and managed only by administrators through the backend (realm role `event-admin`, enforced server-side). The frontend has no event creation, hosting, editing, publishing, or administration, and never calls the create endpoint.
 - **Authenticated only.** Every Group Event endpoint needs a token; the signed-out product shows no Group Events.
 - **Registration is asynchronous.** An accepted request (`202`, `QUEUED`) means "being processed", never "registered". Only the backend's registration status is authoritative: the UI never confirms optimistically, never reads a timeout or `503` as proof of failure or of success, recovers the real state after a refresh or navigation, and polls with a bound. A technical queue state is never presented as a business waitlist; `WAITLISTED` is shown only when the backend reports it.
-- **Honest data.** Where the backend has no read API (event list, event detail, the user's events), the product shows an explicit limited experience; it never fabricates events, never invents endpoints, and never falls back to sample data in production. Development fixtures are isolated from the production code path.
+- **Honest data.** Event list, detail and the user's registrations come from real read APIs; a failed read is an error state with Try again, never an empty list or sample data. Development fixtures are isolated from the production code path. Seat counts are persisted registration counts (eventually consistent), never live availability.
 - **No presence claims.** Seat counts are planning figures from the backend, not live presence.

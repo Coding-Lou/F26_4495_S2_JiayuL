@@ -3,7 +3,11 @@ import type {
   JoinResult,
   ReadResult,
 } from "../api/registration"
-import type { JoinRefusal, RegistrationStatus } from "../types/events"
+import type {
+  JoinRefusal,
+  RegistrationFailureReason,
+  RegistrationStatus,
+} from "../types/events"
 
 /**
  * The registration state machine of FEATURE-015 (spec section 9, CD section
@@ -171,6 +175,24 @@ function stateOfStatus(
       return { kind: "waitlisted" }
     case "NOT_REGISTERED":
       return afterQueued ? { kind: "not-completed" } : { kind: "not-registered" }
+  }
+}
+
+/**
+ * `FAILED` with a reason (Stage 2): the four business refusals read like the
+ * refusals of a join; anything else is the neutral "couldn't complete". Both
+ * are terminal and hold no registration.
+ */
+function stateOfFailure(reason: RegistrationFailureReason): RegistrationState {
+  switch (reason) {
+    case "FULL":
+    case "NOT_OPEN":
+    case "CLOSED":
+    case "CANCELLED":
+      return { kind: "rejected", reason }
+    case "EVENT_NOT_FOUND":
+    case "PROCESSING_FAILED":
+      return { kind: "not-completed" }
   }
 }
 
@@ -422,7 +444,10 @@ function onReadResult(
     return onReadFailed(settled, origin)
   }
 
-  const read = onReadStatus(settled, origin, result.status)
+  const read =
+    result.kind === "registration-failed"
+      ? moveTo(settled, stateOfFailure(result.reason))
+      : onReadStatus(settled, origin, result.status)
   const recorded = recordOnce(settled, read)
   return origin === "user" ? withUserSignal(model, recorded) : recorded
 }

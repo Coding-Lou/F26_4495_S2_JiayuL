@@ -1,5 +1,9 @@
 import { normalizeEventId } from "../eventId"
-import type { JoinRefusal, RegistrationStatus } from "../types/events"
+import type {
+  JoinRefusal,
+  RegistrationFailureReason,
+  RegistrationStatus,
+} from "../types/events"
 import { eventRequest, type EventRequestOutcome } from "./eventRequest"
 
 /**
@@ -19,6 +23,15 @@ const STATUSES: ReadonlySet<string> = new Set<RegistrationStatus>([
   "REVIEW",
   "WAITLISTED",
   "NOT_REGISTERED",
+])
+
+const FAILURE_REASONS: ReadonlySet<string> = new Set<RegistrationFailureReason>([
+  "CANCELLED",
+  "NOT_OPEN",
+  "CLOSED",
+  "FULL",
+  "EVENT_NOT_FOUND",
+  "PROCESSING_FAILED",
 ])
 
 const REFUSALS: ReadonlySet<string> = new Set<JoinRefusal>([
@@ -46,6 +59,11 @@ export type Uncertain = {
     | "no-session"
   http: number | null
   code: string | null
+  /**
+   * `"UNKNOWN"` or `"NOT_EXECUTED"` when a `503` body said so. Never read by
+   * the state machine and never shown: a `503` is uncertain either way.
+   */
+  outcome?: "UNKNOWN" | "NOT_EXECUTED"
 }
 
 export type JoinResult =
@@ -61,6 +79,11 @@ export type JoinResult =
 
 export type ReadResult =
   | { kind: "status"; status: RegistrationStatus }
+  /**
+   * `{ status: "FAILED", reason }`: a permanent asynchronous rejection. The
+   * user holds no registration; they may try again where the reason allows.
+   */
+  | { kind: "registration-failed"; reason: RegistrationFailureReason }
   | { kind: "not-found" }
   | ({ kind: "failed" } & Uncertain)
 
@@ -85,6 +108,34 @@ export function readStatusBody(body: unknown): RegistrationStatus | null {
     : null
 }
 
+/**
+ * A status read's body: an active state, or `FAILED` with its reason (Stage
+ * 2). A reason this client does not know reads as `PROCESSING_FAILED`, the
+ * neutral "couldn't complete" answer. Null when the body is neither.
+ */
+export function readStatusReadBody(
+  body: unknown,
+):
+  | { kind: "status"; status: RegistrationStatus }
+  | { kind: "registration-failed"; reason: RegistrationFailureReason }
+  | null {
+  if (typeof body === "object" && body !== null && !Array.isArray(body)) {
+    const record = body as Record<string, unknown>
+    if (record.status === "FAILED") {
+      const reason = record.reason
+      return {
+        kind: "registration-failed",
+        reason:
+          typeof reason === "string" && FAILURE_REASONS.has(reason)
+            ? (reason as RegistrationFailureReason)
+            : "PROCESSING_FAILED",
+      }
+    }
+  }
+  const status = readStatusBody(body)
+  return status === null ? null : { kind: "status", status }
+}
+
 function uncertainOf(
   outcome: Exclude<EventRequestOutcome, { kind: "ok" }>,
 ): Uncertain {
@@ -95,8 +146,8 @@ function uncertainOf(
       return { cause: "timeout", http: null, code: null }
     case "network":
       return { cause: "network", http: null, code: null }
-    case "status":
-      return {
+    case "status": {
+      const uncertain: Uncertain = {
         cause:
           outcome.status === 401
             ? "no-session"
@@ -106,6 +157,14 @@ function uncertainOf(
         http: outcome.status,
         code: outcome.problem.code,
       }
+      if (
+        outcome.problem.outcome === "UNKNOWN" ||
+        outcome.problem.outcome === "NOT_EXECUTED"
+      ) {
+        uncertain.outcome = outcome.problem.outcome
+      }
+      return uncertain
+    }
   }
 }
 
@@ -164,10 +223,14 @@ export async function readRegistrationStatus(
   )
 
   if (outcome.kind === "ok") {
-    const status = readStatusBody(outcome.body)
-    return status === null
-      ? { kind: "failed", cause: "unexpected", http: outcome.status, code: null }
-      : { kind: "status", status }
+    return (
+      readStatusReadBody(outcome.body) ?? {
+        kind: "failed",
+        cause: "unexpected",
+        http: outcome.status,
+        code: null,
+      }
+    )
   }
 
   if (outcome.kind === "status" && isEventNotFound(outcome)) {

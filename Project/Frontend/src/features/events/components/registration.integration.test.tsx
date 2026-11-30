@@ -26,14 +26,34 @@ const status = (value: string) =>
 
 /** A scriptable activity-service. Each answer may be a function of the call. */
 type Script = {
+  /** `GET /api/group-events/{id}`; by default an open event with a free seat. */
+  facts?: (call: Call) => Response | Promise<Response>
   read: (call: Call, n: number) => Response | Promise<Response>
   join?: (call: Call) => Response | Promise<Response>
   cancel?: (call: Call) => Response | Promise<Response>
 }
 
+const EVENT_FACTS = {
+  id: "aaaaaaaa-1111-4111-8111-111111111111",
+  trailId: null,
+  title: "Lakeside morning walk",
+  description: null,
+  capacity: 20,
+  registeredCount: 5,
+  startsAt: "2030-01-01T17:00:00Z",
+  endsAt: "2030-01-01T20:00:00Z",
+  registrationOpensAt: null,
+  registrationClosesAt: null,
+  status: "OPEN",
+  createdAt: "2029-12-01T00:00:00Z",
+}
+
 function backend(script: Script) {
   let reads = 0
   return installFetch((call) => {
+    if (call.method === "GET" && /\/api\/group-events\/[^/?]+$/.test(call.url)) {
+      return script.facts?.(call) ?? jsonResponse(200, EVENT_FACTS)
+    }
     if (call.method === "GET" && call.url.endsWith("/registrations/me")) {
       reads += 1
       return script.read(call, reads)
@@ -59,15 +79,27 @@ afterEach(() => {
 })
 
 describe("the registration panel on the event page", () => {
-  it("works from the event id alone, with the facts unavailable (production)", async () => {
-    backend({ read: () => status("NOT_REGISTERED") })
+  it("works from the event id alone, with the facts failing to load", async () => {
+    backend({
+      facts: () => problemResponse(503, "SERVICE_UNAVAILABLE"),
+      read: () => status("NOT_REGISTERED"),
+    })
     renderEvents(PATH)
 
     expect(await screen.findByRole("heading", { level: 1, name: "Group event" })).toBeInTheDocument()
     expect(screen.getByText("Event reference AAAAAAAA")).toBeInTheDocument()
+    expect(await screen.findByText("Event details couldn't be loaded.")).toBeInTheDocument()
+    expect(await registerButton()).toBeInTheDocument()
+  })
+
+  it("shows the event's facts from the API beside the panel", async () => {
+    backend({ read: () => status("NOT_REGISTERED") })
+    renderEvents(PATH)
+
     expect(
-      await screen.findByText(/Details for this event can't be shown yet/),
+      await screen.findByRole("heading", { level: 1, name: "Lakeside morning walk" }),
     ).toBeInTheDocument()
+    expect(screen.getByText("5 of 20 registered")).toBeInTheDocument()
     expect(await registerButton()).toBeInTheDocument()
   })
 
@@ -324,6 +356,79 @@ describe("the registration panel on the event page", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
   })
 
+  it.each([
+    ["FULL", "This event is full.", ["Try again", "Find other events"]],
+    ["NOT_OPEN", "Registration hasn't opened yet.", ["Try again", "Find other events"]],
+    ["CLOSED", "Registration is closed.", ["Find other events"]],
+    ["CANCELLED", "This event was cancelled.", ["Find other events"]],
+  ])("a status read of FAILED(%s) shows the matching message and controls", async (reason, line, controls) => {
+    backend({ read: () => jsonResponse(200, { status: "FAILED", registration: null, reason }) })
+    renderEvents(PATH)
+
+    expect((await screen.findAllByText(line)).length).toBeGreaterThan(0)
+    const names = [
+      ...screen.queryAllByRole("button", { name: "Try again" }),
+      ...screen.queryAllByRole("link", { name: "Find other events" }),
+    ].map((element) => element.textContent)
+    expect(names).toEqual(controls)
+    expect(screen.queryByText("You're registered.")).not.toBeInTheDocument()
+    expect(screen.queryByText(/FAILED|PROCESSING_FAILED/)).not.toBeInTheDocument()
+  })
+
+  it.each(["EVENT_NOT_FOUND", "PROCESSING_FAILED"])(
+    "a status read of FAILED(%s) is 'not completed' with Try again, never the not-available page",
+    async (reason) => {
+      backend({ read: () => jsonResponse(200, { status: "FAILED", registration: null, reason }) })
+      renderEvents(PATH)
+      expect(await screen.findByText("We couldn't complete your registration.")).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: "This event isn't available." })).not.toBeInTheDocument()
+    },
+  )
+
+  it("FAILED after polling a queued request is terminal: polling stops, and Try again joins once more", async () => {
+    const user = userEvent.setup()
+    const { calls } = backend({
+      read: (_call, n) =>
+        n === 1
+          ? status("NOT_REGISTERED")
+          : jsonResponse(200, { status: "FAILED", registration: null, reason: "PROCESSING_FAILED" }),
+    })
+    renderEvents(PATH)
+    await user.click(await registerButton())
+    expect(
+      await screen.findByText("We couldn't complete your registration.", {}, { timeout: 3000 }),
+    ).toBeInTheDocument()
+
+    const reads = registrationCalls(calls).reads.length
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1700)))
+    expect(registrationCalls(calls).reads).toHaveLength(reads)
+
+    await user.click(screen.getByRole("button", { name: "Try again" }))
+    await waitFor(() => expect(registrationCalls(calls).joins).toHaveLength(2))
+  })
+
+  it.each([
+    ["REDIS_ADMISSION_UNAVAILABLE", "UNKNOWN"],
+    ["SEAT_COUNTER_NOT_READY", "NOT_EXECUTED"],
+  ])("a join 503 %s with outcome %s is uncertain in both cases", async (code, outcome) => {
+    const user = userEvent.setup()
+    const { calls } = backend({
+      read: (_call, n) =>
+        n === 1 ? status("NOT_REGISTERED") : problemResponse(503, "REDIS_ADMISSION_UNAVAILABLE"),
+      join: () => problemResponse(503, code, { outcome }),
+    })
+    renderEvents(PATH)
+    await user.click(await registerButton())
+
+    expect(await screen.findByText("We couldn't confirm your registration status.", {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.queryByText("You're registered.")).not.toBeInTheDocument()
+    expect(screen.queryByText("You're not registered for this event.")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Register/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/NOT_EXECUTED|UNKNOWN|SEAT_COUNTER|REDIS|503/)).not.toBeInTheDocument()
+    expect(registrationCalls(calls).joins).toHaveLength(1)
+  })
+
   it("404 EVENT_NOT_FOUND replaces the page and removes the id from the list", async () => {
     window.sessionStorage.setItem(
       EVENT_SESSION_KEY,
@@ -458,6 +563,11 @@ describe("cancel", () => {
 
     expect(await registerButton()).toBeInTheDocument()
     expect(screen.getByText("You're not registered for this event.")).toBeInTheDocument()
+    // The result of the cancel is visible, and spoken even though focus moved.
+    expect(screen.getByText("Your registration was cancelled.", { selector: "p" })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Your registration was cancelled."),
+    )
     const { cancels, reads } = registrationCalls(calls)
     expect(cancels).toHaveLength(1)
     expect(reads).toHaveLength(2)
@@ -540,3 +650,130 @@ describe("the status line and its live region", () => {
     })
   })
 })
+
+describe("the live region does not keep stale text", () => {
+  const region = () => screen.getByRole("status")
+
+  it("is emptied when a focus move replaces what it said (registered, then Cancel)", async () => {
+    const user = userEvent.setup()
+    backend({ read: (_c, n) => status(n === 1 ? "NOT_REGISTERED" : "CONFIRMED") })
+    renderEvents(PATH)
+    await user.click(await registerButton())
+    await waitFor(() => expect(region()).toHaveTextContent("You're registered."), {
+      timeout: 3500,
+    })
+
+    // Step one of Cancel moves focus to Keep, which reads for itself.
+    await user.click(screen.getByRole("button", { name: "Cancel registration" }))
+    expect(screen.getByRole("button", { name: "Keep registration" })).toHaveFocus()
+    await waitFor(() => expect(region()).toBeEmptyDOMElement())
+  })
+
+  it("empties itself some seconds after writing, without re-announcing", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+      backend({ read: () => status("REVIEW") })
+      renderEvents(PATH)
+      await user.click(await screen.findByRole("button", { name: "Check status" }))
+      await waitFor(() => expect(region()).toHaveTextContent("No change yet."))
+
+      await act(() => vi.advanceTimersByTimeAsync(2000))
+      expect(region()).toHaveTextContent("No change yet.")
+
+      await act(() => vi.advanceTimersByTimeAsync(5000))
+      expect(region()).toBeEmptyDOMElement()
+
+      // A user-started check is announced again every time.
+      await user.click(screen.getByRole("button", { name: "Check status" }))
+      await waitFor(() => expect(region()).toHaveTextContent("No change yet."))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe("the registered count next to the user's own result", () => {
+  const factsCalls = (calls: readonly Call[]) =>
+    calls.filter((call) => call.method === "GET" && /\/api\/group-events\/[^/?]+$/.test(call.url))
+
+  it("is read once more after a join is confirmed, and Register was never tied to it", async () => {
+    const user = userEvent.setup()
+    let registered = 0
+    const { calls } = backend({
+      facts: () => jsonResponse(200, { ...EVENT_FACTS, capacity: 1, registeredCount: registered }),
+      read: (_c, n) => {
+        if (n === 1) return status("NOT_REGISTERED")
+        registered = 1
+        return status("CONFIRMED")
+      },
+    })
+    renderEvents(PATH)
+    expect(await screen.findByText("0 of 1 registered")).toBeInTheDocument()
+    expect(factsCalls(calls)).toHaveLength(1)
+
+    await user.click(await registerButton())
+    expect(await screen.findByText("You're registered.", {}, { timeout: 3500 })).toBeInTheDocument()
+    expect(await screen.findByText("1 of 1 registered")).toBeInTheDocument()
+    expect(screen.queryByText("0 of 1 registered")).not.toBeInTheDocument()
+    expect(screen.getByText("This count can be a little behind.")).toBeInTheDocument()
+    expect(factsCalls(calls)).toHaveLength(2)
+
+    // Once, not on a timer.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1500)))
+    expect(factsCalls(calls)).toHaveLength(2)
+  })
+
+  it("is read once more after a cancel is confirmed", async () => {
+    const user = userEvent.setup()
+    let cancelled = false
+    const { calls } = backend({
+      facts: () =>
+        jsonResponse(200, { ...EVENT_FACTS, capacity: 1, registeredCount: cancelled ? 0 : 1 }),
+      read: () => status(cancelled ? "NOT_REGISTERED" : "CONFIRMED"),
+      cancel: () => {
+        cancelled = true
+        return new Response(null, { status: 204 })
+      },
+    })
+    renderEvents(PATH)
+    expect(await screen.findByText("1 of 1 registered")).toBeInTheDocument()
+
+    await user.click(await screen.findByRole("button", { name: "Cancel registration" }))
+    await user.click(screen.getByRole("button", { name: "Cancel registration" }))
+    expect(await registerButton()).toBeInTheDocument()
+    expect(await screen.findByText("0 of 1 registered")).toBeInTheDocument()
+    expect(factsCalls(calls)).toHaveLength(2)
+  })
+
+  it("is not read again for the first read, or for Keep registration", async () => {
+    const user = userEvent.setup()
+    const { calls } = backend({ read: () => status("CONFIRMED") })
+    renderEvents(PATH)
+    await user.click(await screen.findByRole("button", { name: "Cancel registration" }))
+    await user.click(screen.getByRole("button", { name: "Keep registration" }))
+    expect(screen.getByRole("button", { name: "Cancel registration" })).toHaveFocus()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)))
+    expect(factsCalls(calls)).toHaveLength(1)
+  })
+})
+
+describe("the registration window label", () => {
+  it("is 'Registration window', distinct from the Registration panel", async () => {
+    backend({
+      facts: () =>
+        jsonResponse(200, {
+          ...EVENT_FACTS,
+          registrationOpensAt: "2029-12-01T17:00:00Z",
+          registrationClosesAt: "2030-01-01T12:00:00Z",
+        }),
+      read: () => status("NOT_REGISTERED"),
+    })
+    renderEvents(PATH)
+    const term = await screen.findByText("Registration window", { selector: "dt" })
+    expect(term).toBeInTheDocument()
+    expect(screen.queryByText("Registration", { selector: "dt" })).not.toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "Registration" })).toBeInTheDocument()
+  })
+})
+

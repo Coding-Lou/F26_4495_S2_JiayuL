@@ -18,13 +18,38 @@ spec:
           image: outdoor/activity-service:metrics-v1
           imagePullPolicy: IfNotPresent
 
+          # Non-secret settings come from the activity-service-config ConfigMap
+          # (activity-config.yaml); the database login from the Secret
+          # activity-service-secrets, which is created outside the repository:
+          #   kubectl -n outdoor create secret generic activity-service-secrets \
+          #     --from-literal=db-username=... --from-literal=db-password=...
+          envFrom:
+            - configMapRef:
+                name: activity-service-config
           env:
             - name: ACTIVITY_REGISTRATION_POLLER_ENABLED
               value: "true"
+            - name: ACTIVITY_DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: activity-service-secrets
+                  key: db-username
+            - name: ACTIVITY_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: activity-service-secrets
+                  key: db-password
 
           ports:
             - name: http
               containerPort: 8084
+
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
 
           livenessProbe:
             httpGet:

@@ -8,6 +8,37 @@ replicaCount: 1
 registrationPoller:
   enabled: true
 
+# Environment of the service (names as in activity-service application.yaml).
+# Only non-empty values are rendered, so an empty value keeps the application
+# default (which points at localhost: set the JWT values for any real cluster).
+# No secret belongs here: the database login comes from `secret` below.
+config:
+  ACTIVITY_DB_URL: "jdbc:postgresql://postgres:5432/activity_db"
+  # Redis holds the Group Events admission data (seat counters, admitted set,
+  # registration stream). Use persistence (append-only) or a managed Redis.
+  ACTIVITY_REDIS_HOST: "redis"
+  ACTIVITY_REDIS_PORT: "6379"
+  ACTIVITY_REDIS_CONNECT_TIMEOUT: ""
+  ACTIVITY_REDIS_TIMEOUT: ""
+  TRAIL_SERVICE_BASE_URL: "http://trail-service:8082"
+  # Keycloak realm: the issuer must equal the token `iss` the browser receives.
+  ACTIVITY_JWT_ISSUER_URI: ""
+  ACTIVITY_JWT_JWK_SET_URI: ""
+  # Realm role allowed to create and cancel events.
+  ACTIVITY_ADMIN_ROLE: "event-admin"
+  # Registration consumer (docs/features/015-registration-reliability.md).
+  ACTIVITY_REGISTRATION_BATCH_SIZE: ""
+  ACTIVITY_REGISTRATION_MIN_IDLE: ""
+  ACTIVITY_REGISTRATION_MAX_ATTEMPTS: ""
+
+# Existing Kubernetes Secret (created outside this chart, never committed) with
+# the database login. kubectl create secret generic activity-service-secrets \
+#   --from-literal=db-username=... --from-literal=db-password=...
+secret:
+  name: activity-service-secrets
+  usernameKey: db-username
+  passwordKey: db-password
+
 # This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
 image:
   repository: outdoor/activity-service
@@ -93,6 +124,10 @@ httpRoute:
         - path:
             type: PathPrefix
             value: /activity
+        # Group Events API (same origin as the frontend; no CORS).
+        - path:
+            type: PathPrefix
+            value: /api/group-events
 
   #   filters:
   #   - type: RequestHeaderModifier
@@ -146,6 +181,14 @@ readinessProbe:
   periodSeconds: 5
   timeoutSeconds: 2
   failureThreshold: 3
+
+# Spring + Flyway start-up can take a while on a cold node.
+startupProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: http
+  periodSeconds: 5
+  failureThreshold: 36
 
 # This section is for setting up autoscaling more information can be found here: https://kubernetes.io/docs/concepts/workloads/autoscaling/
 autoscaling:

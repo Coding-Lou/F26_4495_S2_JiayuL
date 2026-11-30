@@ -239,8 +239,8 @@
     .events .events-controls {
       flex-direction: row;
       flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 12px 16px;
+      align-items: flex-start;
+      gap: 12px 24px;
     }
   }
 
@@ -427,6 +427,47 @@
     font-size: 1rem;
     line-height: 1.5rem;
     font-weight: 600;
+  }
+
+  .events .events-no-match > .events-no-match-note {
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 400;
+  }
+
+  /* Stage 2: what the search can see, paging, and the My events scope. */
+  .events .events-hint {
+    max-width: 320px;
+    margin: 4px 0 0;
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .events .events-more {
+    display: flex;
+    margin-top: 20px;
+  }
+
+  .events .events-more-failed {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .events .events-more-failed > p {
+    margin: 0;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  .events .events-mine-scope {
+    margin-bottom: 16px;
   }
 
   /* ------------------------------------------------------------------ *

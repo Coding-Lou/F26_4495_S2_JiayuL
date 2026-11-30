@@ -16,6 +16,14 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 43200,
+  "roles": {
+    "realm": [
+      {
+        "name": "event-admin",
+        "description": "May create and cancel Group Events (activity-service ACTIVITY_ADMIN_ROLE). Granted only to demo-admin in the Local Demo."
+      }
+    ]
+  },
   "clients": [
     {
       "clientId": "outdoor-web",
@@ -43,7 +51,7 @@
     {
       "clientId": "demo-seeder",
       "name": "Local Demo seeding (demo realm only)",
-      "description": "Lets scripts/demo-up.sh sign in as the demo user to add example data through the product APIs. Exists only in this Local Demo realm export.",
+      "description": "Lets scripts/demo-up.sh sign in as the demo users (and demo-admin for Group Events) to add example data through the product APIs. Exists only in this Local Demo realm export.",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
@@ -80,6 +88,18 @@
       "credentials": [
         { "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }
       ]
+    },
+    {
+      "username": "demo-admin",
+      "email": "demo-admin@example.com",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Organizer",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }
+      ],
+      "realmRoles": ["event-admin"]
     }
   ]
 }

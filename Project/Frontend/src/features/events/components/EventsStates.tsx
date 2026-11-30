@@ -70,3 +70,41 @@ export function EventsRetryButton({
     </button>
   )
 }
+
+type EventsMoreProps = {
+  working: boolean
+  onMore: () => void
+  label: string
+  workingLabel: string
+}
+
+/**
+ * Show more (Stage 2 paging): secondary, never `disabled`, keeps focus while
+ * the next page loads.
+ */
+export function EventsMoreButton({
+  working,
+  onMore,
+  label,
+  workingLabel,
+}: EventsMoreProps) {
+  return (
+    <div className="events-more">
+      <button
+        type="button"
+        className="trip-control trip-button events-secondary"
+        aria-disabled={working ? true : undefined}
+        onClick={() => {
+          if (!working) {
+            onMore()
+          }
+        }}
+      >
+        {working ? (
+          <LoaderCircle aria-hidden="true" strokeWidth={2} className="events-spin" />
+        ) : null}
+        {working ? workingLabel : label}
+      </button>
+    </div>
+  )
+}

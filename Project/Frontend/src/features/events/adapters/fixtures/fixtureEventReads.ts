@@ -1,7 +1,12 @@
 import { requestTrailList } from "@/features/trails/api/trailList"
 import { isEventId, normalizeEventId } from "../../eventId"
-import type { EventStatus, GroupEventFacts } from "../../types/events"
-import { EventReadsUnavailable, type EventReads } from "../eventReads"
+import type {
+  EventPage,
+  EventStatus,
+  GroupEventFacts,
+} from "../../types/events"
+import { EventReadsUnavailable } from "../eventReadErrors"
+import type { EventReads, ListEventsParams } from "../eventReads"
 
 /**
  * DEVELOPMENT ONLY (FEATURE-015 section 4.4). This module is reached only by
@@ -25,7 +30,7 @@ type Sample = {
   description: string
   status: EventStatus
   capacity: number
-  seatsTaken: number
+  registeredCount: number
   /** Whole days from today; negative is in the past. */
   dayOffset: number
   startHour: number
@@ -39,7 +44,7 @@ const SAMPLES: readonly Sample[] = [
       "An easy group walk around a lake, with a stop for photos.\n\nBring water and a light layer. We go at an easy pace.",
     status: "OPEN",
     capacity: 12,
-    seatsTaken: 5,
+    registeredCount: 5,
     dayOffset: 3,
     startHour: 9,
     hours: 3,
@@ -49,7 +54,7 @@ const SAMPLES: readonly Sample[] = [
     description: "A moderate day hike with a long view from the ridge.",
     status: "OPEN",
     capacity: 20,
-    seatsTaken: 12,
+    registeredCount: 12,
     dayOffset: 7,
     startHour: 8,
     hours: 6,
@@ -59,7 +64,7 @@ const SAMPLES: readonly Sample[] = [
     description: "A short afternoon outing to a waterfall.",
     status: "OPEN",
     capacity: 8,
-    seatsTaken: 8,
+    registeredCount: 8,
     dayOffset: 10,
     startHour: 13,
     hours: 3,
@@ -69,7 +74,7 @@ const SAMPLES: readonly Sample[] = [
     description: "This sample outing was cancelled.",
     status: "CANCELLED",
     capacity: 15,
-    seatsTaken: 4,
+    registeredCount: 4,
     dayOffset: 5,
     startHour: 6,
     hours: 4,
@@ -79,7 +84,7 @@ const SAMPLES: readonly Sample[] = [
     description: "A longer loop through an alpine meadow.",
     status: "OPEN",
     capacity: 30,
-    seatsTaken: 17,
+    registeredCount: 17,
     dayOffset: 14,
     startHour: 9,
     hours: 7,
@@ -89,7 +94,7 @@ const SAMPLES: readonly Sample[] = [
     description: "This sample outing has already taken place.",
     status: "COMPLETED",
     capacity: 18,
-    seatsTaken: 18,
+    registeredCount: 18,
     dayOffset: -9,
     startHour: 10,
     hours: 3,
@@ -99,7 +104,7 @@ const SAMPLES: readonly Sample[] = [
     description: "A relaxed stroll under the trees before dusk.",
     status: "OPEN",
     capacity: 10,
-    seatsTaken: 2,
+    registeredCount: 2,
     dayOffset: 1,
     startHour: 17,
     hours: 2,
@@ -109,7 +114,7 @@ const SAMPLES: readonly Sample[] = [
     description: "A full day on a coastal trail, with lunch at the beach.",
     status: "OPEN",
     capacity: 25,
-    seatsTaken: 9,
+    registeredCount: 9,
     dayOffset: 21,
     startHour: 8,
     hours: 8,
@@ -160,12 +165,48 @@ function build(
       trailId:
         trailIds.length > 0 ? trailIds[index % trailIds.length] : null,
       capacity: sample.capacity,
-      seatsTaken: sample.seatsTaken,
+      registeredCount: sample.registeredCount,
       startsAt: start.toISOString(),
       endsAt: end.toISOString(),
+      registrationOpensAt: new Date(
+        start.getTime() - 14 * 24 * 60 * 60 * 1000,
+      ).toISOString(),
+      registrationClosesAt: new Date(
+        start.getTime() - 60 * 60 * 1000,
+      ).toISOString(),
       status: sample.status,
     }
   })
+}
+
+/**
+ * One page of the sample events, in the order the real list uses: upcoming
+ * (not yet ended) by start ascending, past by start descending, ties by id.
+ */
+function pageOf(
+  all: readonly GroupEventFacts[],
+  { page, size, scope, status }: ListEventsParams,
+): EventPage<GroupEventFacts> {
+  const now = Date.now()
+  const inScope = all.filter((event) => {
+    const ended = event.endsAt !== null && Date.parse(event.endsAt) < now
+    return (
+      (scope === "past" ? ended : !ended) &&
+      (status === undefined || event.status === status)
+    )
+  })
+  const direction = scope === "past" ? -1 : 1
+  inScope.sort((a, b) => {
+    const delta = Date.parse(a.startsAt ?? "") - Date.parse(b.startsAt ?? "")
+    return delta !== 0 ? delta * direction : a.id.localeCompare(b.id)
+  })
+  return {
+    items: inScope.slice(page * size, page * size + size),
+    page,
+    size,
+    totalItems: inScope.length,
+    totalPages: Math.ceil(inScope.length / size),
+  }
 }
 
 export function createFixtureEventReads(): EventReads {
@@ -184,8 +225,8 @@ export function createFixtureEventReads(): EventReads {
 
   return {
     notice: NOTICE_WITH_IDS,
-    async listEvents(signal) {
-      return build(ids, await curatedTrailIds(signal))
+    async listEvents(params, signal) {
+      return pageOf(build(ids, await curatedTrailIds(signal)), params)
     },
     async getEvent(id, signal) {
       const wanted = normalizeEventId(id)

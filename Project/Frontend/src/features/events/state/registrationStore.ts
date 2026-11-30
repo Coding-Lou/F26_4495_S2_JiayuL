@@ -100,7 +100,8 @@ function createRegistrationStore(subject: string, eventId: string) {
   function remember(result: ReadResult) {
     if (result.kind === "status") {
       recordSnapshot(subject, eventId, result.status)
-    } else if (result.kind === "not-found") {
+    } else if (result.kind === "not-found" || result.kind === "registration-failed") {
+      // No registration is held: nothing for a list row to say.
       dropSnapshot(subject, eventId)
     }
   }
@@ -172,10 +173,13 @@ function createRegistrationStore(subject: string, eventId: string) {
         inFlight += 1
         void joinRegistration(eventId).then((result) => {
           inFlight -= 1
-          if (result.kind === "queued") {
-            recordSnapshot(subject, eventId, "QUEUED")
-          } else if (result.kind === "state") {
-            recordSnapshot(subject, eventId, result.status)
+          // A late answer after sign-out must not put a status back in memory.
+          if (!disposed) {
+            if (result.kind === "queued") {
+              recordSnapshot(subject, eventId, "QUEUED")
+            } else if (result.kind === "state") {
+              recordSnapshot(subject, eventId, result.status)
+            }
           }
           dispatch({ type: "join-result", result })
         })

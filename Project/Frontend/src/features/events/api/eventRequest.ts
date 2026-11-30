@@ -6,11 +6,17 @@ export const EVENT_REQUEST_TIMEOUT_MS = 20_000
 
 /**
  * What a failed response's body said, read once and best effort as a
- * `ProblemDetail` (CD section 1). Only its `code` is kept; its text is never
+ * `ProblemDetail` (CD section 1). Only its `code` (and the join's `outcome`) is kept; its text is never
  * shown or logged.
  */
 export type EventProblem = {
   code: string | null
+  /**
+   * `503` bodies of the join carry `outcome: "UNKNOWN" | "NOT_EXECUTED"`. It
+   * is read and kept for tests only: every `503` is uncertain whatever it
+   * says (Stage 2).
+   */
+  outcome?: string
 }
 
 /** How a request ended, without interpretation. */
@@ -116,6 +122,12 @@ function readProblem(text: string): EventProblem {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return NO_PROBLEM
   }
-  const code = (value as Record<string, unknown>).code
-  return { code: typeof code === "string" ? code : null }
+  const record = value as Record<string, unknown>
+  const problem: EventProblem = {
+    code: typeof record.code === "string" ? record.code : null,
+  }
+  if (typeof record.outcome === "string") {
+    problem.outcome = record.outcome
+  }
+  return problem
 }

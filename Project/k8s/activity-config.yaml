@@ -1,0 +1,19 @@
+# Non-secret settings of activity-service (Group Events). No credentials here.
+# ACTIVITY_JWT_* must name the Keycloak realm reachable from the cluster; the
+# issuer must equal the `iss` claim of the tokens the browser receives.
+# Replace the placeholder hosts before applying to anything but the local kind
+# path (the issuer below is the development default and only works if Keycloak
+# is published at that address).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: activity-service-config
+  namespace: outdoor
+data:
+  ACTIVITY_DB_URL: "jdbc:postgresql://postgres:5432/activity_db"
+  ACTIVITY_REDIS_HOST: "redis"
+  ACTIVITY_REDIS_PORT: "6379"
+  TRAIL_SERVICE_BASE_URL: "http://trail-service:8082"
+  ACTIVITY_JWT_ISSUER_URI: "http://localhost:8180/realms/outdoor-trip"
+  ACTIVITY_JWT_JWK_SET_URI: "http://localhost:8180/realms/outdoor-trip/protocol/openid-connect/certs"
+  ACTIVITY_ADMIN_ROLE: "event-admin"

@@ -17,9 +17,10 @@ import {
 } from "../hooks/useEventReads"
 import { useEventTrails, type EventTrail } from "../hooks/useEventTrails"
 import { useFocusInside } from "../hooks/useFocusInside"
+import { useRefreshCountOnResult } from "../hooks/useRefreshCountOnResult"
 import { useRegistration } from "../hooks/useRegistration"
-import { seatsAllTaken } from "../model/eventFacts"
-import { formatEventWhen } from "../model/eventTime"
+import { registeredAtCapacity } from "../model/eventFacts"
+import { formatEventMoment, formatEventWhen } from "../model/eventTime"
 import { forgetEventId } from "../storage/eventSession"
 import { getAuthenticatedSubject } from "@/features/auth"
 import type { GroupEventFacts } from "../types/events"
@@ -93,6 +94,7 @@ function EventDetailView({ eventId }: { eventId: string }) {
     (location.state as { from?: unknown }).from === "mine"
 
   const registration = useRegistration(eventId)
+  useRefreshCountOnResult(eventId, registration.model.state.kind)
   const factsQuery = useEventFacts(eventId)
   const reads = useEventReads()
   const facts = factsQuery.data ?? null
@@ -206,7 +208,7 @@ function EventDetailView({ eventId }: { eventId: string }) {
           <RegistrationPanel
             registration={registration}
             eventStatus={facts?.status ?? null}
-            seatsFull={facts !== null && seatsAllTaken(facts)}
+            seatsFull={facts !== null && registeredAtCapacity(facts)}
           />
         </div>
 
@@ -232,12 +234,20 @@ function EventFacts({
 }) {
   const when = formatEventWhen(facts.startsAt, facts.endsAt)
   const seats =
-    facts.capacity !== null && facts.seatsTaken !== null
-      ? content.seats(facts.seatsTaken, facts.capacity)
+    facts.capacity !== null && facts.registeredCount !== null
+      ? content.seats(facts.registeredCount, facts.capacity)
       : null
+  const opens = formatEventMoment(facts.registrationOpensAt)
+  const closes = formatEventMoment(facts.registrationClosesAt)
   const showTrail = facts.trailId !== null && trail?.status !== "failed"
 
-  if (when === null && seats === null && !showTrail) {
+  if (
+    when === null &&
+    seats === null &&
+    opens === null &&
+    closes === null &&
+    !showTrail
+  ) {
     return null
   }
 
@@ -269,6 +279,21 @@ function EventFacts({
           <dt>{content.facts.seats}</dt>
           <dd>
             <span className="event-fact-main">{seats}</span>
+            <span className="event-fact-sub">{content.countNote}</span>
+          </dd>
+        </div>
+      ) : null}
+
+      {opens !== null || closes !== null ? (
+        <div className="event-fact">
+          <dt>{content.facts.window}</dt>
+          <dd>
+            {opens !== null ? (
+              <span className="event-fact-main">{content.opens(opens)}</span>
+            ) : null}
+            {closes !== null ? (
+              <span className="event-fact-main">{content.closes(closes)}</span>
+            ) : null}
           </dd>
         </div>
       ) : null}

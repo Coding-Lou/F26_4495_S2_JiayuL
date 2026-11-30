@@ -1,6 +1,12 @@
-import { queryOptions, useQueries, useQuery } from "@tanstack/react-query"
+import {
+  queryOptions,
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+} from "@tanstack/react-query"
 import { getAuthenticatedSubject } from "@/features/auth"
 import {
+  EVENTS_PAGE_SIZE,
   EventNotFound,
   EventReadsUnavailable,
   selectEventReads,
@@ -8,7 +14,11 @@ import {
 } from "../adapters/eventReads"
 import { normalizeEventId } from "../eventId"
 import { readEventFacts, readEventFactsList } from "../model/eventFacts"
-import type { GroupEventFacts } from "../types/events"
+import type {
+  EventScope,
+  EventStatus,
+  GroupEventFacts,
+} from "../types/events"
 
 /** Why an event read produced no facts (spec sections 4.2, 7.5, 8.6). */
 export type EventReadFailure = "unavailable" | "failed" | "not-found"
@@ -46,23 +56,69 @@ const READ_POLICY = {
   refetchOnReconnect: false,
 } as const
 
+/** The server-side filters of the list (Stage 2). Search is client-side. */
+export type EventListFilters = {
+  scope: EventScope
+  /** `"ALL"` sends no status. */
+  status: EventStatus | "ALL"
+}
+
 /**
- * The event list as the adapter supplies it. Per-subject key; no request
- * from here goes beyond the adapter (production: none at all), and nothing
- * polls (spec section 18).
+ * The event list as the adapter supplies it, one page at a time (20 per
+ * page). Per-subject key that includes the filters; read again on each visit
+ * so counts are as fresh as the server's; never polled (spec section 18).
+ * `events` is every loaded page, de-duplicated by id.
  */
-export function useEventList() {
+export function useEventList({ scope, status }: EventListFilters) {
   const reads = useEventReads()
   const subject = getAuthenticatedSubject()
 
-  return useQuery({
-    queryKey: ["group-events", "list", subject],
-    queryFn: async ({ signal }): Promise<GroupEventFacts[]> => {
-      return readEventFactsList(await (reads as EventReads).listEvents(signal))
+  const query = useInfiniteQuery({
+    queryKey: ["group-events", "list", subject, scope, status],
+    queryFn: async ({ pageParam, signal }) => {
+      const page = await (reads as EventReads).listEvents(
+        {
+          page: pageParam,
+          size: EVENTS_PAGE_SIZE,
+          scope,
+          status: status === "ALL" ? undefined : status,
+        },
+        signal,
+      )
+      return {
+        ...page,
+        // Checked once more here: a fixture adapter is typed, not trusted.
+        items: readEventFactsList(page.items),
+      }
     },
+    initialPageParam: 0,
+    getNextPageParam: (last) =>
+      last.page + 1 < last.totalPages ? last.page + 1 : undefined,
     enabled: reads !== undefined && subject !== null,
+    refetchOnMount: "always",
     ...READ_POLICY,
   })
+
+  const pages = query.data?.pages
+  const events = pages === undefined ? undefined : mergePages(pages)
+  const totalItems = pages?.[pages.length - 1]?.totalItems ?? null
+  return { query, events, totalItems }
+}
+
+function mergePages(
+  pages: readonly { items: readonly GroupEventFacts[] }[],
+): GroupEventFacts[] {
+  const seen = new Set<string>()
+  const events: GroupEventFacts[] = []
+  for (const page of pages) {
+    for (const event of page.items) {
+      if (!seen.has(event.id)) {
+        seen.add(event.id)
+        events.push(event)
+      }
+    }
+  }
+  return events
 }
 
 function eventFactsQueryOptions(

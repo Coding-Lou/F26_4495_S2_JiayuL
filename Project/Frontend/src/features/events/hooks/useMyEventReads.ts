@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { readRegistrationStatus } from "../api/registration"
 import { recordSnapshot, dropSnapshot } from "../state/snapshots"
 import { forgetEventId } from "../storage/eventSession"
@@ -17,24 +17,36 @@ export type MyEventRead =
 
 type Result = { run: number; read: MyEventRead }
 
+
 const PENDING: MyEventRead = { kind: "pending" }
 
 /**
- * One registration read per stored event id, on mount and on Check all
- * again: at most three at a time, in list order, with no polling, aborted on
- * unmount (FEATURE-015 section 11.2). A row keeps its last answer while it is
- * read again. Every answer feeds the in-memory snapshot (section 4.6).
+ * One registration read per given event id, on mount and on Check all again:
+ * at most three at a time, in list order, with no polling, aborted on unmount
+ * (FEATURE-015 section 11.2). The ids are the session ids that the persisted
+ * list does not already show (Stage 2), at most 20. An id that has been read
+ * in this run is not read again when the list of ids changes, so paging the
+ * persisted list never repeats a request. A row keeps its last answer while
+ * it is read again. Every answer feeds the in-memory snapshot (section 4.6).
  */
 export function useMyEventReads(subject: string | null, ids: readonly string[]) {
   const [run, setRun] = useState(0)
   const [results, setResults] = useState<Readonly<Record<string, Result>>>({})
+  const resultsRef = useRef(results)
   const idsKey = ids.join(",")
+
+  useEffect(() => {
+    resultsRef.current = results
+  }, [results])
 
   useEffect(() => {
     if (subject === null || idsKey === "") {
       return
     }
-    const queue = idsKey.split(",")
+    // Ids already answered in this run are not asked again.
+    const queue = idsKey
+      .split(",")
+      .filter((id) => resultsRef.current[id]?.run !== run)
     const controller = new AbortController()
 
     const worker = async () => {
@@ -52,6 +64,10 @@ export function useMyEventReads(subject: string | null, ids: readonly string[]) 
         if (result.kind === "status") {
           recordSnapshot(subject, id, result.status)
           read = { kind: "status", status: result.status }
+        } else if (result.kind === "registration-failed") {
+          // A permanent rejection: no registration is held.
+          dropSnapshot(subject, id)
+          read = { kind: "status", status: "NOT_REGISTERED" }
         } else if (result.kind === "not-found") {
           dropSnapshot(subject, id)
           forgetEventId(subject, id)
@@ -59,7 +75,9 @@ export function useMyEventReads(subject: string | null, ids: readonly string[]) 
         } else {
           read = { kind: "failed" }
         }
-        setResults((current) => ({ ...current, [id]: { run, read } }))
+        const answered: Result = { run, read }
+        resultsRef.current = { ...resultsRef.current, [id]: answered }
+        setResults((current) => ({ ...current, [id]: answered }))
       }
     }
 

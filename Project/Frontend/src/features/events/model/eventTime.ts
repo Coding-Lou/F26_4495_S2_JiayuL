@@ -104,3 +104,19 @@ export function formatEventWhen(
     time: `${time.format(start)} – ${timeWithZone.format(end)}`,
   }
 }
+
+const moment = new Intl.DateTimeFormat(LOCALE, {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+})
+
+/** "Sat, Dec 6, 2026, 9:00 AM PST" for the registration window; null when unusable. */
+export function formatEventMoment(iso: string | null): string | null {
+  const date = parse(iso)
+  return date === null ? null : moment.format(date)
+}

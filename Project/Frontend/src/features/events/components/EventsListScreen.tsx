@@ -10,20 +10,22 @@ import {
   useEventReads,
 } from "../hooks/useEventReads"
 import { useEventTrails } from "../hooks/useEventTrails"
+import { useFocusAfterMore } from "../hooks/useFocusAfterMore"
 import {
-  effectiveStatusFilter,
-  filterEvents,
-  MAX_LISTED_EVENTS,
-  sortEvents,
-  statusOptions,
-  type SortOrder,
+  filterByTitle,
+  STATUS_OPTIONS,
   type StatusFilter,
 } from "../model/eventList"
 import { freshSnapshot } from "../state/snapshots"
 import { rowStateOf } from "../model/rowState"
+import type { EventScope } from "../types/events"
 import { EventRow, EventRowSkeletons } from "./EventRow"
 import { EventsFrame, EventsTitleBlock } from "./EventsFrame"
-import { EventsRetryButton, EventsState } from "./EventsStates"
+import {
+  EventsMoreButton,
+  EventsRetryButton,
+  EventsState,
+} from "./EventsStates"
 
 const content = eventsContent
 
@@ -37,9 +39,17 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
   ALL: content.controls.all,
 }
 
+const SCOPES: readonly EventScope[] = ["upcoming", "past"]
+
+const SCOPE_LABELS: Record<EventScope, string> = {
+  upcoming: content.controls.upcoming,
+  past: content.controls.past,
+}
+
 /**
- * `/events`: event discovery (FEATURE-015 section 7). With no read API in
- * production the page is the designed limited state, never an empty list.
+ * `/events`: event discovery (FEATURE-015 section 7, Stage 2). The list comes
+ * from the API a page at a time; the scope and status filters are the
+ * server's; the text search only filters what is loaded, and says so.
  */
 export function EventsListScreen() {
   useDocumentTitle(content.titles.list)
@@ -52,22 +62,70 @@ export function EventsListScreen() {
 
 function EventsListView() {
   const reads = useEventReads()
-  const list = useEventList()
+  const subject = getAuthenticatedSubject()
+  const [scope, setScope] = useState<EventScope>("upcoming")
+  const [status, setStatus] = useState<StatusFilter>("ALL")
+  const [query, setQuery] = useState("")
+  const [announced, setAnnounced] = useState("")
+  const [interacted, setInteracted] = useState(false)
+
+  const { query: list, events, totalItems } = useEventList({ scope, status })
   const titleRef = useRef<HTMLHeadingElement>(null)
   const stateHeadingRef = useRef<HTMLHeadingElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const countRef = useRef<HTMLParagraphElement>(null)
   const retried = useRef(false)
 
-  const failure = list.isError ? eventReadFailureOf(list.error) : null
+  // An initial read that failed has no data; a later page or a refresh that
+  // failed keeps what is loaded.
+  const failure =
+    list.isError && events === undefined ? eventReadFailureOf(list.error) : null
   const phase =
     failure === "unavailable"
       ? "unavailable"
       : failure !== null
         ? "failed"
-        : reads === undefined || list.data === undefined
+        : reads === undefined || events === undefined
           ? "loading"
-          : list.data.length === 0
-            ? "empty"
-            : "ready"
+          : "ready"
+  const hasMore = list.hasNextPage
+  const loadedCount = events?.length ?? 0
+
+  const filtered = useMemo(
+    () => filterByTitle(events ?? [], query),
+    [events, query],
+  )
+  const trails = useEventTrails(filtered.map((event) => event.trailId))
+
+  const filteredIds = useMemo(() => filtered.map((event) => event.id), [filtered])
+  const markBeforeMore = useFocusAfterMore({
+    ids: filteredIds,
+    fetching: list.isFetchingNextPage,
+    hasMore: list.hasNextPage,
+    listRef,
+    fallbackRef: countRef,
+  })
+
+  const countText =
+    events === undefined
+      ? null
+      : query.trim() !== ""
+        ? content.countMatches(filtered.length, loadedCount)
+        : hasMore && totalItems !== null
+          ? content.countPartial(loadedCount, totalItems)
+          : content.count(loadedCount)
+
+  useEffect(() => {
+    if (!interacted || countText === null) {
+      return
+    }
+    const timer = window.setTimeout(
+      () => setAnnounced(countText),
+      COUNT_ANNOUNCE_DELAY_MS,
+    )
+    return () => window.clearTimeout(timer)
+  }, [countText, interacted])
 
   // After Try again: the list takes focus on the title; a failure on its
   // heading (section 7.5).
@@ -84,6 +142,19 @@ function EventsListView() {
     }
   }, [phase])
 
+  const touch = () => setInteracted(true)
+  const edit = (next: string) => {
+    touch()
+    setQuery(next)
+  }
+
+  const unfiltered = status === "ALL"
+  const emptyHeading = !unfiltered
+    ? content.empty.filtered
+    : scope === "upcoming"
+      ? content.empty.heading
+      : content.empty.past
+
   return (
     <>
       <EventsTitleBlock
@@ -92,15 +163,6 @@ function EventsListView() {
         titleRef={titleRef}
         nav="all"
       />
-
-      {phase === "loading" ? (
-        <div className="events-list-region" aria-busy="true">
-          <p role="status" className="sr-only">
-            {content.loading}
-          </p>
-          <EventRowSkeletons count={5} />
-        </div>
-      ) : null}
 
       {phase === "unavailable" ? (
         <EventsState
@@ -112,214 +174,217 @@ function EventsListView() {
             {content.nav.mine}
           </Link>
         </EventsState>
-      ) : null}
+      ) : (
+        <>
+          <div className="events-controls">
+            <div className="events-field">
+              <label htmlFor="events-search" className="events-label">
+                {content.controls.search}
+              </label>
+              <div className="events-search">
+                <Search aria-hidden="true" strokeWidth={2} className="events-search-icon" />
+                <input
+                  ref={searchRef}
+                  id="events-search"
+                  type="search"
+                  className="trip-control events-input"
+                  value={query}
+                  autoComplete="off"
+                  aria-describedby="events-search-hint"
+                  onChange={(event) => edit(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && query !== "") {
+                      event.preventDefault()
+                      edit("")
+                    }
+                  }}
+                />
+                {query !== "" ? (
+                  <button
+                    type="button"
+                    className="trip-control events-clear"
+                    aria-label={content.controls.clearSearch}
+                    onClick={() => {
+                      edit("")
+                      searchRef.current?.focus()
+                    }}
+                  >
+                    <X aria-hidden="true" strokeWidth={2} />
+                  </button>
+                ) : null}
+              </div>
+              <p id="events-search-hint" className="events-hint">
+                {content.controls.searchHint}
+              </p>
+            </div>
 
-      {phase === "failed" ? (
-        <EventsState
-          heading={content.failed.heading}
-          headingRef={stateHeadingRef}
-        >
-          <EventsRetryButton
-            working={list.isFetching}
-            onRetry={() => {
-              retried.current = true
-              void list.refetch()
-            }}
-          />
-        </EventsState>
-      ) : null}
+            <fieldset className="events-field events-status">
+              <legend className="events-label">{content.controls.scope}</legend>
+              <div className="events-pills">
+                {SCOPES.map((option) => (
+                  <label key={option} className="events-pill">
+                    <input
+                      type="radio"
+                      name="events-scope"
+                      className="events-pill-input"
+                      checked={scope === option}
+                      onChange={() => {
+                        touch()
+                        setScope(option)
+                      }}
+                    />
+                    <span className="events-pill-text">{SCOPE_LABELS[option]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
-      {phase === "empty" ? (
-        <EventsState
-          heading={content.empty.heading}
-          headingRef={stateHeadingRef}
-          body={content.empty.body}
-        />
-      ) : null}
-
-      {phase === "ready" && list.data !== undefined ? (
-        <EventsReady events={list.data} />
-      ) : null}
-    </>
-  )
-}
-
-type EventsReadyProps = {
-  events: NonNullable<ReturnType<typeof useEventList>["data"]>
-}
-
-function EventsReady({ events }: EventsReadyProps) {
-  const [query, setQuery] = useState("")
-  const [chosen, setChosen] = useState<StatusFilter | null>(null)
-  const [sort, setSort] = useState<SortOrder>("soonest")
-  const [announced, setAnnounced] = useState("")
-  const [interacted, setInteracted] = useState(false)
-  const searchRef = useRef<HTMLInputElement>(null)
-
-  const options = statusOptions(events)
-  const status = effectiveStatusFilter(events, chosen)
-  const filtered = useMemo(
-    () => filterEvents(events, query, status),
-    [events, query, status],
-  )
-  const sorted = useMemo(() => sortEvents(filtered, sort), [filtered, sort])
-  const shown = sorted.slice(0, MAX_LISTED_EVENTS)
-  const trails = useEventTrails(shown.map((event) => event.trailId))
-  const subject = getAuthenticatedSubject()
-
-  const countText = content.count(filtered.length)
-  useEffect(() => {
-    if (!interacted) {
-      return
-    }
-    const timer = window.setTimeout(
-      () => setAnnounced(countText),
-      COUNT_ANNOUNCE_DELAY_MS,
-    )
-    return () => window.clearTimeout(timer)
-  }, [countText, interacted])
-
-  const edit = (next: string) => {
-    setInteracted(true)
-    setQuery(next)
-  }
-
-  return (
-    <>
-      <div className="events-controls">
-        <div className="events-field">
-          <label htmlFor="events-search" className="events-label">
-            {content.controls.search}
-          </label>
-          <div className="events-search">
-            <Search aria-hidden="true" strokeWidth={2} className="events-search-icon" />
-            <input
-              ref={searchRef}
-              id="events-search"
-              type="search"
-              className="trip-control events-input"
-              value={query}
-              autoComplete="off"
-              onChange={(event) => edit(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && query !== "") {
-                  event.preventDefault()
-                  edit("")
-                }
-              }}
-            />
-            {query !== "" ? (
-              <button
-                type="button"
-                className="trip-control events-clear"
-                aria-label={content.controls.clearSearch}
-                onClick={() => {
-                  edit("")
-                  searchRef.current?.focus()
-                }}
-              >
-                <X aria-hidden="true" strokeWidth={2} />
-              </button>
-            ) : null}
+            <fieldset className="events-field events-status">
+              <legend className="events-label">{content.controls.status}</legend>
+              <div className="events-pills">
+                {STATUS_OPTIONS.map((option) => (
+                  <label key={option} className="events-pill">
+                    <input
+                      type="radio"
+                      name="events-status"
+                      className="events-pill-input"
+                      checked={status === option}
+                      onChange={() => {
+                        touch()
+                        setStatus(option)
+                      }}
+                    />
+                    <span className="events-pill-text">{STATUS_LABELS[option]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </div>
-        </div>
 
-        {options.length > 0 ? (
-          <fieldset className="events-field events-status">
-            <legend className="events-label">{content.controls.status}</legend>
-            <div className="events-pills">
-              {options.map((option) => (
-                <label key={option} className="events-pill">
-                  <input
-                    type="radio"
-                    name="events-status"
-                    className="events-pill-input"
-                    checked={status === option}
-                    onChange={() => {
-                      setInteracted(true)
-                      setChosen(option)
+          {phase === "loading" ? (
+            <div className="events-list-region" aria-busy="true">
+              <p role="status" className="sr-only">
+                {content.loading}
+              </p>
+              <EventRowSkeletons count={5} />
+            </div>
+          ) : null}
+
+          {phase === "failed" ? (
+            <EventsState
+              heading={content.failed.heading}
+              headingRef={stateHeadingRef}
+            >
+              <EventsRetryButton
+                working={list.isFetching}
+                onRetry={() => {
+                  retried.current = true
+                  void list.refetch()
+                }}
+              />
+            </EventsState>
+          ) : null}
+
+          {phase === "ready" && events !== undefined && events.length === 0 ? (
+            <EventsState
+              heading={emptyHeading}
+              headingRef={stateHeadingRef}
+              body={unfiltered && scope === "upcoming" ? content.empty.body : undefined}
+            >
+              {!unfiltered ? (
+                <button
+                  type="button"
+                  className="trip-control trip-button events-secondary"
+                  onClick={() => {
+                    touch()
+                    setStatus("ALL")
+                  }}
+                >
+                  {content.showAll}
+                </button>
+              ) : null}
+            </EventsState>
+          ) : null}
+
+          {phase === "ready" && events !== undefined && events.length > 0 ? (
+            <>
+              <p ref={countRef} tabIndex={-1} className="events-count trip-focus-target">
+                {countText}
+              </p>
+              <p role="status" className="sr-only">
+                {announced}
+              </p>
+
+              {filtered.length === 0 ? (
+                <div className="events-no-match">
+                  <p>{content.noMatch}</p>
+                  {hasMore ? (
+                    <p className="events-no-match-note">{content.noMatchMore}</p>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="trip-control trip-button events-secondary"
+                    onClick={() => {
+                      edit("")
+                      searchRef.current?.focus()
+                    }}
+                  >
+                    {content.controls.clearSearch}
+                  </button>
+                </div>
+              ) : (
+                <ul ref={listRef} className="event-list">
+                  {filtered.map((event) => (
+                    <EventRow
+                      key={event.id}
+                      eventId={event.id}
+                      event={event}
+                      trail={
+                        event.trailId !== null
+                          ? trails.get(event.trailId.toLowerCase())
+                          : undefined
+                      }
+                      state={rowStateOf(freshSnapshot(subject, event.id))}
+                      mode="list"
+                    />
+                  ))}
+                </ul>
+              )}
+
+              {list.isError ? (
+                <div className="events-more-failed">
+                  <p>
+                    {list.isFetchNextPageError
+                      ? content.moreFailed
+                      : content.refreshFailed}
+                  </p>
+                  <EventsRetryButton
+                    working={list.isFetching}
+                    onRetry={() => {
+                      if (list.isFetchNextPageError) {
+                        markBeforeMore(filteredIds)
+                        void list.fetchNextPage()
+                      } else {
+                        void list.refetch()
+                      }
                     }}
                   />
-                  <span className="events-pill-text">
-                    {STATUS_LABELS[option]}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        ) : null}
-
-        {filtered.length >= 2 ? (
-          <div className="events-field">
-            <label htmlFor="events-sort" className="events-label">
-              {content.controls.sort}
-            </label>
-            <select
-              id="events-sort"
-              className="trip-control events-input events-select"
-              value={sort}
-              onChange={(event) => setSort(event.target.value as SortOrder)}
-            >
-              <option value="soonest">{content.controls.soonest}</option>
-              <option value="latest">{content.controls.latest}</option>
-            </select>
-          </div>
-        ) : null}
-      </div>
-
-      <p className="events-count">{countText}</p>
-      <p role="status" className="sr-only">
-        {announced}
-      </p>
-
-      {shown.length === 0 ? (
-        <div className="events-no-match">
-          <p>{content.noMatch}</p>
-          {query !== "" ? (
-            <button
-              type="button"
-              className="trip-control trip-button events-secondary"
-              onClick={() => {
-                edit("")
-                searchRef.current?.focus()
-              }}
-            >
-              {content.controls.clearSearch}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="trip-control trip-button events-secondary"
-              onClick={() => setChosen("ALL")}
-            >
-              {content.showAll}
-            </button>
-          )}
-        </div>
-      ) : (
-        <ul className="event-list">
-          {shown.map((event) => (
-            <EventRow
-              key={event.id}
-              eventId={event.id}
-              event={event}
-              trail={
-                event.trailId !== null
-                  ? trails.get(event.trailId.toLowerCase())
-                  : undefined
-              }
-              state={rowStateOf(freshSnapshot(subject, event.id))}
-              mode="list"
-            />
-          ))}
-        </ul>
+                </div>
+              ) : hasMore ? (
+                <EventsMoreButton
+                  working={list.isFetchingNextPage}
+                  label={content.showMore}
+                  workingLabel={content.loadingMore}
+                  onMore={() => {
+                    markBeforeMore(filteredIds)
+                    void list.fetchNextPage()
+                  }}
+                />
+              ) : null}
+            </>
+          ) : null}
+        </>
       )}
-
-      {sorted.length > MAX_LISTED_EVENTS ? (
-        <p className="events-capped">
-          {content.capped(MAX_LISTED_EVENTS, sorted.length)}
-        </p>
-      ) : null}
     </>
   )
 }

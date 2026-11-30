@@ -33,6 +33,12 @@ const panel = content.panel
 /** Placeholders appear only after this long (spec section 9.2). */
 const CHECKING_DELAY_MS = 500
 
+/**
+ * The live region is emptied this long after it was written, so a stale line
+ * is never left for a later reader. Emptying announces nothing.
+ */
+const LIVE_CLEAR_MS = 6000
+
 type RegistrationPanelProps = {
   registration: RegistrationControls
   /** From the adapter's facts, when it has them. */
@@ -101,6 +107,7 @@ export function RegistrationPanel({
   const liveTimer = useRef<number | undefined>(undefined)
   const pendingFocus = useRef<"keep" | "cancel" | null>(null)
   const previousKind = useRef(state.kind)
+  const previousRecovering = useRef(false)
   const spokeChecking = useRef(false)
   const lastWritten = useRef("")
   const lastSignal = useRef(signal?.seq ?? 0)
@@ -116,11 +123,36 @@ export function RegistrationPanel({
     node.textContent = ""
     liveTimer.current = window.setTimeout(() => {
       node.textContent = text
+      liveTimer.current = window.setTimeout(() => {
+        node.textContent = ""
+      }, LIVE_CLEAR_MS)
     }, 50)
+  }, [])
+
+  /** A silent change replaced the last line: empty the region, announce nothing. */
+  const silence = useCallback(() => {
+    window.clearTimeout(liveTimer.current)
+    lastWritten.current = ""
+    if (liveRef.current !== null) {
+      liveRef.current.textContent = ""
+    }
   }, [])
 
   // Placeholders and the hidden "Checking" line wait 500 ms (section 9.2).
   const [showChecking, setShowChecking] = useState(false)
+  // The visible "Your registration was cancelled." line: shown after a cancel
+  // settles, gone as soon as the state moves on.
+  const [cancelNote, setCancelNote] = useState(false)
+  const cancelSeq = signal?.kind === "cancelled" ? signal.seq : 0
+  const [surfacedSeq, setSurfacedSeq] = useState(cancelSeq)
+  // Adjusted while rendering (not in an effect): a new cancel result shows the
+  // line once; leaving "not registered" removes it. A remount shows nothing.
+  if (cancelSeq !== surfacedSeq) {
+    setSurfacedSeq(cancelSeq)
+    setCancelNote(cancelSeq !== 0)
+  } else if (cancelNote && state.kind !== "not-registered") {
+    setCancelNote(false)
+  }
   const checking = state.kind === "checking"
   useEffect(() => {
     if (!checking) {
@@ -143,6 +175,9 @@ export function RegistrationPanel({
   useEffect(() => {
     const before = previousKind.current
     previousKind.current = kind
+    const recoveringNow = state.kind === "unknown" && state.recovering
+    const wasRecovering = previousRecovering.current
+    previousRecovering.current = recoveringNow
     const hadSignal = lastSignal.current
     lastSignal.current = signalSeq
 
@@ -152,6 +187,8 @@ export function RegistrationPanel({
       return
     }
 
+    const cancelledNow =
+      signal !== null && signal.kind === "cancelled" && signalSeq !== hadSignal
     const root = panelRef.current
     let moved = false
     if (root !== null) {
@@ -188,15 +225,21 @@ export function RegistrationPanel({
       }
     }
 
-    if (moved) {
-      // Announce XOR move: the focus move reads the new line itself.
+    // Announce XOR move: the focus move reads the new line itself. The one
+    // exception is the cancel result: the line a focus move reads only says
+    // "You're not registered", so the cancel message is still spoken.
+    if (moved && !cancelledNow) {
+      silence()
       return
     }
     if (signalSeq !== hadSignal && signal !== null) {
       speak(signalText(signal), true)
       return
     }
-    if (before === kind) {
+    // Same state, but a recovery that has just settled into "unknown" is news:
+    // "Checking your status…" was spoken, so the result must be too.
+    const settled = kind === "unknown" && wasRecovering && !recoveringNow
+    if (before === kind && !settled) {
       return
     }
     if (kind === "joining") {
@@ -205,14 +248,17 @@ export function RegistrationPanel({
     }
     if (before === "checking" && !spokeChecking.current) {
       // Resolved within 500 ms: nothing is written.
+      silence()
       return
     }
     spokeChecking.current = false
     const text = announcementOf(state)
     if (text !== null) {
       speak(text, false)
+    } else {
+      silence()
     }
-  }, [kind, signalSeq, signal, state, speak, panelRef, focusInside])
+  }, [kind, signalSeq, signal, state, speak, silence, panelRef, focusInside])
 
   useEffect(() => () => window.clearTimeout(liveTimer.current), [])
 
@@ -280,6 +326,9 @@ export function RegistrationPanel({
             {sub}
           </p>
         ))}
+        {cancelNote && state.kind === "not-registered" ? (
+          <p className="events-sub">{panel.cancelled}</p>
+        ) : null}
         {renderControls()}
       </>
     )

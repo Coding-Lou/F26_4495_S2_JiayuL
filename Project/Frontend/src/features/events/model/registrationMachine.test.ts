@@ -4,7 +4,10 @@ import type {
   JoinResult,
   ReadResult,
 } from "../api/registration"
-import type { RegistrationStatus } from "../types/events"
+import type {
+  RegistrationFailureReason,
+  RegistrationStatus,
+} from "../types/events"
 import {
   initialModel,
   POLL_FAILURE_LIMIT,
@@ -511,4 +514,80 @@ describe("sessions and visits", () => {
       expect(kindOf(model)).not.toBe("confirmed")
     }
   })
+})
+
+describe("FAILED with a reason (Stage 2)", () => {
+  const failed = (reason: RegistrationFailureReason): ReadResult => ({
+    kind: "registration-failed",
+    reason,
+  })
+
+  it.each([
+    ["FULL", { kind: "rejected", reason: "FULL" }],
+    ["NOT_OPEN", { kind: "rejected", reason: "NOT_OPEN" }],
+    ["CLOSED", { kind: "rejected", reason: "CLOSED" }],
+    ["CANCELLED", { kind: "rejected", reason: "CANCELLED" }],
+    ["EVENT_NOT_FOUND", { kind: "not-completed" }],
+    ["PROCESSING_FAILED", { kind: "not-completed" }],
+  ] as const)("a first read of FAILED(%s) is the matching state, and the id is recorded", (reason, expected) => {
+    const { model, effects } = run(initialModel(), { type: "visit" }, read("first", failed(reason)))
+    expect(model.state).toEqual(expected)
+    expect(effects).toContainEqual({ type: "record-id" })
+  })
+
+  it("FAILED after polling a queued request is terminal: the poll stops and nothing is registered", () => {
+    const { model, effects } = run(processing(), read("poll", failed("PROCESSING_FAILED")))
+    expect(kindOf(model)).toBe("not-completed")
+    expect(effects).toContainEqual({ type: "stop-poll" })
+    expect(effects).not.toContainEqual({ type: "start-poll" })
+  })
+
+  it("FAILED(FULL) after polling is the full message, which may be tried again", () => {
+    const { model } = run(processing(), read("poll", failed("FULL")))
+    expect(model.state).toEqual({ kind: "rejected", reason: "FULL" })
+    // Try again is a new join, allowed for FULL and NOT_OPEN only.
+    expect(run(model, { type: "register" }).effects).toContainEqual({ type: "join" })
+  })
+
+  it("FAILED(CLOSED) and FAILED(CANCELLED) cannot be registered again", () => {
+    for (const reason of ["CLOSED", "CANCELLED"] as const) {
+      const { model } = run(processing(), read("poll-final", failed(reason)))
+      expect(run(model, { type: "register" }).effects).toEqual([])
+    }
+  })
+
+  it("a user-started read that finds FAILED ends the uncertainty", () => {
+    const unknown = run(joining(), join(uncertain("service", 503))).model
+    const retry = run(unknown, { type: "retry" })
+    const done = run(retry.model, read("user", failed("NOT_OPEN")))
+    expect(done.model.state).toEqual({ kind: "rejected", reason: "NOT_OPEN" })
+    expect(done.model.working).toBe(false)
+  })
+
+  it("a recovery read that finds FAILED is the failure, not 'not registered'", () => {
+    const unknown = run(joining(), join(uncertain("timeout"))).model
+    const done = run(unknown, read("recovery", failed("PROCESSING_FAILED")))
+    expect(kindOf(done.model)).toBe("not-completed")
+  })
+})
+
+describe("503 outcomes (Stage 2)", () => {
+  it.each(["UNKNOWN", "NOT_EXECUTED"] as const)(
+    "a join 503 with outcome %s is uncertain: unknown, one recovery read, never a second join",
+    (outcome) => {
+      const result: JoinResult = {
+        kind: "uncertain",
+        cause: "service",
+        http: 503,
+        code: outcome === "UNKNOWN" ? "REDIS_ADMISSION_UNAVAILABLE" : "SEAT_COUNTER_NOT_READY",
+        outcome,
+      }
+      const { model, effects } = run(joining(), join(result))
+      expect(model.state).toMatchObject({ kind: "unknown", origin: "join", recovering: true })
+      expect(effects).toContainEqual({ type: "schedule-recovery", delayMs: RECOVERY_DELAY_MS })
+      expect(effects).not.toContainEqual({ type: "join" })
+      // Register stays withheld until a status read succeeds.
+      expect(run(model, { type: "register" }).effects).toEqual([])
+    },
+  )
 })

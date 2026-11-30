@@ -239,3 +239,59 @@ describe("status and cancel results", () => {
     expect(await cancelRegistration(ID)).toMatchObject({ kind: "failed", cause: "service" })
   })
 })
+
+describe("FAILED status reads (Stage 2)", () => {
+  it.each(["CANCELLED", "NOT_OPEN", "CLOSED", "FULL", "EVENT_NOT_FOUND", "PROCESSING_FAILED"] as const)(
+    "reads FAILED with reason %s",
+    async (reason) => {
+      installFetch(() => jsonResponse(200, { status: "FAILED", registration: null, reason }))
+      expect(await readRegistrationStatus(ID)).toEqual({ kind: "registration-failed", reason })
+    },
+  )
+
+  it("a reason this client does not know is the neutral PROCESSING_FAILED", async () => {
+    installFetch(() => jsonResponse(200, { status: "FAILED", registration: null, reason: "SOMETHING_NEW" }))
+    expect(await readRegistrationStatus(ID)).toEqual({
+      kind: "registration-failed",
+      reason: "PROCESSING_FAILED",
+    })
+    installFetch(() => jsonResponse(200, { status: "FAILED", registration: null }))
+    expect(await readRegistrationStatus(ID)).toEqual({
+      kind: "registration-failed",
+      reason: "PROCESSING_FAILED",
+    })
+  })
+
+  it("FAILED is not a join answer: a join that says FAILED is uncertain", async () => {
+    installFetch(() => jsonResponse(200, { status: "FAILED", registration: null, reason: "FULL" }))
+    expect(await joinRegistration(ID)).toMatchObject({ kind: "uncertain", cause: "unexpected" })
+  })
+})
+
+describe("503 outcomes (Stage 2)", () => {
+  it.each([
+    ["REDIS_ADMISSION_UNAVAILABLE", "UNKNOWN"],
+    ["SEAT_COUNTER_NOT_READY", "NOT_EXECUTED"],
+  ] as const)("a join 503 %s carries its outcome %s, and is uncertain either way", async (code, outcome) => {
+    installFetch(() => problemResponse(503, code, { outcome }))
+    expect(await joinRegistration(ID)).toEqual({
+      kind: "uncertain",
+      cause: "service",
+      http: 503,
+      code,
+      outcome,
+    })
+  })
+
+  it("a 503 without an outcome, or with one this client does not know, is still uncertain", async () => {
+    installFetch(() => problemResponse(503, "REDIS_ADMISSION_UNAVAILABLE"))
+    expect(await joinRegistration(ID)).toEqual({
+      kind: "uncertain",
+      cause: "service",
+      http: 503,
+      code: "REDIS_ADMISSION_UNAVAILABLE",
+    })
+    installFetch(() => problemResponse(503, "X", { outcome: "MAYBE" }))
+    expect(await joinRegistration(ID)).toMatchObject({ kind: "uncertain", cause: "service" })
+  })
+})

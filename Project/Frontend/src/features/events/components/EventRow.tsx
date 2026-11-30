@@ -85,8 +85,8 @@ export function EventRow({
   const longDate = formatEventLongDate(event?.startsAt ?? null)
   const hasDate = shortDate !== null
   const seats =
-    event !== null && event.capacity !== null && event.seatsTaken !== null
-      ? content.seats(event.seatsTaken, event.capacity)
+    event !== null && event.capacity !== null && event.registeredCount !== null
+      ? content.seats(event.registeredCount, event.capacity)
       : null
   const status: EventStatus | null = event?.status ?? null
   const statusWord =
@@ -109,6 +109,7 @@ export function EventRow({
     <li className="event-item">
       <Link
         to={`/events/${encodeURIComponent(eventId)}`}
+        data-event-id={eventId}
         state={fromMine ? { from: "mine" } : undefined}
         className="trip-control event-row"
         data-mode={mode}

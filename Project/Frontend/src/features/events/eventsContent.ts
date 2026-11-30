@@ -22,39 +22,51 @@ export const eventsContent = {
   nav: { label: "Events", all: "All events", mine: "My events" },
 
   controls: {
-    /** GE6 */
+    /** GE6 (Stage 2: the search reads only what is loaded, and says so) */
     search: "Search events",
+    searchHint: "Searches the events loaded below, not the whole list.",
     clearSearch: "Clear search",
+    /** Stage 2: the scope the server reads. */
+    scope: "Show",
+    upcoming: "Upcoming",
+    past: "Past",
     /** GE7, GE8 */
     status: "Status",
     open: "Open",
     cancelled: "Cancelled",
     completed: "Completed",
     all: "All",
-    /** GE9–GE11 */
-    sort: "Sort by",
-    soonest: "Soonest first",
-    latest: "Latest first",
   },
 
-  /** GE12 */
+  /** GE12 (Stage 2: the total is the server's; a partial load says so) */
   count: (n: number) => (n === 1 ? "1 event" : `${n} events`),
+  countPartial: (loaded: number, total: number) =>
+    `Showing ${loaded} of ${total} events`,
+  /** The search only sees what is loaded. */
+  countMatches: (matching: number, loaded: number) =>
+    `${matching} of ${loaded} loaded ${loaded === 1 ? "event matches" : "events match"}`,
   /** GE13 */
-  noMatch: "No events match your search.",
+  noMatch: "No loaded events match your search.",
+  noMatchMore: "Show more events to search further.",
   showAll: "Show all events",
-  /** GE15 */
-  capped: (shown: number, total: number) =>
-    `Showing the first ${shown} of ${total} events. Search to narrow the list.`,
-  /** GE16 */
-  seats: (taken: number, capacity: number) =>
-    `${taken} of ${capacity} seats taken`,
+  /** Stage 2: paging. */
+  showMore: "Show more events",
+  loadingMore: "Loading…",
+  moreFailed: "More events couldn't be loaded.",
+  refreshFailed: "Events couldn't be refreshed. What's shown may be out of date.",
+  /**
+   * GE16 (Stage 2): the persisted count of confirmed registrations. It can lag
+   * behind, so it is "registered", never a live number of seats left.
+   */
+  seats: (registered: number, capacity: number) =>
+    `${registered} of ${capacity} registered`,
   /** GE17, GE18 */
   rowStatus: { CANCELLED: "Cancelled", COMPLETED: "Completed", OPEN: "" },
 
   unavailable: {
     /** GE20, GE21 */
-    heading: "Event listings aren't available yet.",
-    body: "You can still open an event from a link and register there. Events you open or join this session appear under My events.",
+    heading: "Event listings aren't available right now.",
+    body: "You can still open an event from a link and register there.",
   },
   failed: {
     /** GE22 */
@@ -64,9 +76,11 @@ export const eventsContent = {
     working: "Trying again…",
   },
   empty: {
-    /** GE25, GE26 */
-    heading: "No events yet.",
+    /** GE25, GE26 (Stage 2: by scope and status) */
+    heading: "No upcoming events yet.",
     body: "Check back later for new group events.",
+    past: "No past events.",
+    filtered: "No events match these filters.",
   },
   /** GE41 */
   loading: "Loading events…",
@@ -82,7 +96,17 @@ export const eventsContent = {
     "Details for this event can't be shown yet. You can still register or check your registration below.",
   factsFailed: "Event details couldn't be loaded.",
   /** GE32 */
-  facts: { when: "When", trail: "Trail", seats: "Seats" },
+  facts: {
+    when: "When",
+    trail: "Trail",
+    seats: "Registrations",
+    window: "Registration window",
+  },
+  /** Stage 2: the count is persisted and can lag. */
+  countNote: "This count can be a little behind.",
+  /** Stage 2: the registration window, as information only. */
+  opens: (moment: string) => `Opens ${moment}`,
+  closes: (moment: string) => `Closes ${moment}`,
   /** GE33, GE34 */
   viewTrail: "View trail",
   trailUnavailable: "Trail unavailable",
@@ -107,7 +131,7 @@ export const eventsContent = {
     /** GE43, GE44 */
     notRegistered: "You're not registered for this event.",
     allTaken:
-      "All listed seats are taken. We'll tell you if registering isn't possible.",
+      "This event may be full. You can still try to register, and we'll tell you if it isn't possible.",
     register: "Register for this event",
     /** GE45, GE46 */
     sending: "Sending your request…",
@@ -183,9 +207,16 @@ export const eventsContent = {
     /** GE84–GE86 */
     title: "My events",
     support:
-      "Events you've opened or joined during this session, with your current registration for each.",
+      "Your registrations, plus requests you've made this session that are still being processed.",
     caption:
-      "Registrations made elsewhere or in an earlier session can't be listed yet. Events you're not registered for aren't shown.",
+      "A request that is still being processed appears here until it is saved with your other registrations.",
+    /** Stage 2: only when the adapter cannot list registrations (development fixtures). */
+    sessionOnly: {
+      support:
+        "Events you've opened or joined during this session, with your current registration for each.",
+      caption:
+        "Registrations made elsewhere or in an earlier session can't be listed yet. Events you're not registered for aren't shown.",
+    },
     checkAll: "Check all again",
     /** GE87–GE91 */
     registered: "Registered",
@@ -193,6 +224,9 @@ export const eventsContent = {
     review: "Under review",
     waitlisted: "On the waitlist",
     statusUnavailable: "Status unavailable",
+    /** Stage 2: persisted registrations that are no longer active. */
+    registrationCancelled: "Registration cancelled",
+    notCompleted: "Not completed",
     /** GE92 */
     checkingAll: "Checking your registrations…",
     /** GE93 */
@@ -200,6 +234,12 @@ export const eventsContent = {
     /** GE94, GE95 */
     emptyHeading: "No registrations to show.",
     emptyBody: "Register for an event and it will appear here.",
+    emptyPast: "No past registrations to show.",
+    emptyPastBody: "Events you registered for appear here after they have ended.",
+    showMore: "Show more registrations",
+    moreFailed: "More registrations couldn't be loaded.",
+    /** Stage 2: when the persisted list can't be read. */
+    listFailed: "Your registrations couldn't be loaded.",
     findEvents: "Find events",
     /** GE96 */
     allFailed: "Your registrations couldn't be checked.",
