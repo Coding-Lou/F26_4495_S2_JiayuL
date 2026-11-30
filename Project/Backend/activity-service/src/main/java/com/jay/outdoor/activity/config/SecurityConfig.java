@@ -23,7 +23,8 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             RestAccessDeniedHandler accessDeniedHandler,
-            @Value("${activity.security.admin-role:event-admin}") String adminRole
+            @Value("${activity.security.admin-role:event-admin}") String adminRole,
+            @Value("${activity.perf-lab.enabled:false}") boolean perfLabEnabled
     ) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -31,6 +32,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus")
+                        .permitAll()
+                        // Test-only Performance Lab fault switch; the controller checks its own shared key.
+                        .requestMatchers(request -> perfLabEnabled
+                                && request.getRequestURI().startsWith("/internal/perf-lab/"))
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/group-events").hasRole(adminRole)
                         .requestMatchers(HttpMethod.POST, "/api/group-events/*/cancel").hasRole(adminRole)

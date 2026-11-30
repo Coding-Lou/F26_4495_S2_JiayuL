@@ -1,6 +1,8 @@
 package com.jay.outdoor.activity.redis;
 
 import com.jay.outdoor.activity.entity.RegistrationFailureReason;
+import com.jay.outdoor.activity.perflab.ConsumerFaultGate;
+import com.jay.outdoor.activity.perflab.ConsumerFaultMode;
 import com.jay.outdoor.activity.service.EventNotFoundException;
 import com.jay.outdoor.activity.service.EventRegistrationException;
 import com.jay.outdoor.activity.service.GroupEventService;
@@ -23,6 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Range;
 import org.springframework.data.redis.RedisSystemException;
@@ -78,6 +81,9 @@ public class GroupEventRegistrationConsumer {
     private final Timer latency;
     private final Counter retries;
     private final Counter deadLettered;
+    private final Counter reclaimed;
+    /** Present only when the Performance Lab fault switch is enabled; null otherwise. */
+    private ConsumerFaultGate faultGate;
 
     public GroupEventRegistrationConsumer(StringRedisTemplate redisTemplate,
                                           RegistrationFulfillmentService fulfillment,
@@ -99,7 +105,16 @@ public class GroupEventRegistrationConsumer {
                 .register(meters);
         this.retries = meters.counter("groupevent.fulfillment.retries");
         this.deadLettered = meters.counter("groupevent.fulfillment.dead_lettered");
+        this.reclaimed = Counter.builder("groupevent.fulfillment.reclaimed")
+                .description("Pending entries claimed by the XCLAIM recovery path (not first deliveries)")
+                .register(meters);
         meters.gauge("groupevent.stream.pending", pendingEntries);
+    }
+
+    /** Test-only: set when the Performance Lab fault switch bean exists (activity.perf-lab.enabled). */
+    @Autowired(required = false)
+    void setFaultGate(ConsumerFaultGate faultGate) {
+        this.faultGate = faultGate;
     }
 
     @PostConstruct
@@ -120,30 +135,42 @@ public class GroupEventRegistrationConsumer {
     }
 
     void pollOnce() {
+        ConsumerFaultMode fault = faultGate == null ? ConsumerFaultMode.NONE : faultGate.mode();
+        if (fault == ConsumerFaultMode.PAUSED_BEFORE_READ) {
+            return;
+        }
+        boolean readOnly = fault == ConsumerFaultMode.STOP_AFTER_READ;
         try {
-            cycle();
+            cycle(readOnly);
         } catch (RedisSystemException e) {
             if (!hasRedisErrorCode(e, "NOGROUP")) {
                 throw e;
             }
             ensureGroup();
-            cycle();
+            cycle(readOnly);
         }
     }
 
-    private void cycle() {
+    private void cycle(boolean readOnly) {
+        if (readOnly) {
+            // Lab fault: read (the entries become pending, delivery count 1) but never process or acknowledge.
+            readNew(false);
+            PendingMessagesSummary summary = redisTemplate.opsForStream().pending(seatStore.streamKey(), GROUP);
+            pendingEntries.set(summary == null ? 0 : summary.getTotalPendingMessages());
+            return;
+        }
         recoverPending();
-        readNew();
+        readNew(true);
     }
 
     // ---- reading ------------------------------------------------------------------------------
 
-    private void readNew() {
+    private void readNew(boolean process) {
         List<MapRecord<String, String, String>> records = redisTemplate.<String, String>opsForStream().read(
                 Consumer.from(GROUP, consumerName),
                 StreamReadOptions.empty().count(properties.getBatchSize()),
                 StreamOffset.create(seatStore.streamKey(), ReadOffset.lastConsumed()));
-        if (records == null) {
+        if (records == null || !process) {
             return;
         }
         for (var record : records) {
@@ -192,6 +219,7 @@ public class GroupEventRegistrationConsumer {
         if (claimed == null) {
             return;
         }
+        reclaimed.increment(claimed.size());
         for (var record : claimed) {
             handle(record, deliveries.getOrDefault(record.getId().getValue(), 2L));
         }

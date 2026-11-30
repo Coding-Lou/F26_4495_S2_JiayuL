@@ -10,6 +10,7 @@ import com.jay.outdoor.activity.repository.EventRegistrationRepository;
 import com.jay.outdoor.activity.repository.GroupEventRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.QueryTimeoutException;
@@ -35,6 +36,7 @@ public class EventRegistrationService {
     private final Counter redisReleaseFailed;
     private final Meters admissionOutcomes;
     private final Meters compensation;
+    private final Timer admissionTimer;
 
     public EventRegistrationService(EventRegistrationRepository eventRegistrationRepository,
                                     Clock clock,
@@ -49,6 +51,10 @@ public class EventRegistrationService {
         this.groupEventSeatStore = groupEventSeatStore;
         this.redisReleaseFailed = meterRegistry.counter("groupevent.redis.release.failed");
         this.admissionOutcomes = new Meters(meterRegistry, "groupevent.admission", "outcome");
+        this.admissionTimer = Timer.builder("groupevent.admission")
+                .description("Duration of the Redis admission call, including a lazy event-meta load")
+                .publishPercentileHistogram()
+                .register(meterRegistry);
         this.compensation = new Meters(meterRegistry, "groupevent.compensation", "result", "path");
     }
 
@@ -82,7 +88,13 @@ public class EventRegistrationService {
             throw new EventRegistrationValidationException("participantSubject", "Participant subject is required");
         }
 
-        AdmissionResult admissionResult = admit(eventId, participantSubject);
+        Timer.Sample admissionSample = Timer.start();
+        AdmissionResult admissionResult;
+        try {
+            admissionResult = admit(eventId, participantSubject);
+        } finally {
+            admissionSample.stop(admissionTimer);
+        }
         recordAdmission(admissionResult);
 
         return switch (admissionResult) {

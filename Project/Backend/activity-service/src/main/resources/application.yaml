@@ -51,6 +51,14 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true
+        groupevent.admission: true
+        groupevent.registration.latency: true
+      minimum-expected-value:
+        groupevent.admission: 1ms
+        groupevent.registration.latency: 1ms
+      maximum-expected-value:
+        groupevent.admission: 30s
+        groupevent.registration.latency: 30s
 
 activity:
   security:
@@ -70,3 +78,11 @@ activity:
       max-attempts: ${ACTIVITY_REGISTRATION_MAX_ATTEMPTS:5}
       pending-scan-size: 100
       dead-letter-max-length: 10000
+  # Test-only fault switch for the Performance and Reliability Lab. Off by default: no controller
+  # bean, no endpoint, no effect on the consumer. Set only by the lab overlay.
+  perf-lab:
+    enabled: ${ACTIVITY_PERF_LAB_ENABLED:false}
+    # Shared secret for header X-Perf-Lab-Key. No default: without it the endpoint refuses everything.
+    key: ${ACTIVITY_PERF_LAB_KEY:}
+    # A fault reverts to NONE by itself after this long.
+    auto-reset: ${ACTIVITY_PERF_LAB_AUTO_RESET:300s}
