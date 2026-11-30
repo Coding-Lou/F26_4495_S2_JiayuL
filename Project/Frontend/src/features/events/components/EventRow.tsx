@@ -15,6 +15,7 @@ import {
   formatEventTime,
 } from "../model/eventTime"
 import type { RowState } from "../model/rowState"
+import { presentationFor } from "../presentation/demoEventPresentation"
 import type { EventStatus, GroupEventFacts } from "../types/events"
 
 const content = eventsContent
@@ -93,8 +94,15 @@ export function EventRow({
     status === "CANCELLED" || status === "COMPLETED"
       ? content.rowStatus[status]
       : null
-  const trailLine = trailLineOf(trail)
-  const loadingTrail = trail?.status === "loading"
+  // A stand-in trail is not this event's trail: its name is never shown, the
+  // presentation's place is (and nothing is requested for it).
+  const presentation = presentationFor(event?.title ?? null)
+  const trailLine =
+    presentation?.trailIsStandIn === true
+      ? `${presentation.location} · ${presentation.difficulty}`
+      : trailLineOf(trail)
+  const loadingTrail =
+    presentation?.trailIsStandIn !== true && trail?.status === "loading"
   const stateWord = mode === "mine" ? (state?.text ?? content.mine.statusUnavailable) : state?.text ?? null
 
   const labelled = [

@@ -9,6 +9,7 @@ import {
   useEventFactsMany,
 } from "../hooks/useEventReads"
 import { useEventTrails } from "../hooks/useEventTrails"
+import { displayTrailId } from "../presentation/demoEventPresentation"
 import { useFocusAfterMore } from "../hooks/useFocusAfterMore"
 import { useMyEventReads, type MyEventRead } from "../hooks/useMyEventReads"
 import { useMyRegistrations } from "../hooks/useMyRegistrations"
@@ -124,7 +125,9 @@ function MyEventsView() {
     candidateIds.every((id) => reads.get(id)?.kind === "failed")
   const partial = settled && sessionRowList.some((row) => row.state === null)
 
-  const trails = useEventTrails(rows.map((row) => row.facts?.trailId ?? null))
+  const trails = useEventTrails(
+    rows.map((row) => (row.facts === null ? null : displayTrailId(row.facts))),
+  )
 
   const refreshing = list.isRefetching && !list.isFetchingNextPage
   const working = checking || refreshing

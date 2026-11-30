@@ -203,6 +203,43 @@ export const eventsContent = {
     stillUnconfirmed: "We still couldn't confirm your status.",
   },
 
+  /** Public discovery: the event card and the homepage section. */
+  card: {
+    status: {
+      open: "Open",
+      full: "Registration full",
+      closed: "Registration closed",
+      cancelled: "Cancelled",
+      completed: "Completed",
+      notYetOpen: "Opens soon",
+    },
+    demoTag: "Demo event",
+    view: "View adventure",
+  },
+  upcoming: {
+    eyebrow: "EXPLORE TOGETHER",
+    heading: "Upcoming adventures",
+    description:
+      "Meet fellow outdoor enthusiasts and join curated adventures across British Columbia.",
+    viewAll: "View all events",
+    loading: "Loading upcoming adventures…",
+    emptyLine: "No adventures are scheduled right now. Check back soon.",
+    failedLine: "Upcoming adventures couldn't be loaded.",
+    retry: "Try again",
+    retrying: "Trying again…",
+    listLabel: "Upcoming adventures",
+  },
+  /** An anonymous visitor on an event page: the registration panel's place. */
+  join: {
+    button: "Join event",
+    working: "Opening sign-in…",
+    signInLine: "Sign in to join this adventure.",
+    maybeFull: "This event may be full.",
+    maybeFullSub: "The registered count can be a little behind.",
+  },
+  /** The place a presentation entry gives an event. */
+  location: "Location",
+
   mine: {
     /** GE84–GE86 */
     title: "My events",

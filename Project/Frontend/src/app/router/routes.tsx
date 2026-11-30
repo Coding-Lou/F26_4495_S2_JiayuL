@@ -6,6 +6,7 @@ import {
   ProtectedRoute,
   PublicLandingRoute,
 } from "@/features/auth"
+import { PublicEventsRoute } from "@/features/events/components/PublicEventsRoute"
 import { GearStudioRoute } from "@/pages/GearStudioRoute"
 import {
   DiscoverRoute,
@@ -69,11 +70,10 @@ export const appRoutes: RouteObject[] = [
       // My Plans (FEATURE-013 D1), in the same trip shell. One route: the
       // selected Plan is the `plan` search parameter, never a path segment.
       { path: "plans", element: <PlansRoute /> },
-      // Group Events (FEATURE-015 D1), in the same trip shell. The static
-      // `mine` segment ranks above `:eventId`, and is never an event id.
-      { path: "events", element: <EventsRoute /> },
+      // My events (FEATURE-015): personal, so protected. The list and one
+      // event are public routes, below. The static `mine` segment ranks
+      // above `:eventId`, and is never an event id.
       { path: "events/mine", element: <MyEventsRoute /> },
-      { path: "events/:eventId", element: <EventDetailRoute /> },
       // My Memories (FEATURE-009 D1–D3), in the same trip shell. The static
       // `new` segment ranks above `:memoryId`.
       { path: "memories", element: <MemoriesRoute /> },
@@ -81,6 +81,27 @@ export const appRoutes: RouteObject[] = [
       { path: "memories/:memoryId", element: <MemoryDetailRoute /> },
       { path: "memories/:memoryId/edit", element: <MemoryEditRoute /> },
     ],
+  },
+  // Public Group Events (FEATURE-015, public discovery): the list and one
+  // event are readable without an account. Outside the guard on purpose: a
+  // signed-out visitor is never sent to the gate and never to Keycloak;
+  // only the explicit Join action starts sign-in. `events/mine` stays in the
+  // protected group above and outranks `events/:eventId` as a static segment.
+  {
+    path: "events",
+    element: (
+      <PublicEventsRoute>
+        <EventsRoute />
+      </PublicEventsRoute>
+    ),
+  },
+  {
+    path: "events/:eventId",
+    element: (
+      <PublicEventsRoute>
+        <EventDetailRoute />
+      </PublicEventsRoute>
+    ),
   },
   // Not found stays reachable by anyone.
   {

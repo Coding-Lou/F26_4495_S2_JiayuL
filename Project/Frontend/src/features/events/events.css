@@ -111,6 +111,37 @@
     width: min(100% - 2 * var(--trip-gutter), 1440px);
   }
 
+  /* The public frame (visitors without a session): the public header is
+     fixed, so the page starts below it; its tier gap is set here because the
+     homepage defines it only on its own root. */
+  .events[data-audience="public"] {
+    --public-header-gap: 16px;
+
+    @media (width >= 768px) {
+      --public-header-gap: 24px;
+    }
+  }
+
+  .events .events-public-main {
+    padding-top: var(--trip-header-height);
+  }
+
+  /* "Demo event" on a seeded demonstration record (detail page). */
+  .events .event-demo-tag {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 24px;
+    margin: 8px 0 0;
+    padding: 0 10px;
+    border: 1px dashed var(--events-ink-16);
+    border-radius: 9999px;
+    color: var(--color-stone);
+    font-size: 0.8125rem;
+    line-height: 1rem;
+    font-weight: 600;
+  }
+
   /* Back row (section 3.3) on the `ink` base, above the sheet. */
   .events .events-back-row {
     box-sizing: border-box;

@@ -4,6 +4,8 @@ import { Link } from "react-router-dom"
 import { TripShell } from "@/components/layout/TripShell"
 import { useEventReads } from "../hooks/useEventReads"
 import { eventsContent } from "../eventsContent"
+import { useEventsAudience } from "../hooks/useEventsAudience"
+import { PublicEventsShell } from "./PublicEventsShell"
 import "../events.css"
 
 type EventsFrameProps = PropsWithChildren<{
@@ -16,20 +18,30 @@ type EventsFrameProps = PropsWithChildren<{
 /**
  * The shared shell of the three Events screens (FEATURE-015 section 6): the
  * trip shell's solid `ink` base and a `paper` sheet. Scoped by `.events`.
+ * The public pages have a public-header variant for visitors without a
+ * session (`PublicEventsShell`).
  */
 export function EventsFrame({
   width = "collection",
   backRow,
   children,
 }: EventsFrameProps) {
-  return (
-    <TripShell className="events">
+  const audience = useEventsAudience()
+  const sheet = (
+    <>
       {backRow}
       <div className="events-sheet" data-width={width}>
         {children}
       </div>
-    </TripShell>
+    </>
   )
+
+  // A visitor without a session gets the public header; a signed-in user
+  // keeps the trip shell and its navigation.
+  if (audience !== "signed-in") {
+    return <PublicEventsShell className="events">{sheet}</PublicEventsShell>
+  }
+  return <TripShell className="events">{sheet}</TripShell>
 }
 
 type EventsTitleBlockProps = {
@@ -47,6 +59,8 @@ export function EventsTitleBlock({
   titleRef,
   nav,
 }: EventsTitleBlockProps) {
+  // My events is personal: a visitor without a session has no in-page nav.
+  const signedIn = useEventsAudience() === "signed-in"
   return (
     <div className="events-title-block">
       <h1 ref={titleRef} tabIndex={-1} className="events-title trip-focus-target">
@@ -54,7 +68,7 @@ export function EventsTitleBlock({
       </h1>
       {support !== undefined ? <p className="events-support">{support}</p> : null}
       <DevLabel />
-      {nav !== undefined ? <EventsNav current={nav} /> : null}
+      {nav !== undefined && signedIn ? <EventsNav current={nav} /> : null}
     </div>
   )
 }

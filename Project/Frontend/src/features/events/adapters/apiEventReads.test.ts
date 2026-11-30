@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { authControl } from "@/test/authMock"
+import { authControl, authModule } from "@/test/authMock"
 import { installFetch, jsonResponse, problemResponse } from "@/test/http"
 import { apiEventReads } from "./apiEventReads"
 import { EventNotFound, EventReadsFailed } from "./eventReadErrors"
@@ -9,6 +9,7 @@ vi.mock("@/features/auth", async () => (await import("@/test/authMock")).authMod
 const ID = "AAAAAAAA-1111-4111-8111-111111111111"
 const LOWER = ID.toLowerCase()
 const signal = () => new AbortController().signal
+const authModuleToken = () => authModule.getAccessToken
 
 const wire = {
   id: LOWER,
@@ -41,7 +42,7 @@ beforeEach(() => {
 })
 
 describe("listEvents", () => {
-  it("asks for the page, size, scope, and status, with the bearer token and GET", async () => {
+  it("asks for the page, size, scope, and status with GET and no Authorization header (public read)", async () => {
     const { calls } = installFetch(() => jsonResponse(200, envelope([wire])))
     await apiEventReads.listEvents(
       { page: 2, size: 20, scope: "past", status: "COMPLETED" },
@@ -50,7 +51,7 @@ describe("listEvents", () => {
     expect(calls).toHaveLength(1)
     expect(calls[0].method).toBe("GET")
     expect(calls[0].url).toBe("/api/group-events?page=2&size=20&scope=past&status=COMPLETED")
-    expect(calls[0].headers.get("Authorization")).toBe("Bearer test-token")
+    expect(calls[0].headers.has("Authorization")).toBe(false)
     expect(calls[0].body).toBeUndefined()
   })
 
@@ -132,14 +133,24 @@ describe("listEvents", () => {
     ).rejects.toBeInstanceOf(EventReadsFailed)
   })
 
-  it("without a session it sends nothing and fails as a session failure", async () => {
+  it("works without a session: it is public, asks for no token, and sends none", async () => {
     authControl.subject = null
-    const { calls } = installFetch(() => jsonResponse(200, envelope([])))
-    const error = await apiEventReads
-      .listEvents({ page: 0, size: 20, scope: "upcoming" }, signal())
-      .catch((caught: unknown) => caught)
-    expect((error as EventReadsFailed).reason).toBe("session")
-    expect(calls).toHaveLength(0)
+    const { calls } = installFetch(() => jsonResponse(200, envelope([wire])))
+    const page = await apiEventReads.listEvents(
+      { page: 0, size: 20, scope: "upcoming" },
+      signal(),
+    )
+    expect(page.items).toHaveLength(1)
+    expect(calls).toHaveLength(1)
+    expect(calls[0].headers.has("Authorization")).toBe(false)
+    // No token was even requested from the session.
+    expect(authModuleToken()).not.toHaveBeenCalled()
+  })
+
+  it("sends no credentials: the request is made with credentials omitted", async () => {
+    const { fake } = installFetch(() => jsonResponse(200, envelope([])))
+    await apiEventReads.listEvents({ page: 0, size: 20, scope: "upcoming" }, signal())
+    expect((fake.mock.calls[0][1] as RequestInit).credentials).toBe("omit")
   })
 
   it("an aborted read fails without a result", async () => {
@@ -161,6 +172,15 @@ describe("getEvent", () => {
     expect(calls[0].method).toBe("GET")
     expect(calls[0].url).toBe(`/api/group-events/${LOWER}`)
     expect(event).toMatchObject({ id: LOWER, title: "Lakeside walk", status: "OPEN" })
+  })
+
+  it("is a public read: no Authorization header, none requested, works without a session", async () => {
+    authControl.subject = null
+    const { calls, fake } = installFetch(() => jsonResponse(200, wire))
+    await apiEventReads.getEvent(ID, signal())
+    expect(calls[0].headers.has("Authorization")).toBe(false)
+    expect((fake.mock.calls[0][1] as RequestInit).credentials).toBe("omit")
+    expect(authModuleToken()).not.toHaveBeenCalled()
   })
 
   it("a full, cancelled, or completed event is still an event", async () => {

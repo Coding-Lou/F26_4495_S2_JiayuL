@@ -1,0 +1,388 @@
+/*
+ * The public event card and the homepage section "Upcoming adventures".
+ *
+ * Imported by EventCard and UpcomingAdventures, so it arrives with the public
+ * homepage. It does not depend on `.events` (that scope belongs to the Events
+ * pages); it uses the shell's tokens (`--trip-gutter`) and the design
+ * system's colours, and falls back to its own values where a token is only
+ * defined on another screen. Class names are prefixed `event-card` and
+ * `upcoming` and collide with nothing in events.css.
+ */
+
+@layer components {
+  .upcoming {
+    --upcoming-ink-08: color-mix(in srgb, var(--color-ink) 8%, transparent);
+    --upcoming-ink-12: color-mix(in srgb, var(--color-ink) 12%, transparent);
+    --upcoming-ink-16: color-mix(in srgb, var(--color-ink) 16%, transparent);
+    --upcoming-pad-block: 40px;
+    --upcoming-gap: 16px;
+
+    box-sizing: border-box;
+    padding-block: var(--upcoming-pad-block);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    /* A hairline between this section and Discover's paper. */
+    border-block-end: 1px solid var(--upcoming-ink-12);
+
+    @media (width >= 768px) {
+      --upcoming-pad-block: 56px;
+      --upcoming-gap: 24px;
+    }
+
+    @media (width >= 1440px) {
+      --upcoming-pad-block: 72px;
+    }
+  }
+
+  .upcoming-inner {
+    box-sizing: border-box;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: var(--trip-gutter, 16px);
+  }
+
+  .upcoming-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+    margin-block-end: 32px;
+  }
+
+  .upcoming-intro {
+    min-width: 0;
+    max-width: 640px;
+  }
+
+  .upcoming-eyebrow {
+    margin: 0 0 8px;
+    color: var(--color-conifer);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+
+  .upcoming-heading {
+    margin: 0;
+    color: var(--color-ink);
+    font-size: var(--discover-h2-size, 1.75rem);
+    line-height: var(--discover-h2-line, 2.125rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .upcoming-description {
+    margin: 8px 0 0;
+    color: var(--color-stone);
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  /* View all events: a secondary action, 44px at every width. */
+  .upcoming-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--color-ink);
+    border-radius: 12px;
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--duration-fast) var(--ease-ui);
+  }
+
+  @media (hover: hover) {
+    .upcoming-cta:hover {
+      background-color: var(--upcoming-ink-08);
+    }
+  }
+
+  .upcoming-cta:active {
+    background-color: var(--upcoming-ink-12);
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Grid: 4 columns wide, 2 on tablet, 1 on a phone. No horizontal
+   * overflow at 320px: every track is `minmax(0, 1fr)`.
+   * ---------------------------------------------------------------- */
+  .upcoming-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--upcoming-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @media (width >= 640px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (width >= 1200px) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .upcoming-state {
+    max-width: 560px;
+    margin: 0;
+    padding-block: 8px;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .upcoming-state > p {
+    margin: 0 0 16px;
+  }
+
+  .upcoming-retry {
+    background-color: transparent;
+    cursor: pointer;
+  }
+
+  .upcoming-retry[aria-disabled="true"] {
+    cursor: progress;
+  }
+
+  .upcoming-spin {
+    animation: upcoming-spin 1s linear infinite;
+  }
+
+  @keyframes upcoming-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .upcoming-spin {
+      animation: none;
+    }
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Card. The whole card is one link; nothing nests inside it.
+   * ---------------------------------------------------------------- */
+  .event-card {
+    display: flex;
+    min-width: 0;
+  }
+
+  .event-card-link {
+    /* The shell's edge variable: the resting shadow, which the focus ring
+       adds to (`trip-control`), so hover and focus never replace each other. */
+    --trip-edge: 0 1px 2px rgb(11 28 32 / 0.06);
+
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--upcoming-ink-12, rgb(11 28 32 / 0.12));
+    border-radius: 16px;
+    background-color: var(--color-snow);
+    color: var(--color-ink);
+    text-decoration: none;
+    box-shadow: var(--trip-edge);
+    transition:
+      transform var(--duration-fast) var(--ease-ui),
+      box-shadow var(--duration-fast) var(--ease-ui);
+  }
+
+  .event-card-media {
+    display: block;
+    flex: none;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background-color: var(--upcoming-ink-08, rgb(11 28 32 / 0.08));
+  }
+
+  .event-card-media > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-base) var(--ease-ui);
+  }
+
+  .event-card-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 276px;
+    padding: 16px 16px 20px;
+  }
+
+  .event-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .event-card-chip {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 24px;
+    padding: 0 10px;
+    border: 1px solid var(--upcoming-ink-16, rgb(11 28 32 / 0.16));
+    border-radius: 9999px;
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    line-height: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .event-card-chip[data-kind="open"] {
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--color-conifer) 14%, transparent);
+    color: var(--color-conifer-deep);
+  }
+
+  .event-card-chip[data-kind="demo"] {
+    border-style: dashed;
+    color: var(--color-stone);
+  }
+
+  .event-card-title {
+    display: -webkit-box;
+    min-height: 3rem;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: var(--color-ink);
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .event-card-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    color: var(--color-stone);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  .event-card-line > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+
+  .event-card-line > svg:not(:first-child) {
+    margin-inline-start: 6px;
+  }
+
+  .event-card-description {
+    display: -webkit-box;
+    min-height: 2.5rem;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .event-card-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-block-start: auto;
+    padding-block-start: 4px;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .event-card-cta > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Hover (fine pointers only): the title underlines; with motion allowed
+     the card lifts a little and the photograph scales slightly. */
+  @media (hover: hover) and (pointer: fine) {
+    .event-card-link:not([data-skeleton]):hover .event-card-title,
+    .event-card-link:not([data-skeleton]):hover .event-card-cta {
+      text-decoration-line: underline;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .event-card-link:not([data-skeleton]):hover {
+      --trip-edge: 0 8px 20px rgb(11 28 32 / 0.12);
+
+      transform: translateY(-2px);
+    }
+
+    .event-card-link:not([data-skeleton]):hover .event-card-media > img {
+      transform: scale(1.03);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .event-card-link,
+    .event-card-media > img {
+      transition: none;
+    }
+  }
+
+  /* Forced colours: the card keeps an edge. */
+  @media (forced-colors: active) {
+    .event-card-link {
+      border-color: CanvasText;
+    }
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Skeleton: static bars in the card's geometry, no shimmer.
+   * ---------------------------------------------------------------- */
+  .event-card-bar {
+    display: block;
+    height: 14px;
+    border-radius: 6px;
+    background-color: var(--upcoming-ink-08, rgb(11 28 32 / 0.08));
+  }
+
+  .event-card-bar[data-size="chip"] {
+    width: 72px;
+    height: 24px;
+    border-radius: 9999px;
+  }
+
+  .event-card-bar[data-size="title"] {
+    width: 75%;
+    height: 20px;
+    margin-block: 2px 22px;
+  }
+
+  .event-card-bar[data-size="line"] {
+    width: 55%;
+  }
+
+  .event-card-bar[data-size="text"] {
+    width: 90%;
+    margin-block-start: 12px;
+  }
+}

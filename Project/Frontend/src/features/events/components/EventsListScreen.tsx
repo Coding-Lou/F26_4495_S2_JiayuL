@@ -10,6 +10,8 @@ import {
   useEventReads,
 } from "../hooks/useEventReads"
 import { useEventTrails } from "../hooks/useEventTrails"
+import { displayTrailId } from "../presentation/demoEventPresentation"
+import { useEventsAudience } from "../hooks/useEventsAudience"
 import { useFocusAfterMore } from "../hooks/useFocusAfterMore"
 import {
   filterByTitle,
@@ -63,6 +65,7 @@ export function EventsListScreen() {
 function EventsListView() {
   const reads = useEventReads()
   const subject = getAuthenticatedSubject()
+  const signedIn = useEventsAudience() === "signed-in"
   const [scope, setScope] = useState<EventScope>("upcoming")
   const [status, setStatus] = useState<StatusFilter>("ALL")
   const [query, setQuery] = useState("")
@@ -96,7 +99,7 @@ function EventsListView() {
     () => filterByTitle(events ?? [], query),
     [events, query],
   )
-  const trails = useEventTrails(filtered.map((event) => event.trailId))
+  const trails = useEventTrails(filtered.map(displayTrailId))
 
   const filteredIds = useMemo(() => filtered.map((event) => event.id), [filtered])
   const markBeforeMore = useFocusAfterMore({
@@ -170,9 +173,11 @@ function EventsListView() {
           headingRef={stateHeadingRef}
           body={content.unavailable.body}
         >
-          <Link to="/events/mine" className="trip-control trip-button events-secondary">
-            {content.nav.mine}
-          </Link>
+          {signedIn ? (
+            <Link to="/events/mine" className="trip-control trip-button events-secondary">
+              {content.nav.mine}
+            </Link>
+          ) : null}
         </EventsState>
       ) : (
         <>

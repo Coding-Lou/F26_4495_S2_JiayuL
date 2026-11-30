@@ -1,4 +1,8 @@
-import { eventRequest, type EventRequestOutcome } from "../api/eventRequest"
+import {
+  eventRequest,
+  publicEventRequest,
+  type EventRequestOutcome,
+} from "../api/eventRequest"
 import { normalizeEventId } from "../eventId"
 import {
   readEventFacts,
@@ -14,8 +18,10 @@ import type {
 
 /**
  * The production adapter (FEATURE-015 Stage 2): the three read endpoints of
- * activity-service, through the authenticated request layer. All of them are
- * `GET`s; `POST /api/group-events` (create) is never sent.
+ * activity-service. The list and one event are public reads and go through
+ * the tokenless request layer for every visitor; the user's own registrations
+ * need a token and go through the authenticated one. All of them are `GET`s;
+ * `POST /api/group-events` (create) is never sent.
  *
  * Every failure is `EventReadsFailed` (an error state with Try again): never
  * an empty list, never fixtures. `404 EVENT_NOT_FOUND` on one event is
@@ -45,8 +51,12 @@ function failureOf(outcome: Failure): EventReadsFailed {
 async function read(
   path: string,
   signal: AbortSignal,
+  visibility: "public" | "private",
 ): Promise<Extract<EventRequestOutcome, { kind: "ok" }>> {
-  const outcome = await eventRequest(path, { method: "GET" }, { cancel: signal })
+  const outcome =
+    visibility === "public"
+      ? await publicEventRequest(path, { cancel: signal })
+      : await eventRequest(path, { method: "GET" }, { cancel: signal })
   if (outcome.kind !== "ok") {
     throw failureOf(outcome)
   }
@@ -76,6 +86,7 @@ export const apiEventReads: EventReads = {
         status: params.status,
       }),
       signal,
+      "public",
     )
     const page = readEventPage(body, readEventFacts)
     if (page === null) {
@@ -86,7 +97,7 @@ export const apiEventReads: EventReads = {
 
   async getEvent(id, signal) {
     const path = `${BASE}/${encodeURIComponent(normalizeEventId(id))}`
-    const outcome = await eventRequest(path, { method: "GET" }, { cancel: signal })
+    const outcome = await publicEventRequest(path, { cancel: signal })
     if (outcome.kind === "ok") {
       const facts = readEventFacts(outcome.body)
       if (facts === null) {
@@ -112,6 +123,7 @@ export const apiEventReads: EventReads = {
         scope: params.scope,
       }),
       signal,
+      "private",
     )
     const page = readEventPage(body, readMyEventRegistration)
     if (page === null) {

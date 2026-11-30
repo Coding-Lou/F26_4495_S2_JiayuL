@@ -136,7 +136,8 @@ describe("/events with the API adapter", () => {
     expect(url.searchParams.get("size")).toBe("20")
     expect(url.searchParams.get("scope")).toBe("upcoming")
     expect(url.searchParams.has("status")).toBe(false)
-    expect(listCalls(calls)[0].headers.get("Authorization")).toBe("Bearer test-token")
+    // The list is public data: it is read without a token.
+    expect(listCalls(calls)[0].headers.has("Authorization")).toBe(false)
     // No fixtures, no development label, no create.
     expect(screen.queryByText(/Development sample data/)).not.toBeInTheDocument()
     expect(calls.some((call) => call.method !== "GET")).toBe(false)

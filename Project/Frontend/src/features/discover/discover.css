@@ -208,6 +208,35 @@ html:has(.public-home) {
     }
   }
 
+  /* Events (public event pages). Kept at every width: it is a destination,
+     not an in-page shortcut. The current page keeps the hover underline at
+     rest (shape, not hue). */
+  .public-header-link.public-header-events {
+    display: inline-flex;
+  }
+
+  .public-header-link[aria-current="page"] {
+    text-decoration-line: underline;
+  }
+
+  /* Below 400px Discover is not rendered, so Events, the brand, and Sign in
+     share the row: tighter spacing keeps all three inside 320px. */
+  @media (width < 400px) {
+    .public-header-link.public-header-events {
+      margin-inline-end: 0;
+      padding-inline: 8px;
+    }
+
+    .public-header-nav .public-header-brand {
+      font-size: 0.8125rem;
+    }
+
+    .public-header-nav .public-header-sign-in {
+      margin-inline-start: 8px;
+      padding-inline: 14px;
+    }
+  }
+
   /* On-ink quiet control (16.18): no fill, a 1px `snow` border. */
   .public-header-sign-in {
     flex: none;

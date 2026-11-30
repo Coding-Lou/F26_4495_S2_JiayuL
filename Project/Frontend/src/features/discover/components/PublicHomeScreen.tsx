@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { TripAnnouncer } from "@/components/layout/TripAnnouncer"
 import { useTripAnnouncer } from "@/components/layout/useTripAnnouncer"
 import { takeAuthBoundaryArrivalFocus } from "@/features/auth/authBoundary"
+import { UpcomingAdventures } from "@/features/events/components/UpcomingAdventures"
 import { LandingHero } from "@/features/landing/LandingHero"
 import { isTrailId } from "@/features/trails/trailId"
 import { useDocumentTitle } from "@/lib/useDocumentTitle"
@@ -34,8 +35,9 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 
 /**
  * The public homepage at `/` for signed-out visitors (FEATURE-006 sections
- * 1, 16.3): the fixed public header over one scrolling document of two
- * sections, the Hero, then Discover. No footer: the document ends at
+ * 1, 16.3): the fixed public header over one scrolling document: the Hero,
+ * then the "Upcoming adventures" teaser (public Group Events), then
+ * Discover. No footer: the document ends at
  * Discover's bottom edge, so its end is exactly the aligned Discover view.
  *
  * Signed-in visitors never see it (`PublicLandingRoute`).
@@ -102,6 +104,8 @@ export function PublicHomeScreen() {
           exploreHref={DISCOVER_HREF}
           onExplore={handleExplore}
         />
+
+        <UpcomingAdventures />
 
         <DiscoverSection
           ref={discoverRef}

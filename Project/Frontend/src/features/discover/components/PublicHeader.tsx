@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react"
+import { Link } from "react-router-dom"
 import {
   requestAuthentication,
   useAuthControlStates,
@@ -14,12 +15,15 @@ type PublicHeaderProps = {
   onBrand: (event: MouseEvent<HTMLAnchorElement>) => void
   /** Discover: to the Discover section (16.6). */
   onDiscover: (event: MouseEvent<HTMLAnchorElement>) => void
+  /** The Events page is the current page (`/events` exactly). */
+  eventsCurrent?: boolean
 }
 
 /**
  * The public header (FEATURE-006 section 16.4): solid `ink`, fixed, the
  * same at every scroll position over the Hero and over Discover. The brand,
- * Discover (an in-page link), and Sign in; nothing else: no Create account
+ * Discover (an in-page link), Events (the public event pages), and Sign in;
+ * nothing else: no Create account
  * (FEATURE-002 D16), Gear, account controls, planner link, or current-section
  * indicator.
  *
@@ -30,6 +34,7 @@ export function PublicHeader({
   discoverHref,
   onBrand,
   onDiscover,
+  eventsCurrent = false,
 }: PublicHeaderProps) {
   const signInState = useAuthControlStates().navigation
   const { header } = discoverContent
@@ -48,6 +53,14 @@ export function PublicHeader({
         >
           {header.discover}
         </a>
+
+        <Link
+          to="/events"
+          className="trip-control public-header-link public-header-events"
+          aria-current={eventsCurrent ? "page" : undefined}
+        >
+          {header.events}
+        </Link>
 
         <button
           type="button"

@@ -4,7 +4,6 @@ import {
   useQueries,
   useQuery,
 } from "@tanstack/react-query"
-import { getAuthenticatedSubject } from "@/features/auth"
 import {
   EVENTS_PAGE_SIZE,
   EventNotFound,
@@ -61,25 +60,32 @@ export type EventListFilters = {
   scope: EventScope
   /** `"ALL"` sends no status. */
   status: EventStatus | "ALL"
+  /** Page size; the Events page's own default when absent. */
+  size?: number
 }
 
 /**
  * The event list as the adapter supplies it, one page at a time (20 per
- * page). Per-subject key that includes the filters; read again on each visit
+ * page unless `size` says otherwise). It is public data: the key has no
+ * subject and the request carries no token, so the homepage section and the
+ * Events pages share one cache, signed in or not. Read again on each visit
  * so counts are as fresh as the server's; never polled (spec section 18).
  * `events` is every loaded page, de-duplicated by id.
  */
-export function useEventList({ scope, status }: EventListFilters) {
+export function useEventList({
+  scope,
+  status,
+  size = EVENTS_PAGE_SIZE,
+}: EventListFilters) {
   const reads = useEventReads()
-  const subject = getAuthenticatedSubject()
 
   const query = useInfiniteQuery({
-    queryKey: ["group-events", "list", subject, scope, status],
+    queryKey: ["group-events", "list", scope, status, size],
     queryFn: async ({ pageParam, signal }) => {
       const page = await (reads as EventReads).listEvents(
         {
           page: pageParam,
-          size: EVENTS_PAGE_SIZE,
+          size,
           scope,
           status: status === "ALL" ? undefined : status,
         },
@@ -94,7 +100,7 @@ export function useEventList({ scope, status }: EventListFilters) {
     initialPageParam: 0,
     getNextPageParam: (last) =>
       last.page + 1 < last.totalPages ? last.page + 1 : undefined,
-    enabled: reads !== undefined && subject !== null,
+    enabled: reads !== undefined,
     refetchOnMount: "always",
     ...READ_POLICY,
   })
@@ -123,18 +129,17 @@ function mergePages(
 
 function eventFactsQueryOptions(
   reads: EventReads | undefined,
-  subject: string | null,
   id: string | null,
 ) {
   return queryOptions({
-    queryKey: ["group-events", "detail", subject, id],
+    queryKey: ["group-events", "detail", id],
     queryFn: async ({ signal }): Promise<GroupEventFacts | null> => {
       const event = await (reads as EventReads).getEvent(id as string, signal)
       const facts = readEventFacts(event)
       // Facts for another event are not this event's facts.
       return facts !== null && facts.id === id ? facts : null
     },
-    enabled: reads !== undefined && subject !== null && id !== null,
+    enabled: reads !== undefined && id !== null,
     ...READ_POLICY,
   })
 }
@@ -145,18 +150,16 @@ function eventFactsQueryOptions(
  */
 export function useEventFacts(eventId: string | null) {
   const reads = useEventReads()
-  const subject = getAuthenticatedSubject()
   const id = eventId !== null ? normalizeEventId(eventId) : null
-  return useQuery(eventFactsQueryOptions(reads, subject, id))
+  return useQuery(eventFactsQueryOptions(reads, id))
 }
 
 /** The facts of several events (My events), sharing the detail's keys. */
 export function useEventFactsMany(ids: readonly string[]) {
   const reads = useEventReads()
-  const subject = getAuthenticatedSubject()
 
   return useQueries({
-    queries: ids.map((id) => eventFactsQueryOptions(reads, subject, id)),
+    queries: ids.map((id) => eventFactsQueryOptions(reads, id)),
     combine: (results) =>
       new Map(
         ids.map((id, index) => [

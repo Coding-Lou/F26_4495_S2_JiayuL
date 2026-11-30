@@ -1,5 +1,5 @@
 import { NotAuthenticatedError } from "@/features/auth"
-import { authenticatedApiRequest } from "@/services/apiClient"
+import { apiRequest, authenticatedApiRequest } from "@/services/apiClient"
 
 /** The default client limit per request, reading the body included. */
 export const EVENT_REQUEST_TIMEOUT_MS = 20_000
@@ -40,16 +40,47 @@ type EventRequestOptions = {
 
 const NO_PROBLEM: EventProblem = { code: null }
 
+/** Sends one request and returns its response, or throws. */
+type Send = (path: string, init: RequestInit) => Promise<Response>
+
 /**
  * One authenticated request to activity-service, with a client time limit.
  * The token comes from the session for each request
  * (`authenticatedApiRequest`). Nothing about a request or a response is
  * logged, and a request carries no body unless the caller gives one.
  */
-export async function eventRequest(
+export function eventRequest(
   path: string,
   init: RequestInit,
-  { cancel, timeoutMs = EVENT_REQUEST_TIMEOUT_MS }: EventRequestOptions = {},
+  options: EventRequestOptions = {},
+): Promise<EventRequestOutcome> {
+  return run(authenticatedApiRequest, path, init, options)
+}
+
+/**
+ * One request for public event data (the list and one event): no
+ * `Authorization` header and no credentials, for every visitor, signed in
+ * or not. The service reads these two paths without a token and refuses an
+ * invalid one, so none is sent and none is asked for. It can never end as
+ * `no-session`.
+ */
+export function publicEventRequest(
+  path: string,
+  { cancel, timeoutMs }: EventRequestOptions = {},
+): Promise<Exclude<EventRequestOutcome, { kind: "no-session" }>> {
+  return run(
+    (target, init) => apiRequest(target, { ...init, credentials: "omit" }),
+    path,
+    { method: "GET" },
+    { cancel, timeoutMs },
+  ) as Promise<Exclude<EventRequestOutcome, { kind: "no-session" }>>
+}
+
+async function run(
+  send: Send,
+  path: string,
+  init: RequestInit,
+  { cancel, timeoutMs = EVENT_REQUEST_TIMEOUT_MS }: EventRequestOptions,
 ): Promise<EventRequestOutcome> {
   const controller = new AbortController()
   let timedOut = false
@@ -68,10 +99,7 @@ export async function eventRequest(
   try {
     let response: Response
     try {
-      response = await authenticatedApiRequest(path, {
-        ...init,
-        signal: controller.signal,
-      })
+      response = await send(path, { ...init, signal: controller.signal })
     } catch (error) {
       if (error instanceof NotAuthenticatedError) {
         return { kind: "no-session" }

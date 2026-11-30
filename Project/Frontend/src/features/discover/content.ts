@@ -18,6 +18,8 @@ export const discoverContent = {
     navigation: "Primary",
     /** DV20 */
     discover: "Discover",
+    /** The public event pages. */
+    events: "Events",
     signIn: "Sign in",
   },
 

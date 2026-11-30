@@ -15,6 +15,8 @@ class NotAuthenticatedError extends Error {
 export const authControl = {
   subject: "subject-1" as string | null,
   token: "test-token",
+  /** What `useAuth()` reports; the public Events pages read it. */
+  status: "authenticated" as "authenticated" | "unauthenticated" | "initializing",
 }
 
 export const registeredCleanups: Array<() => void> = []
@@ -32,6 +34,6 @@ export const authModule = {
     registeredCleanups.push(cleanup)
     return () => undefined
   },
-  useAuth: () => ({ status: "authenticated" as const }),
+  useAuth: () => ({ status: authControl.status }),
   AccountControls: () => null,
 }

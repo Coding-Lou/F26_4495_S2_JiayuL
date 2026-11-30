@@ -26,6 +26,9 @@ import { getAuthenticatedSubject } from "@/features/auth"
 import type { GroupEventFacts } from "../types/events"
 import { DevLabel, EventsFrame } from "./EventsFrame"
 import { EventsRetryButton } from "./EventsStates"
+import { presentationFor, displayTrailId } from "../presentation/demoEventPresentation"
+import { AnonymousJoinPanel } from "./AnonymousJoinPanel"
+import { useEventsAudience } from "../hooks/useEventsAudience"
 import { RegistrationPanel } from "./RegistrationPanel"
 
 const content = eventsContent
@@ -87,6 +90,7 @@ function BackRow({ fromMine }: { fromMine: boolean }) {
 }
 
 function EventDetailView({ eventId }: { eventId: string }) {
+  const audience = useEventsAudience()
   const location = useLocation()
   const fromMine =
     typeof location.state === "object" &&
@@ -131,7 +135,7 @@ function EventDetailView({ eventId }: { eventId: string }) {
     }
   }, [notFound, failure, eventId, focusInPanel])
 
-  const trails = useEventTrails([facts?.trailId ?? null])
+  const trails = useEventTrails([facts === null ? null : displayTrailId(facts)])
 
   if (notFound) {
     return (
@@ -167,6 +171,9 @@ function EventDetailView({ eventId }: { eventId: string }) {
           <p className="event-reference">
             {content.reference(eventReference(eventId))}
           </p>
+          {presentationFor(facts?.title ?? null)?.demo === true ? (
+            <p className="event-demo-tag">{content.card.demoTag}</p>
+          ) : null}
 
           {factsLoading ? (
             <div className="event-facts-loading" aria-hidden="true">
@@ -205,11 +212,19 @@ function EventDetailView({ eventId }: { eventId: string }) {
           className="event-panel-wrap"
           {...handlers}
         >
-          <RegistrationPanel
-            registration={registration}
-            eventStatus={facts?.status ?? null}
-            seatsFull={facts !== null && registeredAtCapacity(facts)}
-          />
+          {audience === "signed-in" ? (
+            <RegistrationPanel
+              registration={registration}
+              eventStatus={facts?.status ?? null}
+              seatsFull={facts !== null && registeredAtCapacity(facts)}
+            />
+          ) : (
+            <AnonymousJoinPanel
+              eventId={eventId}
+              facts={facts}
+              deciding={audience === "deciding"}
+            />
+          )}
         </div>
 
         {facts !== null && facts.description !== null ? (
@@ -239,9 +254,15 @@ function EventFacts({
       : null
   const opens = formatEventMoment(facts.registrationOpensAt)
   const closes = formatEventMoment(facts.registrationClosesAt)
-  const showTrail = facts.trailId !== null && trail?.status !== "failed"
+  const presentation = presentationFor(facts.title)
+  // A stand-in trail is not this event's trail (see the presentation map).
+  const showTrail =
+    facts.trailId !== null &&
+    presentation?.trailIsStandIn !== true &&
+    trail?.status !== "failed"
 
   if (
+    presentation === undefined &&
     when === null &&
     seats === null &&
     opens === null &&
@@ -261,6 +282,16 @@ function EventFacts({
             {when.time !== null ? (
               <span className="event-fact-main">{when.time}</span>
             ) : null}
+          </dd>
+        </div>
+      ) : null}
+
+      {presentation !== undefined ? (
+        <div className="event-fact">
+          <dt>{content.location}</dt>
+          <dd>
+            <span className="event-fact-main">{presentation.location}</span>
+            <span className="event-fact-sub">{presentation.difficulty}</span>
           </dd>
         </div>
       ) : null}

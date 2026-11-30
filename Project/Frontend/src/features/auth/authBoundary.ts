@@ -108,6 +108,34 @@ export function startTrailPlanning(trailId: string, action: GateAction): void {
   )
 }
 
+/** An event id: the one shape `startEventRegistration` will keep. */
+const EVENT_UUID =
+  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
+
+/**
+ * "Join event" on a public event page (`/events/<uuid>`), pressed by a
+ * signed-out visitor. The event's own address is kept as the return
+ * destination, so a completed sign-in lands on that same event page, where
+ * the normal signed-in state begins: a status read and a Register button.
+ * Nothing is joined here and nothing is joined on return; registering is
+ * always the user's own later action.
+ *
+ * `eventId` must already be known to be an event id; the destination module
+ * checks the path again and ignores anything that is not an event address.
+ */
+export function startEventRegistration(eventId: string): void {
+  // A working or unavailable control ignores activation: nothing is saved.
+  if (getAuthSnapshot().status === "redirecting") {
+    return
+  }
+  // Exactly `/events/<uuid>`: `mine`, a path, or anything else saves nothing.
+  if (EVENT_UUID.test(eventId)) {
+    saveReturnDestination(`/events/${eventId.toLowerCase()}`)
+  }
+  startedFrom = "page"
+  void beginAuthentication("gate-sign-in")
+}
+
 /**
  * The surface a notice belongs to: F3 after a popup start goes to the popup;
  * every other notice, and F3 after any other start, to the Hero.

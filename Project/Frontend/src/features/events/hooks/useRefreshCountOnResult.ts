@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { getAuthenticatedSubject } from "@/features/auth"
 import type { StateKind } from "../model/registrationMachine"
 
 /**
@@ -39,15 +38,10 @@ export function useRefreshCountOnResult(eventId: string, kind: StateKind) {
     ) {
       return
     }
-    const subject = getAuthenticatedSubject()
-    if (subject === null) {
-      return
-    }
+    // Public data: the keys carry no subject.
     void queryClient.invalidateQueries({
-      queryKey: ["group-events", "detail", subject, eventId],
+      queryKey: ["group-events", "detail", eventId],
     })
-    void queryClient.invalidateQueries({
-      queryKey: ["group-events", "list", subject],
-    })
+    void queryClient.invalidateQueries({ queryKey: ["group-events", "list"] })
   }, [kind, eventId, queryClient])
 }

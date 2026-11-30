@@ -35,12 +35,17 @@ const MEMORIES_PATH =
 
 /**
  * Group Events (FEATURE-015 section 3.1): `/events`, `/events/mine`, and
- * `/events/<uuid>`. Pathname only.
+ * `/events/<uuid>`. Pathname only. `/events` and `/events/<uuid>` are public
+ * pages; a visitor who joins from an event page returns to exactly that
+ * `/events/<uuid>`.
  */
 const EVENTS_PATH =
   /^\/events(?:\/mine|\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?$/
 
-/** True only for the application's protected routes, as in-application paths. */
+/**
+ * True only for the in-application paths a sign-in may return to: the
+ * protected routes, and a public event page.
+ */
 export function isProtectedPath(path: string): boolean {
   return (
     path === "/home" ||
