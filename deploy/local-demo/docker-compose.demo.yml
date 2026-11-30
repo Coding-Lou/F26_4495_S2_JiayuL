@@ -88,6 +88,9 @@ services:
       KC_HOSTNAME: http://localhost:${DEMO_KEYCLOAK_PORT:-8181}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
+      # Bounded heap: an uncapped Keycloak grew to 2.7 GiB under load (many users and tokens) and starved
+      # the small Docker VM. Override with DEMO_KEYCLOAK_HEAP in .env.demo.
+      JAVA_OPTS_KC_HEAP: ${DEMO_KEYCLOAK_HEAP:--Xms256m -Xmx768m -XX:MaxMetaspaceSize=256m}
       # Read by the realm import placeholders (keycloak/realm-outdoor-trip.json).
       DEMO_WEB_ORIGIN: http://localhost:${DEMO_WEB_PORT:-3000}
       DEMO_USER_ID: ${DEMO_USER_ID:-0d3c2a9e-6f41-4b8a-9c2d-5e7f1a2b3c4d}

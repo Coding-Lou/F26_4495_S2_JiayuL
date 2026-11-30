@@ -1,0 +1,142 @@
+# Performance & Reliability Lab: monitoring overlay for the Local Demo.
+#
+# Use it TOGETHER with the demo file, in the same Compose project (scripts/perf-lab-up.sh does):
+#
+#   docker compose --env-file deploy/local-demo/.env.demo --env-file deploy/perf-lab/.env.perf \
+#     -f deploy/local-demo/docker-compose.demo.yml -f deploy/perf-lab/docker-compose.perf.yml \
+#     --profile monitoring up -d
+#
+# Relative paths below are resolved against deploy/local-demo/ (the first -f file's directory).
+# The project name comes from COMPOSE_PROJECT_NAME (default outdoor-demo).
+#
+# What it changes in the application: ONLY activity-service (published on 127.0.0.1:8084, the
+# test-only fault switch enabled, a short stream min-idle). Everything else is added services.
+# Nothing here is part of the product or of a production deployment.
+
+services:
+  activity-service:
+    ports:
+      - "127.0.0.1:8084:8084"
+    environment:
+      # Test-only fault switch (/internal/perf-lab/**, header X-Perf-Lab-Key). Not routed by the
+      # edge; reachable only on the loopback port above. Required: no default on purpose.
+      ACTIVITY_PERF_LAB_ENABLED: "true"
+      ACTIVITY_PERF_LAB_KEY: "${PERF_LAB_KEY:?PERF_LAB_KEY is missing - run scripts/perf-lab-up.sh (it creates deploy/perf-lab/.env.perf)}"
+      # Pending stream entries are reclaimed after min-idle (the app default is 30s); a short value
+      # keeps the consumer-recovery demonstration short.
+      ACTIVITY_REGISTRATION_MIN_IDLE: 5s
+
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # k6 pushes its metrics here (docker compose run k6 ... -o experimental-prometheus-rw).
+      - --web.enable-remote-write-receiver
+      # Small and bounded: the lab is for short runs, and the Docker VM is shared.
+      - --storage.tsdb.retention.time=2d
+      - --storage.tsdb.retention.size=512MB
+    ports:
+      - "127.0.0.1:9091:9090"
+    volumes:
+      - ../perf-lab/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - perf-prometheus-data:/prometheus
+    mem_limit: 384m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: "${PERF_GRAFANA_ADMIN_PASSWORD:?PERF_GRAFANA_ADMIN_PASSWORD is missing - run scripts/perf-lab-up.sh}"
+      # No anonymous access, no sign-up, no telemetry, no update checks.
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_SERVER_ROOT_URL: http://localhost:3001
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/01-group-event-business-correctness.json
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 1s
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - ../perf-lab/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../perf-lab/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - perf-grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # PostgreSQL metrics for activity_db, read-only: connects as the SELECT-only role perf_ro that
+  # scripts/perf-lab-up.sh creates (pg_monitor + SELECT on activity_db). The extra queries in
+  # postgres-exporter/queries.yaml count registrations and check the correctness invariants.
+  postgres-exporter:
+    profiles: ["monitoring"]
+    image: prometheuscommunity/postgres-exporter:v0.16.0
+    command:
+      - --extend.query-path=/etc/postgres-exporter/queries.yaml
+      - --no-collector.wal
+      # The v0.16 bgwriter collector reads pg_stat_bgwriter.checkpoints_timed, which PostgreSQL 17 moved
+      # to pg_stat_checkpointer: it fails (and logs an error) on every scrape. No dashboard uses it.
+      - --no-collector.stat_bgwriter
+    environment:
+      DATA_SOURCE_URI: postgres:5432/activity_db?sslmode=disable
+      DATA_SOURCE_USER: perf_ro
+      DATA_SOURCE_PASS: "${PERF_PG_RO_PASSWORD:?PERF_PG_RO_PASSWORD is missing - run scripts/perf-lab-up.sh}"
+    volumes:
+      - ../perf-lab/postgres-exporter/queries.yaml:/etc/postgres-exporter/queries.yaml:ro
+    mem_limit: 64m
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Redis metrics. The demo Redis has no ACL users (changing it is out of scope for the lab), so
+  # "read-only" here means: the exporter only issues INFO / XINFO / SCAN-style read commands.
+  redis-exporter:
+    profiles: ["monitoring"]
+    image: oliver006/redis_exporter:v1.66.0
+    command:
+      - --redis.addr=redis://redis:6379
+      - --check-streams=groupevent:registrations
+      - --check-single-keys=groupevent:registrations:dlq
+    mem_limit: 48m
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # On-demand load generator (never started by "up"). The orchestrator runs, for example:
+  #   docker compose ... --profile k6 run --rm k6 run -o experimental-prometheus-rw \
+  #     --tag testid=<runId> /scripts/<script>.js
+  k6:
+    profiles: ["k6"]
+    image: grafana/k6:0.55.0
+    environment:
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: p(50),p(95),p(99),max
+      K6_PROMETHEUS_RW_PUSH_INTERVAL: 5s
+      BASE_URL: http://edge
+    volumes:
+      - ../../perf-lab/k6:/scripts:ro
+      - ../../perf-lab/results:/results
+    mem_limit: 1g
+
+volumes:
+  perf-prometheus-data:
+  perf-grafana-data:

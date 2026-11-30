@@ -1,0 +1,114 @@
+# Extra read-only queries for the Performance Lab (postgres_exporter --extend.query-path).
+# They read activity_db with SELECT only (role perf_ro). "scope" is "all" (every event) or
+# "perf_lab" (events whose title starts with "Perf-Lab ", i.e. created by the lab); the active
+# statuses are CONFIRMED, PENDING, WAITLISTED, REVIEW (RegistrationStatus.ACTIVE_STATUSES).
+
+pg_groupevent_registrations:
+  query: |
+    SELECT 'all' AS scope, r.status, count(*)::float8 AS count
+      FROM event_registrations r GROUP BY r.status
+    UNION ALL
+    SELECT 'perf_lab', r.status, count(*)::float8
+      FROM event_registrations r JOIN group_events e ON e.id = r.event_id
+     WHERE e.title LIKE 'Perf-Lab %' GROUP BY r.status
+  master: true
+  metrics:
+    - scope:
+        usage: "LABEL"
+        description: "all events, or only Perf-Lab events"
+    - status:
+        usage: "LABEL"
+        description: "Registration status"
+    - count:
+        usage: "GAUGE"
+        description: "Registrations in this status (PostgreSQL, authoritative)"
+
+pg_groupevent_failed:
+  query: |
+    SELECT 'all' AS scope, coalesce(r.failure_reason, 'NONE') AS reason, count(*)::float8 AS count
+      FROM event_registrations r WHERE r.status = 'FAILED' GROUP BY 2
+    UNION ALL
+    SELECT 'perf_lab', coalesce(r.failure_reason, 'NONE'), count(*)::float8
+      FROM event_registrations r JOIN group_events e ON e.id = r.event_id
+     WHERE r.status = 'FAILED' AND e.title LIKE 'Perf-Lab %' GROUP BY 2
+  master: true
+  metrics:
+    - scope:
+        usage: "LABEL"
+        description: "all events, or only Perf-Lab events"
+    - reason:
+        usage: "LABEL"
+        description: "failure_reason of FAILED registrations"
+    - count:
+        usage: "GAUGE"
+        description: "FAILED registrations by reason"
+
+pg_groupevent_events:
+  query: |
+    SELECT 'all' AS scope, e.status, count(*)::float8 AS events,
+           coalesce(sum(e.capacity), 0)::float8 AS capacity,
+           coalesce(sum(e.seats_taken), 0)::float8 AS seats_taken
+      FROM group_events e GROUP BY e.status
+    UNION ALL
+    SELECT 'perf_lab', e.status, count(*)::float8,
+           coalesce(sum(e.capacity), 0)::float8, coalesce(sum(e.seats_taken), 0)::float8
+      FROM group_events e WHERE e.title LIKE 'Perf-Lab %' GROUP BY e.status
+  master: true
+  metrics:
+    - scope:
+        usage: "LABEL"
+        description: "all events, or only Perf-Lab events"
+    - status:
+        usage: "LABEL"
+        description: "Event status"
+    - events:
+        usage: "GAUGE"
+        description: "Number of events"
+    - capacity:
+        usage: "GAUGE"
+        description: "Sum of capacity (authoritative capacity, group_events.capacity)"
+    - seats_taken:
+        usage: "GAUGE"
+        description: "Sum of persisted seats_taken"
+
+# Correctness checks, evaluated per event and summed. All of them must stay 0.
+pg_groupevent_invariants:
+  query: |
+    WITH per_event AS (
+      SELECT e.id, e.title, e.capacity, e.seats_taken,
+             count(r.id) FILTER (WHERE r.status IN ('CONFIRMED','PENDING','WAITLISTED','REVIEW')) AS active,
+             count(r.id) FILTER (WHERE r.status = 'CONFIRMED') AS confirmed
+        FROM group_events e LEFT JOIN event_registrations r ON r.event_id = e.id
+       GROUP BY e.id
+    ), dup AS (
+      SELECT r.event_id, r.participant_subject
+        FROM event_registrations r
+       WHERE r.status IN ('CONFIRMED','PENDING','WAITLISTED','REVIEW')
+       GROUP BY r.event_id, r.participant_subject HAVING count(*) > 1
+    )
+    SELECT s.scope,
+           coalesce(sum(greatest(0, p.active - p.capacity)), 0)::float8 AS oversold_seats,
+           count(*) FILTER (WHERE p.active > p.capacity)::float8 AS oversold_events,
+           count(*) FILTER (WHERE p.seats_taken <> p.confirmed)::float8 AS seats_taken_mismatch_events,
+           (SELECT count(*) FROM dup d JOIN group_events e2 ON e2.id = d.event_id
+             WHERE s.scope = 'all' OR e2.title LIKE 'Perf-Lab %')::float8 AS duplicate_active_registrations
+      FROM (VALUES ('all'), ('perf_lab')) AS s(scope)
+      LEFT JOIN per_event p ON (s.scope = 'all' OR p.title LIKE 'Perf-Lab %')
+     GROUP BY s.scope
+  master: true
+  metrics:
+    - scope:
+        usage: "LABEL"
+        description: "all events, or only Perf-Lab events"
+    - oversold_seats:
+        usage: "GAUGE"
+        description: "Sum over events of max(0, active registrations - capacity); must be 0"
+    - oversold_events:
+        usage: "GAUGE"
+        description: "Events whose active registrations exceed capacity; must be 0"
+    - seats_taken_mismatch_events:
+        usage: "GAUGE"
+        description: "Events whose seats_taken differs from the CONFIRMED count; must be 0 when quiescent"
+    - duplicate_active_registrations:
+        usage: "GAUGE"
+        description: "Participants with more than one active registration for one event; must be 0"
