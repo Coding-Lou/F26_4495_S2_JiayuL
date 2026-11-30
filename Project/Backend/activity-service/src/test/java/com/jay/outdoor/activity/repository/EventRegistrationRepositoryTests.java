@@ -112,4 +112,46 @@ public class EventRegistrationRepositoryTests extends AbstractIntegrationTest {
         assertTrue(found.isEmpty());
     }
 
+
+    @Test
+    void failedRegistrationStoresItsReasonAndIsNotActive() {
+        GroupEvent event = groupEventService.create("organizer-a", command(Instant.now().plus(1, ChronoUnit.DAYS)));
+        eventRegistrationRepository.saveAndFlush(EventRegistration.failed("user-a", event.getId(),
+                com.jay.outdoor.activity.entity.RegistrationFailureReason.CANCELLED, Instant.now()));
+
+        EventRegistration latest = eventRegistrationRepository
+                .findFirstByEventIdAndParticipantSubjectOrderByCreatedAtDescUpdatedAtDescIdDesc(
+                        event.getId(), "user-a").orElseThrow();
+        assertEquals(RegistrationStatus.FAILED, latest.getStatus());
+        assertEquals(com.jay.outdoor.activity.entity.RegistrationFailureReason.CANCELLED, latest.getFailureReason());
+        assertTrue(eventRegistrationRepository.findByEventIdAndParticipantSubjectAndStatusIn(
+                event.getId(), "user-a", RegistrationStatus.ACTIVE_STATUSES).isEmpty());
+        // FAILED does not occupy the unique active slot: a new attempt can be stored.
+        eventRegistrationRepository.saveAndFlush(new EventRegistration("user-a", event.getId(), Instant.now()));
+    }
+
+    @Test
+    void latestRegistrationIsTheNewestRow() {
+        GroupEvent event = groupEventService.create("organizer-a", command(Instant.now().plus(1, ChronoUnit.DAYS)));
+        Instant t0 = Instant.now().minusSeconds(60);
+        eventRegistrationRepository.saveAndFlush(EventRegistration.failed("user-a", event.getId(),
+                com.jay.outdoor.activity.entity.RegistrationFailureReason.FULL, t0));
+        EventRegistration newer = new EventRegistration("user-a", event.getId(), t0.plusSeconds(30));
+        newer.confirm(t0.plusSeconds(31));
+        eventRegistrationRepository.saveAndFlush(newer);
+
+        assertEquals(newer.getId(), eventRegistrationRepository
+                .findFirstByEventIdAndParticipantSubjectOrderByCreatedAtDescUpdatedAtDescIdDesc(
+                        event.getId(), "user-a").orElseThrow().getId());
+    }
+
+    @Test
+    void failureReasonIsRejectedOnAnyStatusButFailed() {
+        GroupEvent event = groupEventService.create("organizer-a", command(Instant.now().plus(1, ChronoUnit.DAYS)));
+        EventRegistration pending = eventRegistrationRepository.saveAndFlush(
+                new EventRegistration("user-a", event.getId(), Instant.now()));
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update(
+                "UPDATE event_registrations SET failure_reason = 'FULL' WHERE id = ?", pending.getId()));
+    }
 }

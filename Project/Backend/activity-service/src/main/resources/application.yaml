@@ -53,7 +53,20 @@ management:
         http.server.requests: true
 
 activity:
+  security:
+    # Keycloak realm role required to create and cancel events (mapped from realm_access.roles).
+    admin-role: ${ACTIVITY_ADMIN_ROLE:event-admin}
   registration:
     poller:
       enabled: ${ACTIVITY_REGISTRATION_POLLER_ENABLED:true}
       delay-ms: 1000
+    consumer:
+      # Entries per poll (new entries and recovered pending entries each).
+      batch-size: ${ACTIVITY_REGISTRATION_BATCH_SIZE:10}
+      # A pending entry is reclaimed after minIdle * deliveryCount of idle time. Must exceed the
+      # longest normal processing time of one entry. Also the retry backoff unit.
+      min-idle: ${ACTIVITY_REGISTRATION_MIN_IDLE:30s}
+      # Deliveries before an entry is failed (PROCESSING_FAILED) and dead-lettered.
+      max-attempts: ${ACTIVITY_REGISTRATION_MAX_ATTEMPTS:5}
+      pending-scan-size: 100
+      dead-letter-max-length: 10000

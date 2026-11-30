@@ -1,6 +1,8 @@
 package com.jay.outdoor.activity.redis;
 
+import com.jay.outdoor.activity.entity.GroupEventStatus;
 import com.jay.outdoor.activity.support.AbstractIntegrationTest;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -29,7 +31,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void takesThreeSeatsFromTen() {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 10);
+        openEvent(eventId, 10);
 
         assertEquals(AdmissionResult.ADMITTED, seatStore.admit(eventId, "user-1"));
         assertEquals(AdmissionResult.ADMITTED, seatStore.admit(eventId, "user-2"));
@@ -41,7 +43,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void duplicateDoesNotTakeAnotherSeat() {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 10);
+        openEvent(eventId, 10);
 
         assertEquals(AdmissionResult.ADMITTED, seatStore.admit(eventId, "user-1"));
         assertEquals(AdmissionResult.DUPLICATE, seatStore.admit(eventId, "user-1"));
@@ -52,7 +54,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void fullEventNeverGoesNegative() {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 0);
+        openEvent(eventId, 0);
 
         assertEquals(AdmissionResult.FULL, seatStore.admit(eventId, "user-1"));
         assertEquals(0L, seatStore.getRemainingSeats(eventId));
@@ -62,6 +64,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void missingCounterIsNotReadyAndIsNotCreated() {
         UUID eventId = UUID.randomUUID();
+        openMetaOnly(eventId);
 
         assertEquals(AdmissionResult.NOT_READY, seatStore.admit(eventId, "user-1"));
         assertNull(seatStore.getRemainingSeats(eventId));
@@ -71,7 +74,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void admittedUserRetryAfterEventFillsIsDuplicate() {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 1);
+        openEvent(eventId, 1);
 
         assertEquals(AdmissionResult.ADMITTED, seatStore.admit(eventId, "user-1"));
         assertEquals(AdmissionResult.DUPLICATE, seatStore.admit(eventId, "user-1"));
@@ -82,7 +85,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void releaseAfterAdmissionRestoresSeatAndRemovesUser() {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 10);
+        openEvent(eventId, 10);
         assertEquals(AdmissionResult.ADMITTED, seatStore.admit(eventId, "user-1"));
         assertEquals(9L, seatStore.getRemainingSeats(eventId));
 
@@ -94,7 +97,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void releasingTwiceRestoresOnlyOneSeat() {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 10);
+        openEvent(eventId, 10);
         assertEquals(AdmissionResult.ADMITTED, seatStore.admit(eventId, "user-1"));
 
         assertTrue(seatStore.release(eventId, "user-1"));
@@ -106,7 +109,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void releasingUserNotInSetDoesNotChangeCounter() {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 10);
+        openEvent(eventId, 10);
 
         assertFalse(seatStore.release(eventId, "user-1"));
         assertEquals(10L, seatStore.getRemainingSeats(eventId));
@@ -126,7 +129,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void twoHundredUsersCompeteForTenSeats() throws Exception {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 10);
+        openEvent(eventId, 10);
 
         List<AdmissionResult> results = admitConcurrently(eventId, 200, i -> "user-" + i);
 
@@ -139,7 +142,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void sameUserTwentyTimesOnlyGetsOneSeat() throws Exception {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 10);
+        openEvent(eventId, 10);
 
         List<AdmissionResult> results = admitConcurrently(eventId, 20, i -> "same-user");
 
@@ -152,7 +155,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void admittedAddsOneStreamMessageWithEventIdAndSubject() {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 10);
+        openEvent(eventId, 10);
 
         assertEquals(AdmissionResult.ADMITTED, seatStore.admit(eventId, "user-a"));
 
@@ -177,14 +180,14 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
     @Test
     void fullDuplicateAndNotReadyAddNothingToTheStream() {
         UUID eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 0);
+        openEvent(eventId, 0);
 
         assertEquals(AdmissionResult.FULL, seatStore.admit(eventId, "user-a"));
         Long count = countMessagesForEvent(eventId);
         assertEquals(0L, count);
 
         eventId = UUID.randomUUID();
-        seatStore.setRemainingSeats(eventId, 1);
+        openEvent(eventId, 1);
         seatStore.admit(eventId, "user-a");
         count = countMessagesForEvent(eventId);
         assertEquals(1L, count);
@@ -194,6 +197,7 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
         assertEquals(1L, count);
 
         eventId = UUID.randomUUID();
+        openMetaOnly(eventId);
         assertEquals(AdmissionResult.NOT_READY, seatStore.admit(eventId, "user-a"));
         count = countMessagesForEvent(eventId);
         assertEquals(0L, count);
@@ -215,6 +219,17 @@ public class GroupEventSeatStoreTests extends AbstractIntegrationTest {
 
         redis.delete(key);
 
+    }
+
+    /** An open event: seat counter loaded and a registration window around the current time. */
+    private void openEvent(UUID eventId, long seats) {
+        openMetaOnly(eventId);
+        seatStore.setRemainingSeats(eventId, seats);
+    }
+
+    private void openMetaOnly(UUID eventId) {
+        seatStore.setEventMeta(eventId, GroupEventStatus.OPEN,
+                Instant.now().minusSeconds(3600), Instant.now().plusSeconds(3600));
     }
 
     private List<AdmissionResult> admitConcurrently(UUID eventId, int count,

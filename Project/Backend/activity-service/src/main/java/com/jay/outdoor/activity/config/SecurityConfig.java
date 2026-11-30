@@ -1,18 +1,30 @@
 package com.jay.outdoor.activity.config;
 
+import com.jay.outdoor.activity.security.KeycloakRealmRolesConverter;
+import com.jay.outdoor.activity.security.RestAccessDeniedHandler;
 import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
+/**
+ * Every endpoint needs a valid token. Creating and cancelling an event additionally need the realm
+ * role {@code activity.security.admin-role} (default {@code event-admin}, mapped from the token's
+ * {@code realm_access.roles}); reads and registrations stay open to any authenticated user.
+ */
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            RestAccessDeniedHandler accessDeniedHandler,
+            @Value("${activity.security.admin-role:event-admin}") String adminRole
+    ) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -20,8 +32,14 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus")
                         .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/group-events").hasRole(adminRole)
+                        .requestMatchers(HttpMethod.POST, "/api/group-events/*/cancel").hasRole(adminRole)
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
+                .exceptionHandling(exception -> exception.accessDeniedHandler(accessDeniedHandler))
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .accessDeniedHandler(accessDeniedHandler)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(
+                                KeycloakRealmRolesConverter.jwtAuthenticationConverter())));
 
         return http.build();
     }

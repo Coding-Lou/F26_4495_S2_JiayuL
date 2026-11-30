@@ -1,9 +1,6 @@
 package com.jay.outdoor.activity.redis;
 
 import com.jay.outdoor.activity.entity.GroupEvent;
-import com.jay.outdoor.activity.entity.GroupEventStatus;
-import com.jay.outdoor.activity.service.EventJoinReason;
-import com.jay.outdoor.activity.service.EventRegistrationException;
 import com.jay.outdoor.activity.service.GroupEventService;
 import com.jay.outdoor.activity.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -146,39 +143,43 @@ class GroupEventRegistrationConsumerTests extends AbstractIntegrationTest {
                 .getTotalPendingMessages());
     }
 
+    /**
+     * Replaces cancelledEventLeavesMessagePendingWithoutChangingRedis, which asserted the defect:
+     * the exception aborted the poll, the message stayed pending forever, the user stayed admitted
+     * and the seat leaked. The invariant is now: a permanent rejection ends in a durable FAILED
+     * record, the Redis admission is compensated, and the message is acknowledged.
+     */
     @Test
-    void cancelledEventLeavesMessagePendingWithoutChangingRedis() {
+    void cancelledEventIsFailedCompensatedAndAcknowledged() {
         consumer.ensureGroup();
         GroupEvent event = eventService.create("organizer-a",
                 command(Instant.now().plus(2, ChronoUnit.DAYS), 12, 24));
 
-        int updated = jdbcTemplate.update(
-                "UPDATE group_events SET status = 'CANCELLED' WHERE id = ?",
-                event.getId());
-        assertEquals(1, updated);
-
+        // The event is cancelled behind the back of the Redis meta (stale), so admission succeeds.
+        assertEquals(1, jdbcTemplate.update(
+                "UPDATE group_events SET status = 'CANCELLED' WHERE id = ?", event.getId()));
         assertEquals(AdmissionResult.ADMITTED, seatStore.admit(event.getId(), "user-a"));
-
-        EventRegistrationException exception = assertThrows(
-                EventRegistrationException.class,
-                consumer::pollOnce
-        );
-        assertEquals(EventJoinReason.CANCELLED, exception.getReason());
-
         assertEquals(11L, seatStore.getRemainingSeats(event.getId()));
-        assertEquals(Boolean.TRUE, redis.opsForSet()
+
+        assertDoesNotThrow(consumer::pollOnce);
+
+        assertEquals(12L, seatStore.getRemainingSeats(event.getId()));
+        assertEquals(Boolean.FALSE, redis.opsForSet()
                 .isMember(seatStore.admittedKey(event.getId()), "user-a"));
         assertEquals(0, jdbcTemplate.queryForObject(
                 "SELECT seats_taken FROM group_events WHERE id = ?",
                 Integer.class, event.getId()));
-
-        assertEquals(0, jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM event_registrations WHERE event_id = ? AND participant_subject = ?",
-                Integer.class, event.getId(), "user-a"));
-
-        assertEquals(1L, redis.opsForStream()
+        assertEquals("FAILED", jdbcTemplate.queryForObject(
+                "SELECT status FROM event_registrations WHERE event_id = ? AND participant_subject = ?",
+                String.class, event.getId(), "user-a"));
+        assertEquals("CANCELLED", jdbcTemplate.queryForObject(
+                "SELECT failure_reason FROM event_registrations WHERE event_id = ? AND participant_subject = ?",
+                String.class, event.getId(), "user-a"));
+        assertEquals(0L, redis.opsForStream()
                 .pending(seatStore.streamKey(), GroupEventRegistrationConsumer.GROUP)
                 .getTotalPendingMessages());
+        // The failure also refreshed the stale meta: the next join is refused at the edge.
+        assertEquals(AdmissionResult.CANCELLED, seatStore.admit(event.getId(), "user-b"));
     }
 
 }

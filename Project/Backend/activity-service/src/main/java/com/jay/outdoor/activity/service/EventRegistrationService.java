@@ -3,7 +3,6 @@ package com.jay.outdoor.activity.service;
 import com.jay.outdoor.activity.dto.MyRegistrationStatusResponse;
 import com.jay.outdoor.activity.entity.EventRegistration;
 import com.jay.outdoor.activity.entity.GroupEvent;
-import com.jay.outdoor.activity.entity.GroupEventStatus;
 import com.jay.outdoor.activity.entity.RegistrationStatus;
 import com.jay.outdoor.activity.redis.AdmissionResult;
 import com.jay.outdoor.activity.redis.GroupEventSeatStore;
@@ -13,19 +12,14 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,6 +33,8 @@ public class EventRegistrationService {
     private final TransactionTemplate transactionTemplate;
     private final GroupEventSeatStore groupEventSeatStore;
     private final Counter redisReleaseFailed;
+    private final Meters admissionOutcomes;
+    private final Meters compensation;
 
     public EventRegistrationService(EventRegistrationRepository eventRegistrationRepository,
                                     Clock clock,
@@ -52,8 +48,31 @@ public class EventRegistrationService {
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.groupEventSeatStore = groupEventSeatStore;
         this.redisReleaseFailed = meterRegistry.counter("groupevent.redis.release.failed");
+        this.admissionOutcomes = new Meters(meterRegistry, "groupevent.admission", "outcome");
+        this.compensation = new Meters(meterRegistry, "groupevent.compensation", "result", "path");
     }
 
+    /** Low-cardinality counters tagged only with fixed outcome words (never ids or subjects). */
+    private record Meters(MeterRegistry registry, String name, String... tagNames) {
+        Counter counter(String... tagValues) {
+            String[] tags = new String[tagNames.length * 2];
+            for (int i = 0; i < tagNames.length; i++) {
+                tags[i * 2] = tagNames[i];
+                tags[i * 2 + 1] = tagValues[i];
+            }
+            return registry.counter(name, tags);
+        }
+    }
+
+    /**
+     * Admits the caller into the processing queue. Eligibility (status, registration window), seats
+     * and duplicates are decided atomically in Redis; a rejected admission changes no state. The
+     * registration itself is written later by the stream consumer (fulfillment stage).
+     *
+     * <p>Duplicate before eligibility: a caller who is already admitted gets the idempotent answer
+     * (their current state) even if the event was cancelled or closed in the meantime; the
+     * fulfillment stage resolves that admission and the status endpoint reports it.
+     */
     public MyRegistrationStatusResponse join(UUID eventId, String participantSubject) {
         if (eventId == null) {
             throw new EventRegistrationValidationException("eventId", "Event id is null");
@@ -63,12 +82,8 @@ public class EventRegistrationService {
             throw new EventRegistrationValidationException("participantSubject", "Participant subject is required");
         }
 
-        AdmissionResult admissionResult;
-        try {
-            admissionResult = groupEventSeatStore.admit(eventId, participantSubject);
-        } catch (RedisConnectionFailureException | QueryTimeoutException e) {
-            throw new RedisAdmissionUnavailableException(eventId, e);
-        }
+        AdmissionResult admissionResult = admit(eventId, participantSubject);
+        recordAdmission(admissionResult);
 
         return switch (admissionResult) {
             case NOT_READY -> {
@@ -77,7 +92,15 @@ public class EventRegistrationService {
                 }
                 throw new SeatCounterNotReadyException(eventId);
             }
+            // The meta was loaded and is still missing: Redis lost it again between the two calls.
+            case META_MISSING -> throw new SeatCounterNotReadyException(eventId);
             case FULL -> throw new EventRegistrationException(EventJoinReason.FULL, "Event is full");
+            case NOT_OPEN -> throw new EventRegistrationException(
+                    EventJoinReason.NOT_OPEN, "Event not open for registration");
+            case CLOSED -> throw new EventRegistrationException(
+                    EventJoinReason.CLOSED, "Event has been closed for registration");
+            case CANCELLED -> throw new EventRegistrationException(
+                    EventJoinReason.CANCELLED, "Event was cancelled");
             case DUPLICATE -> {
                 Optional<EventRegistration> check = eventRegistrationRepository
                         .findByEventIdAndParticipantSubjectAndStatusIn(
@@ -91,93 +114,47 @@ public class EventRegistrationService {
         };
     }
 
+    /**
+     * The admission command, with a lazy load of the event meta when Redis does not hold it (an
+     * event created before the meta existed, or Redis data loss). The meta is derived from
+     * Postgres, so loading it is safe; an unknown event is a 404.
+     */
+    private AdmissionResult admit(UUID eventId, String participantSubject) {
+        try {
+            AdmissionResult result = groupEventSeatStore.admit(eventId, participantSubject);
+            if (result == AdmissionResult.META_MISSING) {
+                GroupEvent event = groupEventRepository.findById(eventId)
+                        .orElseThrow(EventNotFoundException::new);
+                groupEventSeatStore.loadEventMetaIfAbsent(event);
+                result = groupEventSeatStore.admit(eventId, participantSubject);
+            }
+            return result;
+        } catch (RedisConnectionFailureException | QueryTimeoutException e) {
+            // A timeout or a lost connection does not prove the command did not execute.
+            admissionOutcomes.counter("unavailable").increment();
+            throw new RedisAdmissionUnavailableException(eventId, e);
+        }
+    }
+
+    private void recordAdmission(AdmissionResult result) {
+        admissionOutcomes.counter(result.name().toLowerCase(java.util.Locale.ROOT)).increment();
+    }
+
     private void releaseRedisSeat(UUID eventId, String participantSubject) {
         try {
-            if (!groupEventSeatStore.release(eventId, participantSubject)) {
+            if (groupEventSeatStore.release(eventId, participantSubject)) {
+                compensation.counter("applied", "cancel").increment();
+            } else {
+                compensation.counter("skipped", "cancel").increment();
                 redisReleaseFailed.increment();
                 log.error("Redis seat release removed no user for event {} and subject fingerprint {}",
-                        eventId, subjectFingerprint(participantSubject));
+                        eventId, SubjectFingerprint.of(participantSubject));
             }
         } catch (RuntimeException e) {
             redisReleaseFailed.increment();
             log.error("Redis seat release failed for event {} and subject fingerprint {} (cause: {})",
-                    eventId, subjectFingerprint(participantSubject), e.getClass().getSimpleName());
+                    eventId, SubjectFingerprint.of(participantSubject), e.getClass().getSimpleName());
         }
-    }
-
-    private static String subjectFingerprint(String subject) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(subject.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest, 0, 6);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is unavailable", e);
-        }
-    }
-
-    public JoinEventResult joinAfterAdmission(UUID eventId, String subject) {
-        return joinInPostgres(eventId, subject);
-    }
-
-
-    private JoinEventResult joinInPostgres(UUID eventId, String participantSubject) {
-        Optional<EventRegistration> check = eventRegistrationRepository.findByEventIdAndParticipantSubjectAndStatusIn( eventId, participantSubject, RegistrationStatus.ACTIVE_STATUSES );
-        if (check.isPresent()) {
-            return new JoinEventResult(check.get(), false);
-        }
-
-        Instant now = clock.instant();
-        JoinEventResult result;
-        try {
-            result = transactionTemplate.execute( status -> {
-                EventRegistration eventRegistration = new EventRegistration(participantSubject, eventId, now);
-                eventRegistration = eventRegistrationRepository.saveAndFlush(eventRegistration);
-
-                int updatedRows = groupEventRepository.tryReserveSeat(eventId, now);
-
-                if (updatedRows == 1) {
-                    eventRegistration.confirm(now);
-                    return new JoinEventResult(eventRegistration, true);
-                }
-                status.setRollbackOnly();
-                return null;
-
-            });
-        } catch (DataIntegrityViolationException e) {
-            check = transactionTemplate.execute(status ->
-                    eventRegistrationRepository.findByEventIdAndParticipantSubjectAndStatusIn(
-                            eventId, participantSubject, RegistrationStatus.ACTIVE_STATUSES
-                    )
-            );
-
-            if (check != null && check.isPresent()) {
-                return new JoinEventResult(check.get(), false);
-            }
-            groupEventRepository.findById(eventId).orElseThrow(EventNotFoundException::new);
-            throw e;
-        }
-
-        if (result == null) {
-            GroupEvent groupEvent = groupEventRepository.findById(eventId).orElseThrow(EventNotFoundException::new);
-            if (groupEvent.getStatus() == GroupEventStatus.CANCELLED) {
-                throw new EventRegistrationException(EventJoinReason.CANCELLED, "Event was cancelled");
-            }
-            if (groupEvent.getStatus() == GroupEventStatus.COMPLETED) {
-                throw new EventRegistrationException(EventJoinReason.CLOSED, "Event has completed");
-            }
-            if (now.isBefore( groupEvent.getRegistrationOpensAt() )) {
-                throw new EventRegistrationException(EventJoinReason.NOT_OPEN, "Event not open for registration");
-            }
-            if (!now.isBefore( groupEvent.getRegistrationClosesAt() )) {
-                throw new EventRegistrationException(EventJoinReason.CLOSED, "Event has been closed for registration");
-            }
-            if (groupEvent.getSeatsTaken() < groupEvent.getCapacity()) {
-                throw new EventRegistrationException(EventJoinReason.FULL, "Could not reserve a seat; please try again");
-            }
-            throw new EventRegistrationException(EventJoinReason.FULL, "Event is full");
-        }
-
-        return result;
     }
 
     public boolean cancel(UUID eventId, String participantSubject) {
@@ -231,7 +208,15 @@ public class EventRegistrationService {
                 return MyRegistrationStatusResponse.queued();
             }
         } catch (RedisConnectionFailureException | QueryTimeoutException e) {
-            throw new RedisAdmissionUnavailableException(eventId, e);
+            throw RedisAdmissionUnavailableException.forRead(eventId, e);
+        }
+
+        // Not active, not admitted: report a terminal failure only when the latest attempt failed.
+        Optional<EventRegistration> latest = eventRegistrationRepository
+                .findFirstByEventIdAndParticipantSubjectOrderByCreatedAtDescUpdatedAtDescIdDesc(
+                        eventId, participantSubject);
+        if (latest != null && latest.isPresent() && latest.get().getStatus() == RegistrationStatus.FAILED) {
+            return MyRegistrationStatusResponse.failed(latest.get().getFailureReason());
         }
 
         return MyRegistrationStatusResponse.notRegistered();

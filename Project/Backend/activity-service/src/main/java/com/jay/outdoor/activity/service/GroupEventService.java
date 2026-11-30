@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 public class GroupEventService {
@@ -75,6 +76,13 @@ public class GroupEventService {
 
         GroupEvent saved = repository.save(event);
 
+        // Meta first: an event with a counter but no meta would only be refused as "not ready".
+        // A failed load is repaired lazily by the first join (EventRegistrationService.join).
+        try {
+            seatStore.setEventMeta(saved);
+        } catch (DataAccessException e) {
+            log.warn("Failed to load Redis admission meta for event {}", saved.getId(), e);
+        }
         try {
             seatStore.setRemainingSeats(saved.getId(), saved.getCapacity());
         } catch (DataAccessException e) {
@@ -82,6 +90,19 @@ public class GroupEventService {
         }
 
         return saved;
+    }
+
+    /**
+     * Rewrites the Redis admission meta (status and registration window) from Postgres. Call it
+     * after any committed change of an event's status or registration window, for example an
+     * admin cancel: from then on joins are refused at admission without touching Postgres.
+     * Admissions made before the call are resolved by the fulfillment stage.
+     *
+     * @throws EventNotFoundException when the event does not exist
+     */
+    public void syncAdmissionMeta(UUID eventId) {
+        GroupEvent event = repository.findById(eventId).orElseThrow(EventNotFoundException::new);
+        seatStore.setEventMeta(event);
     }
 
 

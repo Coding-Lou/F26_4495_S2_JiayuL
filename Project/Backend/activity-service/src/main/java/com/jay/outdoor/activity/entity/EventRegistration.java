@@ -23,6 +23,10 @@ public class EventRegistration {
     @Column(nullable = false, length = 16)
     private RegistrationStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "failure_reason", length = 32)
+    private RegistrationFailureReason failureReason;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -49,6 +53,24 @@ public class EventRegistration {
         this.updatedAt = createdAt;
     }
 
+    /** A terminal FAILED record: the admission was permanently rejected at fulfillment. */
+    public static EventRegistration failed(String participantSubject, UUID eventId,
+                                           RegistrationFailureReason reason, Instant now) {
+        EventRegistration registration = new EventRegistration(participantSubject, eventId, now);
+        registration.status = RegistrationStatus.FAILED;
+        registration.failureReason = Objects.requireNonNull(reason, "reason");
+        return registration;
+    }
+
+    /** Refreshes an existing FAILED record (a repeated failure of the same participant and event). */
+    public void failAgain(RegistrationFailureReason reason, Instant now) {
+        if (this.status != RegistrationStatus.FAILED) {
+            throw new IllegalStateException("Only a failed registration can fail again");
+        }
+        this.failureReason = Objects.requireNonNull(reason, "reason");
+        this.updatedAt = Objects.requireNonNull(now, "now").truncatedTo(ChronoUnit.MICROS);
+    }
+
     public void confirm(Instant now) {
         if (this.status != RegistrationStatus.PENDING) {
             throw new IllegalStateException("Cannot confirm registration");
@@ -71,6 +93,10 @@ public class EventRegistration {
 
     public RegistrationStatus getStatus() {
         return status;
+    }
+
+    public RegistrationFailureReason getFailureReason() {
+        return failureReason;
     }
 
     public Instant getCreatedAt() {

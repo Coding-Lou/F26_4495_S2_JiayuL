@@ -149,6 +149,93 @@ class EventRegistrationGateTests {
     }
 
     @Test
+    void ineligibleAdmissionsMapToTheirBusinessReasonWithoutAccessingPostgres() {
+        for (var entry : java.util.Map.of(
+                AdmissionResult.NOT_OPEN, EventJoinReason.NOT_OPEN,
+                AdmissionResult.CLOSED, EventJoinReason.CLOSED,
+                AdmissionResult.CANCELLED, EventJoinReason.CANCELLED).entrySet()) {
+            when(seats.admit(eventId, subject)).thenReturn(entry.getKey());
+
+            EventRegistrationException failure = assertThrows(EventRegistrationException.class,
+                    () -> service.join(eventId, subject));
+
+            assertEquals(entry.getValue(), failure.getReason());
+        }
+        verifyNoInteractions(events, registrations, transactionManager);
+        verify(seats, never()).release(eventId, subject);
+    }
+
+    @Test
+    void missingMetaIsLoadedFromPostgresAndAdmissionRetriedOnce() {
+        GroupEvent event = mock(GroupEvent.class);
+        when(events.findById(eventId)).thenReturn(Optional.of(event));
+        when(seats.admit(eventId, subject)).thenReturn(AdmissionResult.META_MISSING, AdmissionResult.ADMITTED);
+
+        MyRegistrationStatusResponse result = service.join(eventId, subject);
+
+        assertEquals(MyRegistrationStatusResponse.Status.QUEUED, result.status());
+        verify(seats).loadEventMetaIfAbsent(event);
+        verify(seats, org.mockito.Mockito.times(2)).admit(eventId, subject);
+    }
+
+    @Test
+    void missingMetaForAnUnknownEventIsNotFoundAndNothingIsLoaded() {
+        when(seats.admit(eventId, subject)).thenReturn(AdmissionResult.META_MISSING);
+
+        assertThrows(EventNotFoundException.class, () -> service.join(eventId, subject));
+        verify(seats, never()).loadEventMetaIfAbsent(any());
+    }
+
+    @Test
+    void metaStillMissingAfterTheLoadIsUnavailable() {
+        when(events.findById(eventId)).thenReturn(Optional.of(mock(GroupEvent.class)));
+        when(seats.admit(eventId, subject)).thenReturn(AdmissionResult.META_MISSING);
+
+        assertThrows(SeatCounterNotReadyException.class, () -> service.join(eventId, subject));
+    }
+
+    @Test
+    void joinFailureOutcomeIsUnknownAndReadFailureHasNone() {
+        when(seats.admit(eventId, subject)).thenThrow(new QueryTimeoutException("timeout"));
+        RedisAdmissionUnavailableException join = assertThrows(RedisAdmissionUnavailableException.class,
+                () -> service.join(eventId, subject));
+        assertEquals(AdmissionOutcome.UNKNOWN, join.getOutcome());
+
+        when(events.existsById(eventId)).thenReturn(true);
+        when(seats.isAdmitted(eventId, subject)).thenThrow(new QueryTimeoutException("timeout"));
+        RedisAdmissionUnavailableException read = assertThrows(RedisAdmissionUnavailableException.class,
+                () -> service.getMyRegistrationStatus(eventId, subject));
+        assertNull(read.getOutcome());
+        assertEquals(AdmissionOutcome.NOT_EXECUTED, new SeatCounterNotReadyException(eventId).getOutcome());
+    }
+
+    @Test
+    void latestFailedRegistrationIsReportedAsFailedWithItsReason() {
+        when(events.existsById(eventId)).thenReturn(true);
+        EventRegistration failed = EventRegistration.failed(subject, eventId,
+                com.jay.outdoor.activity.entity.RegistrationFailureReason.CLOSED, Instant.now());
+        when(registrations.findFirstByEventIdAndParticipantSubjectOrderByCreatedAtDescUpdatedAtDescIdDesc(
+                eventId, subject)).thenReturn(Optional.of(failed));
+
+        MyRegistrationStatusResponse result = service.getMyRegistrationStatus(eventId, subject);
+
+        assertEquals(MyRegistrationStatusResponse.Status.FAILED, result.status());
+        assertEquals("CLOSED", result.reason());
+        assertNull(result.registration());
+    }
+
+    @Test
+    void latestCancelledRegistrationIsNotReportedAsFailed() {
+        when(events.existsById(eventId)).thenReturn(true);
+        EventRegistration confirmed = new EventRegistration(subject, eventId, Instant.now());
+        when(registrations.findFirstByEventIdAndParticipantSubjectOrderByCreatedAtDescUpdatedAtDescIdDesc(
+                eventId, subject)).thenReturn(Optional.of(confirmed));
+
+        assertEquals(MyRegistrationStatusResponse.Status.NOT_REGISTERED,
+                service.getMyRegistrationStatus(eventId, subject).status());
+    }
+
+    @Test
     void duplicateWithRegistrationReturnsExistingWithoutReleasingSeat() {
         EventRegistration existing = mock(EventRegistration.class);
         when(seats.admit(eventId, subject)).thenReturn(AdmissionResult.DUPLICATE);

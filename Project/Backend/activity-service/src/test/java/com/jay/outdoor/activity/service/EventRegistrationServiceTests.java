@@ -13,7 +13,6 @@ import com.jay.outdoor.activity.repository.GroupEventRepository;
 import com.jay.outdoor.activity.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -183,11 +182,11 @@ public class EventRegistrationServiceTests extends AbstractIntegrationTest {
     }
 
     @Test
-    @Disabled("Step 5: compensation")
     void joiningCompletedEventReturnsClosed() {
         GroupEvent event = groupEventService.create("organizer-a", command(Instant.now().plus(2, ChronoUnit.DAYS)));
         jdbcTemplate.update("UPDATE group_events SET status = 'COMPLETED' WHERE id = ?", event.getId());
-        seatStore.setRemainingSeats(event.getId(), CAPACITY);
+        // Eligibility is decided from the Redis event meta; a status change must refresh it.
+        groupEventService.syncAdmissionMeta(event.getId());
 
         EventRegistrationException exception = assertThrows(EventRegistrationException.class,
                 () -> eventRegistrationService.join(event.getId(), "user-a"));
@@ -199,11 +198,11 @@ public class EventRegistrationServiceTests extends AbstractIntegrationTest {
     }
 
     @Test
-    @Disabled("Step 5: compensation")
     void closedRegistrationWindowRestoresRedisSeat() {
         GroupEvent event = groupEventService.create("organizer-a", command(Instant.now().plus(2, ChronoUnit.DAYS)));
         jdbcTemplate.update("UPDATE group_events SET registration_closes_at = ? WHERE id = ?",
                 java.sql.Timestamp.from(Instant.now().minusSeconds(1)), event.getId());
+        groupEventService.syncAdmissionMeta(event.getId());
 
         EventRegistrationException failure = assertThrows(EventRegistrationException.class,
                 () -> eventRegistrationService.join(event.getId(), "user-a"));
@@ -216,11 +215,11 @@ public class EventRegistrationServiceTests extends AbstractIntegrationTest {
     }
 
     @Test
-    @Disabled("Step 5: compensation")
     void joiningCancelledEventReturnsCancelledWithoutRegistration() {
         GroupEvent event = groupEventService.create("organizer-a", command(Instant.now().plus(2, ChronoUnit.DAYS)));
         jdbcTemplate.update("UPDATE group_events SET status = 'CANCELLED' WHERE id = ?", event.getId());
-        seatStore.setRemainingSeats(event.getId(), CAPACITY);
+        // Eligibility is decided from the Redis event meta; a status change must refresh it.
+        groupEventService.syncAdmissionMeta(event.getId());
 
         EventRegistrationException exception = assertThrows(EventRegistrationException.class,
                 () -> eventRegistrationService.join(event.getId(), "user-a"));

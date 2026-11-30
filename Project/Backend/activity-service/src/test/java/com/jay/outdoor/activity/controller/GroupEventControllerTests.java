@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+import static com.jay.outdoor.activity.support.TestTokens.admin;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -73,11 +74,11 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
     }
 
     @Test
-    void createsAnEventForTheAuthenticatedUser() throws Exception {
+    void createsAnEventForTheAuthenticatedAdmin() throws Exception {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
 
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("user-a")))
+                        .with(admin("user-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS), start.minus(48, ChronoUnit.HOURS),  start, start.plus(4, ChronoUnit.HOURS), 12)))
                 .andExpect(status().isCreated())
@@ -96,7 +97,7 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
 
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("organizer-a")))
+                        .with(admin("organizer-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS),
                                 start.minus(24, ChronoUnit.HOURS), start,
@@ -120,7 +121,7 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
 
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("organizer-a")))
+                        .with(admin("organizer-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS),
                                 start.minus(24, ChronoUnit.HOURS), start,
@@ -152,7 +153,7 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
 
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("organizer-a")))
+                        .with(admin("organizer-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS),
                                 start.minus(24, ChronoUnit.HOURS), start,
@@ -184,7 +185,7 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
     void missingCounterForExistingEventReturnsUnavailable() throws Exception {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("organizer-a")))
+                        .with(admin("organizer-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS),
                                 start.minus(24, ChronoUnit.HOURS), start,
@@ -204,7 +205,7 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
     void duplicateWithoutVisibleRegistrationReturnsQueuedWithoutCreatingRegistration() throws Exception {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("organizer-a")))
+                        .with(admin("organizer-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS),
                                 start.minus(24, ChronoUnit.HOURS), start,
@@ -225,7 +226,7 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
     void cancellingRegistrationReturnsNoContentAndCanBeRepeated() throws Exception {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("organizer-a")))
+                        .with(admin("organizer-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS),
                                 start.minus(24, ChronoUnit.HOURS), start,
@@ -279,7 +280,7 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
         Instant start = Instant.now().minus(1, ChronoUnit.HOURS);
 
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("user-a")))
+                        .with(admin("user-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS), start.minus(48, ChronoUnit.HOURS), start, start.plus(4, ChronoUnit.HOURS), 12)))
                 .andExpect(status().isBadRequest())
@@ -295,7 +296,7 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
 
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("user-a")))
+                        .with(admin("user-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS), start.minus(48, ChronoUnit.HOURS), start, start.plus(4, ChronoUnit.HOURS), 12)))
                 .andExpect(status().isNotFound())
@@ -311,7 +312,7 @@ class GroupEventControllerTests extends AbstractIntegrationTest {
         Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
 
         mockMvc.perform(post("/api/group-events")
-                        .with(jwt().jwt(token -> token.subject("user-a")))
+                        .with(admin("user-a"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request(start.minus(72, ChronoUnit.HOURS), start.minus(48, ChronoUnit.HOURS), start, start.plus(4, ChronoUnit.HOURS), 12)))
                 .andExpect(status().isServiceUnavailable())

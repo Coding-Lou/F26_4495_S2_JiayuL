@@ -15,7 +15,14 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-@SpringBootTest(properties = "activity.registration.poller.enabled=false")
+@SpringBootTest(properties = {
+        "activity.registration.poller.enabled=false",
+        // Tests drive the consumer by hand: pending entries are retryable at once. Tests that
+        // exercise the idle threshold change the value on RegistrationConsumerProperties.
+        "activity.registration.consumer.min-idle=0ms",
+        // Lets the read API tests assert the number of SQL statements (no N+1).
+        "spring.jpa.properties.hibernate.generate_statistics=true"
+})
 @AutoConfigureMockMvc
 public abstract class AbstractIntegrationTest {
 

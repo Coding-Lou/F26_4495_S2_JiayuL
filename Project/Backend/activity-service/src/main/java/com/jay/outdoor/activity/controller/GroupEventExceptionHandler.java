@@ -4,6 +4,7 @@ import com.jay.outdoor.activity.exception.TrailNotFoundException;
 import com.jay.outdoor.activity.exception.TrailServiceUnavailableException;
 import com.jay.outdoor.activity.service.*;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,8 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GroupEventExceptionHandler {
+
+    private static final String RETRY_AFTER_SECONDS = "2";
 
     @ExceptionHandler(TrailNotFoundException.class)
     ResponseEntity<ProblemDetail> handleTrailNotFound(
@@ -43,6 +46,18 @@ public class GroupEventExceptionHandler {
     ) {
         ProblemDetail problem = validationProblem(request);
         problem.setProperty("errors", new Object[]{Map.of("field", ex.getField(), "message", ex.getMessage())});
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    @ExceptionHandler(ReadRequestValidationException.class)
+    ResponseEntity<ProblemDetail> handleReadValidation(
+            ReadRequestValidationException ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = validationProblem(request);
+        problem.setProperty("errors", ex.getErrors().stream()
+                .map(error -> Map.of("field", error.field(), "message", error.message()))
+                .toList());
         return ResponseEntity.badRequest().body(problem);
     }
 
@@ -91,17 +106,27 @@ public class GroupEventExceptionHandler {
     @ExceptionHandler(SeatCounterNotReadyException.class)
     ResponseEntity<ProblemDetail> handleSeatCounterNotReady(
             SeatCounterNotReadyException ex, HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(),
-                        "SEAT_COUNTER_NOT_READY", request));
+        ProblemDetail problem = problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(),
+                "SEAT_COUNTER_NOT_READY", request);
+        problem.setProperty("outcome", ex.getOutcome().name());
+        return unavailable(problem);
     }
 
     @ExceptionHandler(RedisAdmissionUnavailableException.class)
     ResponseEntity<ProblemDetail> handleRedisAdmissionUnavailable(
             RedisAdmissionUnavailableException ex, HttpServletRequest request) {
+        ProblemDetail problem = problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(),
+                "REDIS_ADMISSION_UNAVAILABLE", request);
+        if (ex.getOutcome() != null) {
+            problem.setProperty("outcome", ex.getOutcome().name());
+        }
+        return unavailable(problem);
+    }
+
+    private static ResponseEntity<ProblemDetail> unavailable(ProblemDetail problem) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(),
-                        "REDIS_ADMISSION_UNAVAILABLE", request));
+                .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS)
+                .body(problem);
     }
 
     @ExceptionHandler(EventRegistrationException.class)
