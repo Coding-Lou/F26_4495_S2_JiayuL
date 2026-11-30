@@ -26,6 +26,7 @@ Decisions that still shape current behavior. Earlier and superseded entries are 
 | 2026-10-20 | My Plans (`/plans`) accepted: the user's Plans as Upcoming / Past with a monthly calendar; Continue after Finish preparation leads there | §11 |
 | 2026-10-20 | Plan → Memory Bridge accepted (FEATURE-014, final product feature): a past Plan on a curated trail offers Add memory or View memory, derived from the user's own Memories (no stored link); past Plans on synthetic trails have no bridge. The feature freeze is active again | §11, §22, spec 014 |
 | 2026-10-21 | Final Full Regression PASS (classification B) and release / product gate accepted: functional development complete; next demo and deployment preparation | §22 |
+| 2026-11-30 | Group Events become publicly discoverable (FEATURE-015 addendum): anonymous visitors see an **Upcoming adventures** section on the homepage below the Hero, can open **Events** and an event's details without signing in, and sign in only when they press **Join event**; the user then returns to that event and must press Register explicitly. Reading the event list and one event is public; everything personal (registration, status, My events) and all administration stay protected | §14, §26 |
 | 2026-11-29 | The feature freeze is reopened by explicit user decision for FEATURE-015 Group Events (frontend only). Events are created and managed only by the backend (`activity-service`, branch `Dev_activity-service`); users discover, view, register for, and cancel their registration for existing events. No create, host, edit, publish, or admin UI. Read APIs (list, detail, my registrations) and administrator-only creation were added in the delivery stage (2026-11-29 to 2026-12-09) | §26, spec 015 |
 
 ---
@@ -107,7 +108,8 @@ Public Discover (`/`, signed out) and the Authenticated Home (`/home`) are separ
 
 1. A fixed public header: product identity, Discover (in-page), Sign in.
 2. The **cinematic Hero**: three pre-rendered outdoor scenes with posters, rotation, a still poster under reduced motion, and Pause / Play; the slogan "Discover the trail. Prepare for the journey.", one support line, and **Explore trails**, which moves to Discover. The Hero hosts authentication notices and the sign-in gate. It has no planner input, conversation, suggestions, or pending prompt.
-3. The **Discover section**: an interactive trail map with a synchronized trail list, and one marker-anchored trail popup.
+3. The **Upcoming adventures** section (FEATURE-015 addendum, §26): up to four upcoming Group Events as cards, read from the public event list, with **View all events** to the public Events page. It is independent of the map and loads no map or 3D code.
+4. The **Discover section**: an interactive trail map with a synchronized trail list, and one marker-anchored trail popup.
 
 Discovery never depends on the Hero media. The map opens on a fixed default region (Vancouver and the Lower Mainland) and never requests the visitor's location. Desktop is primary; in Discover the map dominates with a compact list beside it.
 
@@ -267,7 +269,7 @@ Owner and public access are separate. A Memory is private unless its author make
 
 ## 14. Information Architecture and Navigation
 
-Public navigation: product identity (to `/`), Discover, Sign in. Authenticated navigation: Planner (Home, reached through the product identity), Plans, Events, Gear, Memories. A Profile destination belongs to the original information architecture but is neither built nor scheduled. Navigation represents user goals, never service names, and never exposes unbuilt destinations. Trail Detail, Trip Preparation, and the Gear Studio are states of one journey reached from the planner or Discover, not top-level destinations.
+Public navigation: product identity (to `/`), Discover, Events (public discovery), Sign in. Authenticated navigation: Planner (Home, reached through the product identity), Plans, Events, Gear, Memories. A Profile destination belongs to the original information architecture but is neither built nor scheduled. Navigation represents user goals, never service names, and never exposes unbuilt destinations. Trail Detail, Trip Preparation, and the Gear Studio are states of one journey reached from the planner or Discover, not top-level destinations.
 
 ---
 
@@ -420,7 +422,8 @@ Update this document when a product feature is added or removed, the journey, MV
 A **Group Event** is a scheduled outing with a limited number of seats that the backend creates and manages. The product lets a signed-in user find an event, read it, register for it, follow the registration to its authoritative result, and cancel their own registration. Detailed behavior and acceptance criteria: `docs/features/015-group-events.md`; the backend contract inventory: `docs/features/015-group-events-api-contract.md`.
 
 - **Backend-owned events.** Events are created and managed only by administrators through the backend (realm role `event-admin`, enforced server-side). The frontend has no event creation, hosting, editing, publishing, or administration, and never calls the create endpoint.
-- **Authenticated only.** Every Group Event endpoint needs a token; the signed-out product shows no Group Events.
+- **Public discovery, authenticated action.** Reading the event list and one event (`GET /api/group-events`, `GET /api/group-events/{uuid}`) needs no token, so a visitor can browse Upcoming adventures, Events and an event's details before signing in; the responses carry no participant, subject, e-mail or registration data. Joining, registration status, My events, cancelling one's own registration, and every administrative action need a token (and, for creating or cancelling events, the realm role `event-admin`). **Join event** for a signed-out visitor starts sign-in and returns to the same event; registration is never submitted automatically after sign-in.
+- **Demonstration records.** The homepage examples (Stawamus Chief, Lynn Canyon, Burnaby Mountain, Buntzen Lake, Deep Cove) are local demonstration events created through the admin API by the Local Demo seed; they are not real organised events, are marked **Demo event**, and their photography is documented in `docs/features/homepage-events-image-attribution.md`. Location and difficulty are not backend fields: they are shown only for these seeded titles from a frontend presentation map.
 - **Registration is asynchronous.** An accepted request (`202`, `QUEUED`) means "being processed", never "registered". Only the backend's registration status is authoritative: the UI never confirms optimistically, never reads a timeout or `503` as proof of failure or of success, recovers the real state after a refresh or navigation, and polls with a bound. A technical queue state is never presented as a business waitlist; `WAITLISTED` is shown only when the backend reports it.
 - **Honest data.** Event list, detail and the user's registrations come from real read APIs; a failed read is an error state with Try again, never an empty list or sample data. Development fixtures are isolated from the production code path. Seat counts are persisted registration counts (eventually consistent), never live availability.
 - **No presence claims.** Seat counts are planning figures from the backend, not live presence.
