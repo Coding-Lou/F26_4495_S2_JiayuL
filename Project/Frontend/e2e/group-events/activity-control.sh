@@ -3,7 +3,7 @@
 # with the registration poller on or off. Used by run.mjs scenario 10.
 #   activity-control.sh poller-off | poller-on | stop
 # Required env: E2E_ACTIVITY_BACKEND_ROOT (the Project/Backend directory of a checkout of
-#   branch Dev_activity-service, e.g. a separate git worktree), E2E_RUN_DIR (writable dir for
+#   branch Dev_Capstone_Final or any tree that holds activity-service; the main Project/Backend works), E2E_RUN_DIR (writable dir for
 #   the log and pid file), POSTGRES_USER, POSTGRES_PASSWORD. Optional: E2E_MVN (mvn path).
 # The first call may also adopt a running service: put its launcher PID in $E2E_RUN_DIR/activity.pid.
 set -u

@@ -26,12 +26,29 @@ export async function api(method, path, { token, body, timeoutMs = 15_000 } = {}
   const text = await res.text();
   let json = null;
   try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
-  return { status: res.status, body: json, text, ms: Math.round(performance.now() - t0), code: json?.code ?? null };
+  return { status: res.status, body: json, text, ms: Math.round(performance.now() - t0), code: json?.code ?? null, headers: Object.fromEntries(res.headers) };
 }
 
 export const join = (id, token) => api("POST", `/api/group-events/${id}/registrations`, { token });
 export const me = (id, token) => api("GET", `/api/group-events/${id}/registrations/me`, { token });
 export const cancel = (id, token) => api("DELETE", `/api/group-events/${id}/registrations`, { token });
+/** Admin-only (realm role event-admin): cancels the event. */
+export const adminCancel = (id, token) => api("POST", `/api/group-events/${id}/cancel`, { token });
+export const listEvents = (query, token) => api("GET", `/api/group-events${query ? "?" + query : ""}`, { token });
+export const eventDetail = (id, token) => api("GET", `/api/group-events/${id}`, { token });
+export const myRegistrations = (query, token) => api("GET", `/api/group-events/registrations/me${query ? "?" + query : ""}`, { token });
+
+/** Walks every page of a list endpoint (size 50) and returns all items. */
+export async function allPages(fetchPage, { maxPages = 40 } = {}) {
+  const items = [];
+  for (let page = 0; page < maxPages; page++) {
+    const r = await fetchPage(page);
+    if (r.status !== 200) return { items, error: r };
+    items.push(...r.body.items);
+    if (page + 1 >= r.body.totalPages) return { items, totalItems: r.body.totalItems };
+  }
+  return { items, truncated: true };
+}
 
 /** Poll /registrations/me until `done(state)`; returns { last, ms, reads }. */
 export async function pollStatus(id, token, done, { timeoutMs = 20_000, everyMs = 100 } = {}) {
@@ -57,12 +74,21 @@ export async function psql(sql) {
   return stdout.trim();
 }
 
-const assertId = (id) => { if (!UUID_RE.test(id)) throw new Error("not a uuid"); return id; };
+export const assertId = (id) => { if (!UUID_RE.test(id)) throw new Error("not a uuid"); return id; };
 export const dbSeatsTaken = async (id) => Number(await psql(`select seats_taken from group_events where id='${assertId(id)}'`));
 export const dbActiveRegistrations = async (id) =>
   Number(await psql(`select count(*) from event_registrations where event_id='${assertId(id)}' and status in ('CONFIRMED','PENDING','WAITLISTED','REVIEW')`));
-/** Test-data setup exception: the API has no cancel/complete event endpoint. Only rows this run created. */
-export const dbCancelEvent = (id) => psql(`update group_events set status='CANCELLED', updated_at=now() where id='${assertId(id)}'`);
+export const dbConfirmedRegistrations = async (id) =>
+  Number(await psql(`select count(*) from event_registrations where event_id='${assertId(id)}' and status='CONFIRMED'`));
+/** "STATUS/reason" of every registration row of the event, oldest first (own harness events only). */
+export const dbRegistrationRows = async (id) =>
+  (await psql(`select status || coalesce('/' || failure_reason, '') from event_registrations where event_id='${assertId(id)}' order by created_at`)).split("\n").filter(Boolean);
+/**
+ * TEST-DATA SETUP ONLY (seed.mjs, "completed" event). No API completes an event. Marks one event
+ * the caller created itself as COMPLETED; nothing else is written. The Redis admission meta is NOT
+ * synchronised, so a join to it is admitted and then fails at fulfillment (FAILED / CLOSED).
+ */
+export const dbMarkCompletedForSeed = (id) => psql(`update group_events set status='COMPLETED', updated_at=now() where id='${assertId(id)}'`);
 
 /** Read-only Redis inspection (own keys / stream metadata only). */
 export async function redis(...args) {
@@ -70,6 +96,7 @@ export async function redis(...args) {
   return stdout.trim();
 }
 export const redisSeats = (id) => redis("GET", `groupevent:${assertId(id)}:seats`);
+export const redisAdmitted = async (id) => Number(await redis("SCARD", `groupevent:${assertId(id)}:admitted`));
 
 export async function docker(...args) { return run("docker", args); }
 
