@@ -75,7 +75,10 @@ def main():
 
     # --- discovery and detail ------------------------------------------------
     s, page = call("GET", "/api/group-events?scope=all&size=50", demo)
-    events = {e["title"]: e for e in (page or {}).get("items", []) if e["title"].startswith(PREFIX)}
+    items = list((page or {}).get("items", []))
+    for number in range(1, (page or {}).get("totalPages", 1)):  # every page: other tools add events too
+        items += (call("GET", f"/api/group-events?scope=all&size=50&page={number}", demo)[1] or {}).get("items", [])
+    events = {e["title"]: e for e in items if e["title"].startswith(PREFIX)}
     check("discovery: the example events are listed", s == 200 and len(events) >= 8, f"{s} {len(events)}")
     sun = events.get(PREFIX + "Sunday sunrise hike")
     if sun is None:
@@ -84,7 +87,9 @@ def main():
     s, detail = call("GET", f"/api/group-events/{sun['id']}", demo)
     check("detail: the event opens with its capacity and count", s == 200 and detail["capacity"] == 20, detail)
     s, _ = call("GET", "/api/group-events")
-    check("no token -> 401", s == 401, s)
+    check("no token: the event list is public (200)", s == 200, s)
+    s, _ = call("GET", "/api/group-events/registrations/me")
+    check("no token: my registrations -> 401", s == 401, s)
 
     # --- registration lifecycle ---------------------------------------------
     sid = sun["id"]

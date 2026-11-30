@@ -47,6 +47,10 @@ New accounts can also be registered from the sign-in page. Keycloak admin consol
 6. **My Memories** and **My Gear**; sign in as `demo2` to see an empty, separate account.
 7. **Group Events**: the example events all start with "Demo:". Open ones can be joined; "Last seats (capacity 2)" and "Single seat (capacity 1)" are for the concurrency demo (join from `demo` and `demo2` at the same time: only the seats available are confirmed, the rest are told it is full); "Full house" is already full; "Registration opens soon" and "Registration closed" refuse a join; "Cancelled hike" is cancelled. A join answers "queued" first and becomes confirmed within a second or two.
 
+## Homepage "Upcoming adventures" demo events
+
+`scripts/demo-up.sh` (and `scripts/demo-restore.sh`) also create five **demonstration** Group Events through the real admin API, shown on the signed-out homepage: Stawamus Chief Summit Hike, Lynn Canyon Forest Escape, Burnaby Mountain Sunset Walk, Buntzen Lake Adventure, and Deep Cove Coastal Hike (capacity 8, **filled by eight genuine registrations** from `demo`, `demo2` and `demo-guest-1..6`, so it shows as full). They are identified by these exact titles, are idempotent (an existing usable event is kept), and their dates are the intended Vancouver local times (Dec 5, 6, 12, 13, 19 2026), moved forward by whole weeks when a date has passed. Location and difficulty are not backend fields: the frontend shows them only for these titles (`Project/Frontend/src/features/events/presentation/`). The `demo-guest-N` accounts use the demo password and are created in the demo realm by the seed (Keycloak admin API); remove them in the admin console if unwanted. Photography and attributions: `docs/features/homepage-events-image-attribution.md`. The homepage teaser hides the older `Demo: ` examples and `Perf-Lab` events.
+
 ## What runs
 
 ```text

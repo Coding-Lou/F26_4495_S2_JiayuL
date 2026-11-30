@@ -105,6 +105,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Like the Java services: a start that races Docker's DNS or the database ("UnknownHostException:
+    # postgres") exits with code 1; without this the container stayed down and demo-up.sh failed.
+    restart: on-failure
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
       interval: 5s
@@ -271,6 +274,10 @@ services:
       # Realm role event-admin: creates and cancels the example Group Events.
       DEMO_ADMIN_USERNAME: demo-admin
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-demo-password}
+      # Creates the guest participants that fill the full homepage example (Keycloak admin API, demo realm only).
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-demo}
     volumes:
       - ./seed:/seed:ro
       - seed-state:/state

@@ -204,7 +204,9 @@ def event_plans():
              starts=utc(3 * day, 15), opens=utc(-5 * day), closes=utc(-timedelta(hours=2))),
         dict(key="cancelled", title=EVENT_PREFIX + "Cancelled hike", capacity=10,
              description="Created, then cancelled by the organizer.",
-             starts=utc(5 * day, 15), **soon),
+             # The window must close before the start whatever the hour of seeding (utc(5 * day) alone
+             # lands after a 15:00 UTC start when seeding in the afternoon).
+             starts=utc(5 * day, 15), opens=utc(-day), closes=utc(4 * day)),
     ]
 
 
@@ -302,14 +304,184 @@ def restore_registrations(events):
         print("seed: NOTE, other accounts hold seats (never touched by restore): " + "; ".join(others))
 
 
+# ---------------------------------------------------------------------------
+# Homepage adventures (public discovery demo)
+# ---------------------------------------------------------------------------
+# Five demonstration events for the homepage "Upcoming adventures" section, created through the real
+# admin API like every other event. They are local demonstration records, not real public events.
+# Identified by their exact titles (the frontend presentation map keys on the same titles). Idempotent:
+# an existing, still-usable event with the title is kept; otherwise a new one is created with dates
+# derived from the intended local time (America/Vancouver) and rolled forward by whole weeks when the
+# intended date has passed, so the data can be regenerated at any time. Deep Cove is filled to capacity
+# through genuine joins (no counters are edited).
+HOME_EVENTS = [
+    dict(title="Stawamus Chief Summit Hike", capacity=10, trail="Stawamus Chief", base=(2026, 12, 5, 9, 0), hours=6,
+         description="A rewarding group hike with panoramic views of Howe Sound and the surrounding coastal mountains."),
+    # No catalog trail exists for the next three places: the nearest available trail is the required association.
+    dict(title="Lynn Canyon Forest Escape", capacity=15, trail="Dog Mountain", base=(2026, 12, 6, 10, 0), hours=3,
+         description="Explore peaceful rainforest trails, waterfalls and the iconic suspension bridge."),
+    dict(title="Burnaby Mountain Sunset Walk", capacity=20, trail="Quarry Rock", base=(2026, 12, 12, 15, 0), hours=2.5,
+         description="An easy afternoon walk with scenic viewpoints, photography opportunities and sunset views."),
+    dict(title="Buntzen Lake Adventure", capacity=12, trail="Dog Mountain", base=(2026, 12, 13, 9, 30), hours=4,
+         description="A scenic lakeside adventure through evergreen forests and mountain landscapes."),
+    dict(title="Deep Cove Coastal Hike", capacity=8, trail="Quarry Rock", base=(2026, 12, 19, 10, 0), hours=3, fill=True,
+         description="Discover coastal forest trails and beautiful views over the waters of Indian Arm."),
+]
+GUEST_USERS = [f"demo-guest-{n}" for n in range(1, 7)]
+
+
+def _nth_sunday(year, month, n):
+    first = date(year, month, 1)
+    return date(year, month, 1 + (6 - first.weekday()) % 7 + 7 * (n - 1))
+
+
+def vancouver_to_utc(year, month, day, hour, minute):
+    """America/Vancouver wall-clock time to UTC (PST UTC-8; PDT UTC-7 from the second Sunday of March
+    02:00 to the first Sunday of November 02:00). Computed here because the seed image has no tz database."""
+    local = datetime(year, month, day, hour, minute)
+    dst_start = datetime.combine(_nth_sunday(year, 3, 2), datetime.min.time()) + timedelta(hours=2)
+    dst_end = datetime.combine(_nth_sunday(year, 11, 1), datetime.min.time()) + timedelta(hours=2)
+    offset = 7 if dst_start <= local < dst_end else 8
+    return (local + timedelta(hours=offset)).replace(tzinfo=timezone.utc)
+
+
+def stamp(moment):
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def home_event_start(base, now):
+    """The intended local start, moved forward by whole weeks until it is at least 36 hours away."""
+    year, month, day, hour, minute = base
+    local_day = date(year, month, day)
+    start = vancouver_to_utc(local_day.year, local_day.month, local_day.day, hour, minute)
+    while start < now + timedelta(hours=36):
+        local_day += timedelta(days=7)
+        start = vancouver_to_utc(local_day.year, local_day.month, local_day.day, hour, minute)
+    return start
+
+
+def keycloak_admin():
+    """(base URL, admin bearer token) for the demo realm's Keycloak admin API, or None when the
+    admin settings are not in the environment or Keycloak cannot be reached."""
+    base = os.environ.get("KEYCLOAK_INTERNAL_URL", "").rstrip("/")
+    admin_user, admin_pass = os.environ.get("KEYCLOAK_ADMIN"), os.environ.get("KEYCLOAK_ADMIN_PASSWORD")
+    if not (base and admin_user and admin_pass):
+        return None
+    try:
+        _, token = request("POST", f"{base}/realms/master/protocol/openid-connect/token", form={
+            "grant_type": "password", "client_id": "admin-cli", "username": admin_user, "password": admin_pass})
+        return base, token["access_token"]
+    except (urllib.error.URLError, KeyError):
+        return None
+
+
+def ensure_demo_admin():
+    """Upgrades a demo realm imported before Group Events existed, in place and without deleting anything:
+    the realm role `event-admin` and the organizer user `demo-admin` holding it (the realm import runs only
+    once per volume, so an old volume lacks both). Idempotent; a current realm is left unchanged."""
+    admin = keycloak_admin()
+    if admin is None:
+        return
+    base, bearer = admin
+    realm = f"{base}/admin/realms/outdoor-trip"
+    role_name = os.environ.get("ACTIVITY_ADMIN_ROLE", "event-admin")
+    name = os.environ.get("DEMO_ADMIN_USERNAME", "demo-admin")
+    try:
+        status, role = attempt("GET", f"{realm}/roles/{role_name}", bearer)
+        if status == 404:
+            request("POST", f"{realm}/roles", bearer, {"name": role_name, "description": "May create and cancel Group Events (Local Demo organizer)."})
+            _, role = request("GET", f"{realm}/roles/{role_name}", bearer)
+            print(f"seed: created realm role {role_name} (this demo realm predates Group Events)")
+        _, users = request("GET", f"{realm}/users?username={name}&exact=true", bearer)
+        if not users:
+            request("POST", f"{realm}/users", bearer, {
+                "username": name, "email": f"{name}@example.com", "firstName": "Demo", "lastName": "Organizer",
+                "enabled": True, "emailVerified": True,
+                "credentials": [{"type": "password", "value": os.environ["DEMO_USER_PASSWORD"], "temporary": False}]})
+            _, users = request("GET", f"{realm}/users?username={name}&exact=true", bearer)
+            print(f"seed: created organizer account {name}")
+        user_id = users[0]["id"]
+        _, held = request("GET", f"{realm}/users/{user_id}/role-mappings/realm", bearer)
+        if not any(r["name"] == role_name for r in held):
+            request("POST", f"{realm}/users/{user_id}/role-mappings/realm", bearer, [role])
+            print(f"seed: gave {name} the realm role {role_name}")
+    except (urllib.error.URLError, KeyError) as error:
+        print(f"seed: WARNING: could not prepare the organizer account ({error})")
+
+
+def ensure_guest_users():
+    """The extra participants that fill the full example: created idempotently in the demo realm through
+    Keycloak's admin API (credentials come from the environment). Returns the usernames that exist."""
+    admin = keycloak_admin()
+    if admin is None:
+        print("seed: WARNING: no Keycloak admin access; the guest participants were not created")
+        return []
+    base, bearer = admin
+    try:
+        present = []
+        for name in GUEST_USERS:
+            _, found = request("GET", f"{base}/admin/realms/outdoor-trip/users?username={name}&exact=true", bearer)
+            if not found:
+                request("POST", f"{base}/admin/realms/outdoor-trip/users", bearer, {
+                    "username": name, "email": f"{name}@example.test", "firstName": "Demo", "lastName": "Guest",
+                    "enabled": True, "emailVerified": True,
+                    "credentials": [{"type": "password", "value": os.environ["DEMO_USER_PASSWORD"], "temporary": False}]})
+                print(f"seed: created participant {name}")
+            present.append(name)
+        return present
+    except (urllib.error.URLError, KeyError) as error:
+        print(f"seed: WARNING: could not create the guest participants ({error})")
+        return []
+
+
+def seed_homepage_events(admin, trails, events, restore):
+    by_name = {trail["name"]: trail for trail in trails}
+    now = datetime.now(timezone.utc)
+    result = {}
+    for plan in HOME_EVENTS:
+        event = pick_usable({"key": "home-open", "title": plan["title"]}, events)
+        if event is None:
+            trail = by_name.get(plan["trail"]) or trails[0]
+            start = home_event_start(plan["base"], now)
+            _, event = request("POST", "/api/group-events", admin, {
+                "trailId": trail["id"], "title": plan["title"], "description": plan["description"],
+                "capacity": plan["capacity"],
+                "registrationOpensAt": stamp(now - timedelta(days=1)),
+                "registrationClosesAt": stamp(start - timedelta(hours=2)),
+                "startsAt": stamp(start), "endsAt": stamp(start + timedelta(hours=plan["hours"])),
+            })
+            print(f"seed: homepage event '{plan['title']}' starts {event['startsAt']} (trail {trail['name']})")
+        else:
+            print(f"seed: homepage event '{plan['title']}' already exists")
+        result[plan["title"]] = event
+
+    guests = ensure_guest_users()
+    usernames = [os.environ["DEMO_USERNAME"], os.environ.get("DEMO2_USERNAME", "demo2")] + guests
+    for plan in HOME_EVENTS:
+        event = result[plan["title"]]
+        if plan.get("fill"):
+            fill_event(event, usernames[:plan["capacity"]])
+            if len(usernames) < plan["capacity"]:
+                print(f"seed: WARNING: only {len(usernames)} participants available; '{plan['title']}' is not full")
+        elif restore:
+            for username in (os.environ["DEMO_USERNAME"], os.environ.get("DEMO2_USERNAME", "demo2")):
+                token = sign_in(username)
+                _, state = request("GET", f"/api/group-events/{event['id']}/registrations/me", token)
+                if state["status"] in ("CONFIRMED", "PENDING"):
+                    request("DELETE", f"/api/group-events/{event['id']}/registrations", token)
+                    print(f"seed: released {username}'s seat on '{plan['title']}'")
+    return result
+
+
 def seed_group_events(restore=False):
     admin_name = os.environ.get("DEMO_ADMIN_USERNAME", "demo-admin")
+    ensure_demo_admin()
     try:
         admin = sign_in(admin_name)
     except urllib.error.HTTPError as error:
         print(f"seed: WARNING: could not sign in as {admin_name} ({error.code}); Group Events were "
-              "not added. The Keycloak realm was probably imported before FEATURE-015: run "
-              "scripts/demo-down.sh --reset and scripts/demo-up.sh.")
+              "not added (the realm upgrade needs the Keycloak admin settings in .env.demo; "
+              "otherwise scripts/demo-down.sh --reset and scripts/demo-up.sh).")
         return
 
     # The service may still be starting behind the edge: bounded wait for a readable list.
@@ -320,7 +492,8 @@ def seed_group_events(restore=False):
         sys.exit("seed: the trail catalog is empty; cannot place Group Events on a trail")
     trails = sorted(catalog, key=lambda trail: trail["name"])
 
-    all_events = [event for event in list_events(admin) if event["title"].startswith(EVENT_PREFIX)]
+    every_event = list_events(admin)
+    all_events = [event for event in every_event if event["title"].startswith(EVENT_PREFIX)]
     created = {}
     for index, plan in enumerate(event_plans()):
         event = pick_usable(plan, all_events)
@@ -352,6 +525,8 @@ def seed_group_events(restore=False):
 
     # Fill the full event with the two demo users, through the real join endpoint.
     fill_event(created["full"], [os.environ["DEMO_USERNAME"], os.environ.get("DEMO2_USERNAME", "demo2")])
+
+    seed_homepage_events(admin, trails, every_event, restore)
 
 
 def main():
