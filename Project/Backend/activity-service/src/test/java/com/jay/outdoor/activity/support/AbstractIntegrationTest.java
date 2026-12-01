@@ -21,7 +21,12 @@ import static org.mockito.Mockito.when;
         // exercise the idle threshold change the value on RegistrationConsumerProperties.
         "activity.registration.consumer.min-idle=0ms",
         // Lets the read API tests assert the number of SQL statements (no N+1).
-        "spring.jpa.properties.hibernate.generate_statistics=true"
+        "spring.jpa.properties.hibernate.generate_statistics=true",
+        // The pre-cache read path: these tests mutate rows directly and read them back at once.
+        // The read cache has its own test base (AbstractReadCacheTest) with the cache enabled.
+        "activity.read-cache.enabled=false",
+        "activity.read-cache.relay.poll-enabled=false",
+        "activity.read-cache.reconcile.enabled=false"
 })
 @AutoConfigureMockMvc
 public abstract class AbstractIntegrationTest {
