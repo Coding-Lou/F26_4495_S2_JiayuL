@@ -493,3 +493,37 @@ An independent, read-only code review found no HIGH-severity defect and no path 
 | The `CacheLabControls` comment said "loopback only", but the code had no loopback check | Changed to the actual protection: `activity.perf-lab.enabled` (default false), a shared key, no ingress route, and compose publishes only on 127.0.0.1 |
 
 Recommendations that were not changed (listed as limitations in section 23): recovery after a Redis rollback, the Hikari 30 s connection timeout, edge rate limiting.
+
+## 26. Follow-up engineering tasks (accepted limitations of this release)
+
+These limitations were reviewed and are **accepted for the current release**. None is implemented here. Each is recorded as a task with the reason it matters, a suggested approach, and what "done" means. Kafka and Debezium are out of scope.
+
+### 26.1 Measure the V4 trigger overhead on the registration write path
+- **Why.** The V4 `BEFORE UPDATE` and `AFTER INSERT OR UPDATE` triggers now also run on every `seats_taken` update made by the registration consumer and by cancellations. They add no revision bump and no outbox row for those updates (covered by `seatChangesDoNotAdvanceTheRevisionOrWriteOutboxRows`), but the extra PL/pgSQL cost on the hottest write path was never measured.
+- **Approach.** Run the registration scenarios (S02 flash crowd, S03, S04 sustained k6) with the triggers present and with them temporarily disabled on a throw-away database, same hardware, interleaved trials, and compare fulfilment latency and throughput. Consider restricting the trigger with a `WHEN (OLD.* IS DISTINCT FROM NEW.*)`-style column condition or `UPDATE OF <metadata columns>` so seat-only updates skip it entirely.
+- **Done when.** A recorded run set states the measured overhead (or its absence) with the noise level, and the decision to keep or narrow the triggers is documented.
+
+### 26.2 Review which writes bump the metadata revision
+- **Why.** Cache correctness depends on `revision` changing exactly when cacheable metadata changes. Today `seats_taken` and `updated_at` do not bump it and the listed metadata columns do; every code path that writes `group_events` (registration consumer, compensation, cancel, admin create) should be confirmed against that rule, and any future edit endpoint must keep it.
+- **Approach.** Enumerate all writers of `group_events`; for each, add or confirm a test in `EventRevisionTriggerTests` for "bumps" or "does not bump" and the matching outbox row.
+- **Done when.** Every writer is listed with its expected revision behaviour and a test; a missed bump or an unneeded bump is a failing test.
+
+### 26.3 Add rate limiting to the public read API
+- **Why.** `GET /api/group-events` and `GET /api/group-events/{id}` are public. A flood of random UUIDs costs two PostgreSQL statements per id after its zero fence expires (C12: about 2000 database loads for 1000 ids), is bounded only by the origin bulkhead (8 permits per JVM), and can make uncached reads answer `503 EVENT_READ_UNAVAILABLE`.
+- **Approach.** Per-client limits at the edge or gateway (the gateway is currently an empty shell, so the edge proxy in `deploy/local-demo/edge/nginx.conf` and the cluster ingress are the candidates), with a stricter limit for ids that miss. Optionally a Bloom filter of existing ids.
+- **Done when.** A lab experiment shows a random-id flood is rejected at the edge with 429 before it reaches the bulkhead, and normal reads are unaffected.
+
+### 26.4 Review the Hikari connection timeout and the timeout budgets
+- **Why.** Hikari's `connection-timeout` defaults to 30 s and is not bounded by the 3 s bulkhead `acquire-timeout`, the 3 s query timeout, or the 300 ms Redis command timeout. A thread holding a bulkhead permit can wait up to 30 s for a pooled connection (at most 8 threads), far above the documented 3 s.
+- **Approach.** Write one end-to-end budget for a read (client, edge, servlet, bulkhead, pool, query, Redis), then set `spring.datasource.hikari.connection-timeout` and the other timeouts consistently, and add a test or lab case with an exhausted pool.
+- **Done when.** The worst-case latency of a saturated read is documented and tested, and no layer waits longer than the layer above it.
+
+### 26.5 Document Redis snapshot restoration and cache namespace rotation
+- **Why.** If Redis is restored from an older snapshot or AOF, a fence behind the database can let stale L2 entries live until their TTL (180 s, plus or minus 20 %), and already-published outbox rows are not re-applied.
+- **Approach.** A short runbook: after any restore, flush, or incompatible schema change, change `activity.read-cache.namespace` from `otc:read-cache:v1` to `v2` on every instance (rolling restart), let the old keys expire, and verify with the lab that a cold read rebuilds from PostgreSQL. State that the admission keys (`groupevent:*`) must never be flushed by this procedure.
+- **Done when.** The runbook exists in the operations documentation and has been rehearsed once on the local stack.
+
+### 26.6 Repeat sustained benchmarks in a more stable environment
+- **Why.** C09 is INCONCLUSIVE: on a shared laptop the load generator dropped iterations, and latency percentiles moved between runs (for example the C04 P95 of the full configuration versus uncached differed between runs). During integration the independent database cross-check also reported INCONCLUSIVE for C01 (`20261130-222745-c01-c9ce`) and twice for C04-50 (`20261130-222845-c04-1bf3`, `20261130-223434-c04-ef1e`) because the database's own background scan rate had risen from about 0.6 to about 3.8 scans per second on `group_events`. Stopping a replica did not change that rate, so it did not come from the activity replicas, and its source was not identified. Every application-side invariant passed in those runs.
+- **Approach.** A dedicated host (or a cloud VM only if separately authorised), no other workload, longer trials (at least 60 s after warm-up), at least five interleaved trials, and the acceptance criteria already written in the C09 scenario. Identify and silence the background source before relying on the database cross-check.
+- **Done when.** C09 yields a result under its documented criteria (PASS or FAIL, not INCONCLUSIVE) and the report states the environment.

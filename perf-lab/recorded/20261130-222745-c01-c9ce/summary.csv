@@ -1,0 +1,27 @@
+section,name,value,detail
+run,runId,20261130-222745-c01-c9ce,
+run,scenario,C01 Cold cache,
+run,status,INCONCLUSIVE,
+run,startedAt,2026-12-01T06:27:45.708Z,
+run,durationMs,58533,
+run,gitCommit,b2ec72dbc1c5,
+kpi,totalReads,10,
+kpi,hitRatioPct,0,
+kpi,l0Hits,0,
+kpi,l1Hits,0,
+kpi,l2Hits,0,
+kpi,originLoads,10,
+kpi,singleFlightLeaders,10,
+kpi,distributedLeaders,10,
+kpi,coalescedRequests,0,
+kpi,lockAcquisitions,10,
+kpi,fenceRejections,0,
+kpi,readP95Ms,30,
+kpi,readP99Ms,30,
+http.byStatus,200,10,
+invariant,COLD_MISS_EVERY_LAYER,PASS,"10 miss per layer, 0 hits | L0 miss 10/hit 0; L1 miss 10/hit 0; L2 miss 10/hit 0 | Application counters (per-replica before/after delta)"
+invariant,ONE_ORIGIN_LOAD_PER_EVENT,PASS,"10 metadata load(s) | metadata 10, seat count 10, revision 0 (10 read(s) sent) | Application counters (per-replica before/after delta)"
+invariant,POPULATED_WITH_DB_REVISION,PASS,"L1 revision = L2 revision = fence = PostgreSQL revision (1) | L1 1 / L2 1 / fence 1 / PG 1; L1 1 / L2 1 / fence 1 / PG 1; L1 1 / L2 1 / fence 1 / PG 1; ... (10) | Replica lab state endpoint (L1, L2, fence)"
+invariant,POPULATION_ACCEPTED,PASS,"accepted 10, rejected 0 | accepted 10, rejected 0, fence recovery 0 | Application counters (per-replica before/after delta)"
+invariant,RESPONSE_CORRECT,PASS,"HTTP 200 with the event id and status OPEN | {""200"":10}; cold 30 ms, 5.5 ms, 5 ms vs warm 4.8 ms, 4.4 ms, 2.7 ms | HTTP responses"
+invariant,DB_EVIDENCE,INCONCLUSIVE,"group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable) | cold reads (10): database counted 96 group_events table scans in 14 s (background about 47), the application 20 origin loads; difference 29 exceeds +-18 | PostgreSQL statistics (pg_stat_user_tables)"
