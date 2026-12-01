@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the four Performance Lab Grafana dashboards (Python standard library only).
+"""Generates the six Performance Lab Grafana dashboards (Python standard library only).
 
     python3 deploy/perf-lab/grafana/build_dashboards.py
 
@@ -143,7 +143,9 @@ class Board:
             "timepicker": {"refresh_intervals": ["5s", "10s", "30s", "1m"]},
             "templating": {"list": self.variables}, "annotations": {"list": []},
             "links": [{"type": "dashboards", "title": "Performance Lab", "tags": ["performance-lab"],
-                       "asDropdown": True, "includeVars": False, "keepTime": True}],
+                       "asDropdown": True, "includeVars": False, "keepTime": True}]
+                     + ([{"type": "dashboards", "title": "Cache dashboards (same time range)", "tags": ["cache"],
+                          "asDropdown": True, "includeVars": True, "keepTime": True}] if "cache" in self.tags else []),
             "panels": self.panels,
         }
 
@@ -560,8 +562,285 @@ def infra():
     return b.build()
 
 
+# =============================================================================================
+# Multi-layer cache dashboards (Group Event read path: L0 request scope, L1 Caffeine, L2 Redis,
+# L3 PostgreSQL). Prometheus names are the Micrometer names of readcache/ReadCacheMetrics.java.
+# =============================================================================================
+CSEL = APP + ',instance=~"$instance"'
+INSTANCE_VAR = {
+    "name": "instance", "label": "activity-service instance", "type": "query", "datasource": DS,
+    "query": {"query": 'label_values(otc_cache_reads_total{application="activity-service"}, instance)', "refId": "inst"},
+    "refresh": 2, "includeAll": True, "multi": True, "allValue": ".*",
+    "current": {"selected": True, "text": "All", "value": "$__all"}, "options": [],
+    "description": "Every replica of activity-service (scripts/perf-lab-up.sh --instances 2). Each has its own Caffeine, "
+                   "the same Redis and PostgreSQL.",
+}
+READ_URI = 'uri="/api/group-events/{eventId}",method="GET"'
+X_DETAIL = ',resource="event_detail"'
+X_LAYERS = ',layer=~"l0|l1|l2"'
+X_COALESCED = ',source="coalesced"'
+
+
+def c_rate(metric, extra=""):
+    return f"rate({metric}{{{CSEL}{extra}}}[{RATE}])"
+
+
+def c_inc(metric, extra=""):
+    return f"sum(increase({metric}{{{CSEL}{extra}}}[$__range]))"
+
+
+def c_zero(expr):
+    """Counters appear on first use: show a measured 0 while the replica is up, N/A when it is not scraped."""
+    return f'({expr}) or (sum(up{{job="activity-service",instance=~"$instance"}}) * 0)'
+
+
+def layer_ratio(layer):
+    tot = c_inc("otc_cache_requests_total", f',layer="{layer}",outcome=~"hit|miss"')
+    hit = c_inc("otc_cache_requests_total", f',layer="{layer}",outcome="hit"')
+    return f"100 * (({hit}) or (({tot}) * 0)) / clamp_min({tot}, 1)"
+
+
+def hq(q, bucket, extra="", by=""):
+    grp = "le" + ("," + by if by else "")
+    return f"histogram_quantile({q}, sum by ({grp}) (rate({bucket}{{{CSEL}{extra}}}[{RATE}])))"
+
+
+def cache_perf():
+    b = Board("otc-cache-performance", "5 - Multi-Layer Cache Performance",
+              "Group Event detail read path: L0 request scope, L1 Caffeine, L2 Redis, L3 PostgreSQL. Hit ratios, origin "
+              "(PostgreSQL) load, latency. All series come from the activity-service replicas chosen by Instance.",
+              ["cache"], [INSTANCE_VAR])
+    b.text("How to read this dashboard",
+           "**Per-layer hit ratio** = hits / (hits + misses) of that layer *only for the requests that reached it* "
+           "(L2 only sees L1 misses). **End-to-end cache effectiveness** = share of logical reads that did NOT cause a "
+           "PostgreSQL origin load (coalesced followers count as served without a load). **Origin loads** are statements "
+           "really sent to PostgreSQL by the cache; they are not all database activity (registrations are separate). "
+           "Counters are application-wide for the chosen replicas; the Lab's recorded runs hold the per-experiment numbers. "
+           "A panel shows N/A, never 0, when nothing has been measured.\n\n"
+           "**Time window matters.** Every figure covers the time range selected at the top right, and the default range mixes "
+           "whatever ran in it: warm reads, cold stampedes, and the Lab's deliberately UNCACHED / UNCOALESCED strategies. A "
+           "whole-hour aggregate is therefore NOT the performance of the cached path. To inspect one experiment, open its "
+           "recorded run in the Lab and press *View in Grafana*: it opens this dashboard with that run's absolute "
+           "from/to (run start minus 5 s, run end plus 15 s).", h=6)
+
+    b.row("Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)")
+    reads = c_inc("otc_cache_reads_total")
+    origin = c_inc("otc_cache_reads_total", ',source="origin"')
+    b.stat("End-to-end cache effectiveness (selected range)",
+           f"100 * (1 - (({origin}) or (({reads}) * 0)) / clamp_min({reads}, 1))", unit="percent", decimals=1,
+           desc="Share of logical event-detail reads that caused no PostgreSQL origin load (L0, L1, L2 hits and coalesced followers) in the SELECTED range. "
+                "It includes any UNCACHED or UNCOALESCED Lab strategy that ran in the range; use a Lab run's own time window for one experiment.",
+           thresholds=steps((None, RED), (50, YELLOW), (90, GREEN)), w=3)
+    b.stat("L0 hit ratio", layer_ratio("l0"), unit="percent", decimals=1,
+           desc="Request-scoped cache. The detail endpoint reads once per request, so L0 only hits in request compositions "
+                "that read the same resource twice (see the design document).", thresholds=steps((None, BLUE)), w=3)
+    b.stat("L1 hit ratio (Caffeine)", layer_ratio("l1"), unit="percent", decimals=1,
+           desc="Hits / (hits + misses) of the JVM-local Caffeine cache.", thresholds=steps((None, RED), (50, YELLOW), (90, GREEN)), w=3)
+    b.stat("L2 hit ratio (Redis)", layer_ratio("l2"), unit="percent", decimals=1,
+           desc="Of the reads that missed L1 and reached Redis, the share found there. Redis errors are not counted as misses.",
+           thresholds=steps((None, BLUE)), w=3)
+    b.stat("Metadata origin loads/s (event_detail only)", c_zero(f"sum({c_rate('otc_cache_origin_loads_total', X_DETAIL)})"),
+           unit="ops", decimals=2, desc="Metadata loads only: cache misses that reached the origin. NOT fence-recovery queries (event_revision) and NOT all database activity; see the PostgreSQL work row.",
+           thresholds=steps((None, GREEN), (5, YELLOW), (20, RED)), w=3)
+    b.stat("Read requests/s", f"sum(rate(http_server_requests_seconds_count{{{CSEL},{READ_URI}}}[{RATE}]))", unit="reqps",
+           decimals=1, desc="GET /api/group-events/{eventId} as seen by Spring MVC (application-wide).", thresholds=steps((None, BLUE)), w=3)
+    b.stat("Read P95 latency", hq(0.95, "http_server_requests_seconds_bucket", "," + READ_URI), unit="s", decimals=4,
+           desc="Server-side latency of the event detail endpoint (excludes the client and the edge).", thresholds=steps((None, GREEN), (0.1, YELLOW), (0.5, RED)), w=3)
+    b.stat("Read P99 latency", hq(0.99, "http_server_requests_seconds_bucket", "," + READ_URI), unit="s", decimals=4,
+           desc="99th percentile of the same endpoint; the tail is where cache rebuilds show.", thresholds=steps((None, GREEN), (0.25, YELLOW), (1, RED)), w=3)
+
+    b.row("Where reads are served")
+    b.ts("Logical reads by serving layer (reads/s)",
+         [(f"sum by (source) ({c_rate('otc_cache_reads_total')})", "{{source}}")], unit="ops", w=12, stack=True, draw="bars", fill=70,
+         desc="source: l0 (request scope), l1 (Caffeine), l2 (Redis), origin (PostgreSQL), coalesced (follower of a rebuild leader).")
+    b.ts("Cache lookups: hits and misses per layer (/s)",
+         [(f"sum by (layer, outcome) ({c_rate('otc_cache_requests_total', X_LAYERS)})", "{{layer}} {{outcome}}")],
+         unit="ops", w=12, desc="outcome=error means the layer could not answer (for L2: Redis unavailable); it is not a miss.")
+    def hit_ratio(layer):
+        hit = "sum(" + c_rate("otc_cache_requests_total", ',layer="' + layer + '",outcome="hit"') + ")"
+        tot = "sum(" + c_rate("otc_cache_requests_total", ',layer="' + layer + '",outcome=~"hit|miss"') + ")"
+        return "100 * " + hit + " / clamp_min(" + tot + ", 1e-9)"
+    origin_reads = "sum(" + c_rate("otc_cache_reads_total", ',source="origin"') + ")"
+    all_reads = "sum(" + c_rate("otc_cache_reads_total") + ")"
+    b.ts("Cache hit ratios over time (per layer and end-to-end)",
+         [(hit_ratio("l1"), "L1 Caffeine hit ratio"), (hit_ratio("l2"), "L2 Redis hit ratio (of reads that missed L1)"),
+          ("100 * (1 - " + origin_reads + " / clamp_min(" + all_reads + ", 1e-9))", "end-to-end: reads with no origin load")], unit="percent", w=12, minimum=0, maximum=100,
+         desc="Rate-based, so each point describes that moment, not the whole range. A drop to 0 % while load continues is usually a "
+              "Lab strategy switch (UNCACHED) or a cold burst, not a defect. Per-layer ratios only count requests that reached the layer.")
+
+    b.row("PostgreSQL work: four different measurements (do not add them up)")
+    def ev(r):
+        return "sum(" + c_rate("otc_cache_origin_loads_total", ',resource="' + r + '"') + ")"
+    b.ts("1. Metadata origin loads (event_detail) /s", [(c_zero(ev("event_detail")), "metadata loads")], unit="ops", w=6,
+         desc="One SELECT of the event payload and revision for a cache miss that reached the origin. This is the number the single-flight "
+              "experiments (C04, C05) count.")
+    b.ts("2. Fence-recovery queries (event_revision) /s", [(c_zero(ev("event_revision")), "revision queries")], unit="ops", w=6,
+         desc="A second, small SELECT (revision only) made when the Redis fence of a key is missing: the first population of every key, "
+              "a Redis restart or eviction, and every unknown id once. It is NOT a metadata load, but it is a real database query.")
+    b.ts("3. All statements issued by the cache /s",
+         [(f"sum by (resource) ({c_rate('otc_cache_origin_loads_total')})", "{{resource}}")], unit="ops", w=6, stack=True,
+         desc="Everything the cache sent to PostgreSQL: event_detail, event_revision (fence recovery), event_seats (1 s seat cache), "
+              "event_list (list cache). Registrations and admin writes are not in this panel.")
+    b.ts("4. Actual PostgreSQL scans of group_events /s (database-side)",
+         [('sum(rate(pg_stat_user_tables_seq_scan{relname="group_events"}[$__rate_interval])) '
+           '+ sum(rate(pg_stat_user_tables_idx_scan{relname="group_events"}[$__rate_interval]))', "seq_scan + idx_scan")],
+         unit="ops", w=6,
+         desc="Counted by PostgreSQL itself (postgres exporter, independent of the application). The table is tiny, so scans are mostly "
+              "sequential. It includes registrations, admin calls and about 0.6/s of exporter background, and PostgreSQL flushes statistics "
+              "of idle backends only every ~10 s, so it lags and is a cross-check of the order of magnitude, not an exact match of panels 1 to 3.")
+    b.ts("Metadata origin load duration (P50 / P95 / P99)",
+         [(hq(q, "otc_cache_origin_load_duration_seconds_bucket", ',resource="event_detail"'), f"p{int(q * 100)}") for q in (0.5, 0.95, 0.99)],
+         unit="s", w=12, desc="Time of the PostgreSQL statement that loads one event (payload and revision in one query).")
+
+    b.row("Latency")
+    b.ts("Event detail API latency (P50 / P95 / P99)",
+         [(hq(q, "http_server_requests_seconds_bucket", "," + READ_URI), f"p{int(q * 100)}") for q in (0.5, 0.95, 0.99)],
+         unit="s", w=12, desc="Server-side, all replicas selected. Compare a cold key (rebuild) with a warm key (L1).")
+    b.ts("Read duration by serving layer (P95)",
+         [(hq(0.95, "otc_cache_read_duration_seconds_bucket", "", "source"), "{{source}}")], unit="s", w=12,
+         desc="Time inside the cache orchestrator by the layer that served the read.")
+    b.ts("Cache rebuild duration (leader, P50 / P95 / P99)",
+         [(hq(q, "otc_cache_rebuild_duration_seconds_bucket", "", "scope"), f"p{int(q * 100)} {{{{scope}}}}") for q in (0.5, 0.95, 0.99)],
+         unit="s", w=12, desc="Local scope: whole rebuild in one JVM. Distributed scope: while holding the Redis lock.")
+    b.ts("Redis read-cache latency (GET, P50 / P95 / P99)",
+         [(hq(q, "otc_cache_redis_latency_seconds_bucket", ',op="get"'), f"p{int(q * 100)}") for q in (0.5, 0.95, 0.99)],
+         unit="s", w=12, desc="Latency of the dedicated read-cache Redis connection (bounded command timeout 300 ms).")
+
+    b.row("Caffeine (L1)")
+    b.ts("Caffeine estimated size", [(f'max by (cache, instance) (cache_size{{application="activity-service",instance=~"$instance",cache=~"otc_event.*"}})',
+                                     "{{cache}} {{instance}}")], w=8,
+         desc="Entries held by each replica's Caffeine. event_detail is bounded by activity.read-cache.l1.max-size (5000).")
+    b.ts("Caffeine evictions (/s)", [(f'sum by (cache) (rate(cache_evictions_total{{application="activity-service",instance=~"$instance",cache=~"otc_event.*"}}[{RATE}]))',
+                                     "{{cache}}")], unit="ops", w=8, desc="Size or expiry evictions reported by Caffeine itself.")
+    b.ts("Caffeine native hit ratio",
+         [(f'100 * sum by (cache) (rate(cache_gets_total{{application="activity-service",instance=~"$instance",cache=~"otc_event.*",result="hit"}}[{RATE}])) '
+           f'/ clamp_min(sum by (cache) (rate(cache_gets_total{{application="activity-service",instance=~"$instance",cache=~"otc_event.*",result=~"hit|miss"}}[{RATE}])), 1e-9)',
+           "{{cache}}")], unit="percent", w=8, minimum=0, maximum=100,
+         desc="Caffeine's own statistics (a cross-check of the per-layer counters). The seat cache is loaded through get(key, loader).")
+
+    b.row("Degradation")
+    b.ts("Redis fallbacks to PostgreSQL (/s)", [(f"sum by (reason) ({c_rate('otc_cache_fallback_origin_total')})", "{{reason}}")], unit="ops", w=8,
+         desc="Origin loads made because Redis could not serve or coordinate: redis_unavailable, lock_timeout, local_wait_timeout.")
+    b.ts("Read-cache Redis errors (/s)", [(f"sum by (op) ({c_rate('otc_cache_redis_errors_total')})", "{{op}}")], unit="ops", w=8,
+         desc="Failed or timed-out read-cache Redis calls by operation. circuit_open = skipped while the circuit breaker is open.")
+    b.ts("Origin bulkhead refusals (/s)", [(f"sum({c_rate('otc_cache_fallback_rejected_total')})", "refused loads")], unit="ops", w=8,
+         desc="Origin loads refused because every permit was busy (HTTP 503 EVENT_READ_UNAVAILABLE): the database is protected.")
+    return b.build()
+
+
+def cache_reliability():
+    b = Board("otc-cache-reliability", "6 - Cache Reliability and Consistency",
+              "Single-flight rebuilds, distributed lock, version fence, reliable invalidation and Redis degradation of the "
+              "Group Event read cache.", ["cache"], [INSTANCE_VAR])
+    b.text("How to read this dashboard",
+           "These are **application-wide** counters of the selected replicas, not experiment-specific results: a rate "
+           "is drawn from the moment its first event happens. The Lab's invariant tables (recorded verifier artifacts) hold the "
+           "per-experiment PASS/FAIL verdicts; Prometheus does not contain them, so they are not drawn here. "
+           "**Version fence**: a population older than the highest committed revision is rejected (stale_version) and a "
+           "lock holder that lost its lease cannot write (not_owner).\n\n"
+           "**Time window matters.** Figures cover the selected range, which may contain several experiments and Lab-injected "
+           "faults (Redis fault, dropped invalidations, forced strategies). To inspect one experiment open its recorded run in the Lab and "
+           "press *View in Grafana*: it opens the matching dashboard with that run's absolute from/to. Do not read a whole-hour view as "
+           "steady-state behaviour.", h=6)
+
+    b.row("Local single-flight (one rebuild leader per key inside one JVM)")
+    b.ts("Local leaders and followers (/s)",
+         [("sum(" + c_rate("otc_cache_rebuild_leaders_total", ',scope="local"') + ")", "leaders (local)"),
+          ("sum(" + c_rate("otc_cache_rebuild_followers_total", ',scope="local"') + ")", "followers (local)")], unit="ops", w=8,
+         desc="Callers inside one JVM share one leader per key. Followers are reads served without their own origin load.")
+    b.ts("Coalesced reads (/s) and rebuilds in flight",
+         [(f"sum({c_rate('otc_cache_reads_total', X_COALESCED)})", "coalesced reads/s"),
+          (f'sum(otc_cache_rebuild_inflight{{{CSEL}}})', "local rebuilds in flight")], w=8,
+         desc="Reads answered by a leader that was already rebuilding. In-flight is a gauge: it must return to 0.")
+    b.ts("Rebuild failures (/s)", [(f"sum by (scope) ({c_rate('otc_cache_rebuild_failures_total')})", "{{scope}}")], unit="ops", w=8,
+         desc="A leader whose origin load or population failed (local or distributed scope). A failure is never cached and never poisons later callers.",
+         thresholds=steps((None, GREEN), (0.01, RED)))
+
+    b.row("Distributed single-flight (Redis SET NX PX + ownership token, across instances)")
+    b.ts("Distributed leaders and followers (/s)",
+         [("sum(" + c_rate("otc_cache_rebuild_leaders_total", ',scope="distributed"') + ")", "leaders (lock holders)"),
+          ("sum(" + c_rate("otc_cache_rebuild_followers_total", ',scope="distributed"') + ")", "followers (waited for the holder)")], unit="ops", w=8,
+         desc="Distributed leader = the instance that holds the Redis lock and loads PostgreSQL. Followers (other instances, or other callers after the local leader) wait for its entry in Redis.")
+    b.ts("Lock acquisitions, contention, timeouts (/s)",
+         [(f"sum({c_rate('otc_cache_lock_acquired_total')})", "acquired"),
+          (f"sum({c_rate('otc_cache_lock_contention_total')})", "contention (lock held by another)"),
+          (f"sum({c_rate('otc_cache_lock_timeout_total')})", "timeouts")], unit="ops", w=8,
+         desc="Contention is normal during a stampede across instances; timeouts fall back to one bounded origin load.")
+    b.ts("Lock wait duration (P50 / P95 / P99)",
+         [(hq(q, "otc_cache_lock_wait_duration_seconds_bucket"), f"p{int(q * 100)}") for q in (0.5, 0.95, 0.99)], unit="s", w=8,
+         desc="How long a follower waited for the lock holder's entry to appear in Redis.")
+    b.ts("Ownership rejections (/s)", [(f"sum by (where) ({c_rate('otc_cache_lock_ownership_rejected_total')})", "{{where}}")], unit="ops", w=8,
+         desc="populate: a former lock holder tried to write after its lease expired. release: it tried to delete a lock it no longer owns.")
+
+    b.row("Version fence (monotonic revision)")
+    b.ts("Fence outcomes (/s)",
+         [(f"sum({c_rate('otc_cache_fence_accepted_total')})", "population accepted"),
+          (f"sum({c_rate('otc_cache_fence_advanced_total')})", "fence advanced by a population"),
+          (f"sum by (reason) ({c_rate('otc_cache_fence_rejected_total')})", "rejected: {{reason}}")], unit="ops", w=12,
+         desc="rejected stale_version = an older rebuild result arrived after a newer revision was committed; superseded = Redis already "
+              "holds a newer entry; not_owner = the lock lease was lost.")
+    b.ts("Fence recoveries (/s)", [(f"sum({c_rate('otc_cache_fence_recovery_total')})", "fence re-initialised from PostgreSQL")], unit="ops", w=12,
+         desc="A missing fence (Redis restart or eviction) is never trusted: it is rebuilt from the database revision.")
+
+    b.row("Reliable invalidation (outbox -> Redis fence -> pub/sub -> Caffeine)")
+    b.ts("Invalidations published and processed (/s)",
+         [(f"sum({c_rate('otc_cache_invalidation_published_total')})", "published by the relay"),
+          (f"sum by (source) ({c_rate('otc_cache_invalidation_processed_total')})", "processed: {{source}}")], unit="ops", w=8,
+         desc="source relay = applied by the instance that relays the outbox; pubsub = received from another instance; "
+              "reconcile = removed by the anti-entropy sweep (a missed message was healed).")
+    b.ts("Invalidation lag, commit to applied (P50 / P95 / P99)",
+         [(hq(q, "otc_cache_invalidation_lag_seconds_bucket"), f"p{int(q * 100)}") for q in (0.5, 0.95, 0.99)], unit="s", w=8,
+         desc="From the database commit of a change to a JVM applying its invalidation (clocks of the same host).")
+    b.ts("Outbox backlog and failures",
+         [(f"sum(otc_cache_invalidation_outbox_pending{{{CSEL}}})", "outbox rows seen unpublished"),
+          (f"sum by (stage) ({c_rate('otc_cache_invalidation_failed_total')})", "failed: {{stage}}")], w=8,
+         desc="Pending is the last relay batch size. Failures (relay: Redis unavailable, the batch is retried) leave the rows in the outbox.",
+         thresholds=steps((None, GREEN), (50, RED)))
+
+    b.row("Redis degradation and negative caching")
+    b.ts("Read-cache Redis errors (/s)", [(f"sum by (op) ({c_rate('otc_cache_redis_errors_total')})", "{{op}}")], unit="ops", w=8,
+         desc="Failed or timed-out read-cache Redis calls; the registration admission connection is separate and is not counted here.")
+    b.ts("Fallback origin loads (/s)", [(f"sum by (reason) ({c_rate('otc_cache_fallback_origin_total')})", "{{reason}}")], unit="ops", w=8,
+         desc="Bounded PostgreSQL loads made when Redis could not be used.")
+    b.ts("Negative cache hits (/s)", [(f"sum by (layer) ({c_rate('otc_cache_negative_hits_total')})", "{{layer}}")], unit="ops", w=8,
+         desc="Reads of a non-existent event answered from a short-lived negative entry (cache penetration protection).")
+
+    RD = f'{CSEL},uri="/api/group-events/{{eventId}}",method="GET"'
+    RG = f'{CSEL},method="POST",uri=~"/api/group-events/.*/registrations"'
+    st = lambda sel, status: f"sum(rate(http_server_requests_seconds_count{{{sel},{status}}}[{RATE}]))"
+    b.row("Outcomes: infrastructure errors versus expected business rejections")
+    b.ts("Event read endpoint outcomes (/s)",
+         [(st(RD, 'status="200"'), "200 served"),
+          (st(RD, 'status="404"'), "404 EVENT_NOT_FOUND (expected business answer)"),
+          (st(RD, 'status=~"5.."'), "5xx infrastructure error (503 = DB bulkhead refusal)")], unit="ops", w=8,
+         desc="A 404 for an unknown id is a correct answer (and what the penetration experiment sends); only 5xx counts as an infrastructure failure.")
+    b.ts("Registration endpoint outcomes (/s)",
+         [(st(RG, 'status=~"2.."'), "2xx accepted (202 QUEUED, 200 existing)"),
+          (st(RG, 'status="409"'), "409 FULL / NOT_OPEN / CLOSED / CANCELLED (expected business rejection)"),
+          (st(RG, 'status=~"401|403"'), "401 / 403 security rejection"),
+          (st(RG, 'status=~"5.."'), "5xx infrastructure error (e.g. 503 Redis admission unavailable)")], unit="ops", w=8,
+         desc="Registration admission is NOT served from the read cache. 409 is the authoritative decision of Redis Lua / PostgreSQL, not an error.")
+    b.ts("Cache-side infrastructure errors (/s)",
+         [(f"sum({c_rate('otc_cache_redis_errors_total')})", "read-cache Redis errors (injected by C08 when the Lab fault is on)"),
+          (f"sum({c_rate('otc_cache_fallback_rejected_total')})", "origin bulkhead refusals"),
+          (f"sum({c_rate('otc_cache_rebuild_failures_total')})", "rebuild failures"),
+          ("sum(" + c_rate("otc_cache_invalidation_failed_total", ',stage!="dropped_by_lab"') + ")", "invalidation failures (real)"),
+          ("sum(" + c_rate("otc_cache_invalidation_failed_total", ',stage="dropped_by_lab"') + ")", "invalidations dropped by the Lab (simulated, C11)")],
+         unit="ops", w=8,
+         desc="Separate from business rejections. Lab-injected faults are labelled so they are not mistaken for real failures.")
+
+    b.row("Experiment verification")
+    b.text("Where the experiment results are",
+           "Per-experiment correctness verdicts (C01 to C12), with their evidence and timestamps, are produced by the Performance "
+           "Lab's independent verifier and saved as recorded runs. They are intentionally not Prometheus series, so this dashboard "
+           "does not show them (N/A rather than an invented panel). Open the Lab at http://127.0.0.1:8099 and choose "
+           "*Cache Performance and Consistency*.", h=3)
+    return b.build()
+
+
 BOARDS = [("01-group-event-business-correctness.json", business), ("02-load-test-and-api-performance.json", load),
-          ("03-redis-streams-and-reliability.json", streams), ("04-application-and-infrastructure.json", infra)]
+          ("03-redis-streams-and-reliability.json", streams), ("04-application-and-infrastructure.json", infra),
+          ("05-multi-layer-cache-performance.json", cache_perf), ("06-cache-reliability-and-consistency.json", cache_reliability)]
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

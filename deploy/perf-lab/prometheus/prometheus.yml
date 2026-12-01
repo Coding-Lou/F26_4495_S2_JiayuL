@@ -10,8 +10,13 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     scrape_interval: 5s
     scrape_timeout: 4s
-    static_configs:
-      - targets: ["activity-service:8084"]
+    # Every replica of activity-service (scripts/perf-lab-up.sh --instances N): the service name
+    # resolves to one A record per container, and each becomes its own target (label instance).
+    dns_sd_configs:
+      - names: ["activity-service"]
+        type: A
+        port: 8084
+        refresh_interval: 5s
 
   - job_name: postgres-exporter
     static_configs:

@@ -51,7 +51,7 @@ lab_compose rm -f prometheus grafana postgres-exporter redis-exporter k6 2>/dev/
 
 echo "Restoring activity-service to the plain demo configuration (restarts it once)..."
 docker compose --env-file "$ENV_DEMO" -f "$DEMO/docker-compose.demo.yml" \
-  up -d --no-deps --wait --wait-timeout 300 activity-service
+  up -d --no-deps --wait --wait-timeout 300 --scale activity-service=1 activity-service
 
 cat <<INFO
 

@@ -3,6 +3,9 @@
 #
 #   scripts/perf-lab-up.sh            reuse the existing images
 #   scripts/perf-lab-up.sh --build    also rebuild the activity-service image first
+#   scripts/perf-lab-up.sh --instances 2   run TWO activity-service replicas (same image and config,
+#                                     shared PostgreSQL and Redis, independent Caffeine caches):
+#                                     127.0.0.1:8084 and 127.0.0.1:8085 (cache experiments C05, C07, C10)
 #
 # It adds Prometheus, Grafana, postgres-exporter and redis-exporter to the demo's Compose project
 # and RESTARTS activity-service once (the lab publishes it on 127.0.0.1:8084, enables the
@@ -22,13 +25,18 @@ PROJECT="${COMPOSE_PROJECT_NAME:-outdoor-demo}"
 export COMPOSE_PROJECT_NAME="$PROJECT"
 
 BUILD=0
-for arg in "$@"; do
-  case "$arg" in
+INSTANCES=1
+while [ $# -gt 0 ]; do
+  case "$1" in
     --build) BUILD=1 ;;
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "Unknown option: $arg (see --help)" >&2; exit 2 ;;
+    --instances) shift; INSTANCES="${1:-}" ;;
+    --instances=*) INSTANCES="${1#--instances=}" ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
+  shift
 done
+case "$INSTANCES" in 1|2) ;; *) echo "--instances must be 1 or 2" >&2; exit 2 ;; esac
 
 if ! docker info >/dev/null 2>&1; then
   echo "Docker is not running. Start Docker Desktop (or the Docker daemon) and try again." >&2
@@ -141,7 +149,7 @@ if [ "$WANT_HASH" != "$HAVE_HASH" ] || { [ -n "$WANT_IMAGE" ] && [ "$WANT_IMAGE"
 else
   echo "activity-service already runs with the lab configuration; not restarted."
 fi
-lab_compose up -d --no-deps --wait --wait-timeout 300 activity-service
+lab_compose up -d --no-deps --wait --wait-timeout 300 --scale "activity-service=${INSTANCES}" activity-service
 
 # --- Monitoring services ----------------------------------------------------------------------
 echo "Starting Prometheus, Grafana and the exporters..."
@@ -155,6 +163,7 @@ Performance Lab monitoring is running (Compose project: ${PROJECT}).
   Grafana          http://localhost:3001    user: admin   (password stored in deploy/perf-lab/.env.perf)
   Prometheus       http://localhost:9091
   activity-service http://127.0.0.1:8084    (loopback only; /actuator/prometheus, fault switch needs the lab key)
+                   ${INSTANCES} replica(s); a second one, if started (--instances 2), is on http://127.0.0.1:8085
   Application      http://localhost:${DEMO_WEB_PORT:-3000}
 
 k6 is on demand (not started here):

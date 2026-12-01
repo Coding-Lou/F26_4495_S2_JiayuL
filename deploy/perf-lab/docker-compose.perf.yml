@@ -9,14 +9,16 @@
 # Relative paths below are resolved against deploy/local-demo/ (the first -f file's directory).
 # The project name comes from COMPOSE_PROJECT_NAME (default outdoor-demo).
 #
-# What it changes in the application: ONLY activity-service (published on 127.0.0.1:8084, the
-# test-only fault switch enabled, a short stream min-idle). Everything else is added services.
+# What it changes in the application: ONLY activity-service (published on 127.0.0.1:8084 and, with
+# --instances 2, 127.0.0.1:8085; the test-only fault switch enabled, a short stream min-idle). Everything else is added services.
 # Nothing here is part of the product or of a production deployment.
 
 services:
   activity-service:
     ports:
-      - "127.0.0.1:8084:8084"
+      # A range: with one replica it is 8084; scripts/perf-lab-up.sh --instances 2 starts a second
+      # replica of the SAME service (identical image and configuration) on 8085. Loopback only.
+      - "127.0.0.1:8084-8085:8084"
     environment:
       # Test-only fault switch (/internal/perf-lab/**, header X-Perf-Lab-Key). Not routed by the
       # edge; reachable only on the loopback port above. Required: no default on purpose.

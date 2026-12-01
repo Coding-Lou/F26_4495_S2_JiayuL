@@ -4,7 +4,7 @@ which panels return data (stdlib only).
 
     python3 deploy/perf-lab/grafana/check_panels.py [--prometheus http://127.0.0.1:9091] [--range 15m]
 
-Variables are replaced the way a default dashboard load does: $scope=perf_lab, $run=.*,
+Variables are replaced the way a default dashboard load does: $scope=perf_lab, $run=.*, $instance=.*,
 $__rate_interval=1m, $__range=<range>. Output: one line per panel, DATA / EMPTY / ERROR, and a
 summary; exit code 1 on an ERROR (an invalid query), never on EMPTY (a metric that has not been
 produced yet is reported, not hidden).
@@ -31,7 +31,7 @@ while args:
 
 def subst(expr):
     return (expr.replace("$__rate_interval", "1m").replace("$__range", rng).replace("$__interval", "1m")
-            .replace("$scope", "perf_lab").replace("$run", ".*"))
+            .replace("$scope", "perf_lab").replace("$run", ".*").replace("$instance", ".*"))
 
 
 def query(expr):
