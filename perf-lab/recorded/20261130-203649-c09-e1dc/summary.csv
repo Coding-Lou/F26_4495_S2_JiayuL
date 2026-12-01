@@ -1,0 +1,25 @@
+section,name,value,detail
+run,runId,20261130-203649-c09-e1dc,
+run,scenario,C09 Hot-key benchmark,
+run,status,INCONCLUSIVE,
+run,startedAt,2026-12-01T04:36:49.976Z,
+run,durationMs,187445,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,11769,
+kpi,hitRatioPct,100,
+kpi,l0Hits,0,
+kpi,l1Hits,11761,
+kpi,l2Hits,1,
+kpi,originLoads,0,
+kpi,singleFlightLeaders,1,
+kpi,distributedLeaders,0,
+kpi,coalescedRequests,7,
+kpi,lockAcquisitions,0,
+kpi,fenceRejections,0,
+kpi,readP95Ms,N/A,
+kpi,readP99Ms,N/A,
+invariant,ENOUGH_TRIALS,PASS,">= 3 | uncached 3, multi-layer 3 | HTTP responses"
+invariant,EQUIVALENT_WORKLOAD,INCONCLUSIVE,"12000 requests (+-3 %), 0 dropped iterations | uncached#1: 12001 req, dropped 0; multilayer#1: 11998 req, dropped 0; multilayer#2: 12001 req, dropped 0; uncached#2: 11650 req, dropped 352; uncached#3: 11973 req, dropped 28; multilayer#3: 11769 req, dropped 233 | HTTP responses"
+invariant,NO_FAILED_REQUESTS,PASS,0 in every trial | 0 failed in 6 trial(s) | HTTP responses
+invariant,ORIGIN_LOADS_REDUCED,PASS,"multi-layer metadata loads <= 2 per trial; uncached loads ~ requests | multi-layer per trial: 0, 0, 0; uncached per trial: 12001, 11650, 11973 | Application counters (per-replica before/after delta)"
+invariant,DB_EVIDENCE,INCONCLUSIVE,"group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable) | uncached#1: database counted 22509 group_events table scans in 14 s (background about 8), the application 24002 origin loads; difference -1501 exceeds +-1206 | multilayer#1: database counted 24 group_events table scans in 14 s (background about 9), the application 10 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated | multilayer#2: database counted 17 group_events table scans in 14 s (background about 8), the application 10 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated | uncached#2: database counted 21462 group_events table scans in 14 s (background about 8), the application 23300 origin loads; difference -1846 | PostgreSQL statistics (pg_stat_user_tables)"

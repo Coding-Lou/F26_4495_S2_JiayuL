@@ -1,0 +1,12 @@
+section,name,value,detail
+run,runId,20261130-201851-c03-b3b4,
+run,scenario,C03 Request scope (L0),
+run,status,PASS,
+run,startedAt,2026-12-01T04:18:51.564Z,
+run,durationMs,2592,
+run,gitCommit,85570bddc753,dirty
+invariant,L0_DEDUP_WITHIN_REQUEST,PASS,one downstream lookup; other keys independent | twoReadsOfOneKeyInOneRequestRunTheLoaderOnce: PASS; differentKeysAreIndependent: PASS | Maven surefire report (focused test)
+invariant,L0_NO_LEAK_ACROSS_REQUESTS,PASS,a second request or another user loads again | differentRequestsNeverShareState: PASS; oneUsersRequestLocalValueIsNeverSeenByAnotherUser: PASS; outsideARequestThereIsNoMemoization: PASS | Maven surefire report (focused test)
+invariant,L0_ERRORS_NOT_POISONING,PASS,an exception is not remembered; an absent result is | anErrorIsPropagatedAndDoesNotPoisonTheRestOfTheRequest: PASS; anAbsentResultIsRemembered: PASS | Maven surefire report (focused test)
+invariant,L0_RELEASED,PASS,map cleared by the completion callback | stateIsReleasedWhenTheRequestCompletes: PASS | Maven surefire report (focused test)
+invariant,L0_BOUNDED,PASS,at most 64 entries | theNumberOfEntriesPerRequestIsBounded: PASS | Maven surefire report (focused test)

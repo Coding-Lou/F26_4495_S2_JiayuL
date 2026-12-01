@@ -201,6 +201,7 @@
   function create(root, opts) {
     opts = opts || {};
     var scn = opts.scenarioId;
+    if (/^C\d\d$/.test(String(scn)) && PL.cv) return PL.cv.create(root, opts);
     var cards = chartCards(scn);
     root.classList.add("rv");
     root.innerHTML =

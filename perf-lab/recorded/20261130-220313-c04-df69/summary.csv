@@ -1,0 +1,29 @@
+section,name,value,detail
+run,runId,20261130-220313-c04-df69,
+run,scenario,C04 Cache stampede,
+run,status,PASS,
+run,startedAt,2026-12-01T06:03:13.253Z,
+run,durationMs,113012,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,500,
+kpi,hitRatioPct,99.8,
+kpi,l0Hits,0,
+kpi,l1Hits,385,
+kpi,l2Hits,0,
+kpi,originLoads,1,
+kpi,singleFlightLeaders,1,
+kpi,distributedLeaders,1,
+kpi,coalescedRequests,114,
+kpi,lockAcquisitions,1,
+kpi,fenceRejections,0,
+kpi,readP95Ms,44.9,
+kpi,readP99Ms,45.8,
+http.byStatus,200,2000,
+invariant,FULL_ONE_ORIGIN_LOAD,PASS,"metadata origin loads = 1 | 1 metadata load(s) for 500 readers on 1 replica(s); leaders 2, coalesced 114, lock acquired 1, contention 0 | Application counters (per-replica before/after delta)"
+invariant,FULL_ALL_ANSWERED_CORRECTLY,PASS,"all 200, one identical body | 500/500 answered 200; bodies identical | HTTP responses"
+invariant,FULL_NO_ERRORS,PASS,0 | 0 | HTTP responses
+invariant,LOCAL_BOUNDED,PASS,"<= 1 | 1 load(s), 1 leader(s) | Application counters (per-replica before/after delta)"
+invariant,UNCACHED_LOADS_EVERY_READ,PASS,"500 metadata loads | 500 metadata loads, 500 seat loads | Application counters (per-replica before/after delta)"
+invariant,UNCOALESCED_EXCEEDS_FULL,PASS,loads(B1) > loads(C) | B1 12 vs C 1 | Application counters (per-replica before/after delta)
+invariant,REAL_CONCURRENCY,PASS,"peak in flight ~ readers | uncached: peak 500/500, send spread 2.3 ms; uncoalesced: peak 500/500, send spread 2.2 ms; local: peak 500/500, send spread 1.8 ms; full: peak 500/500, send spread 3.4 ms | HTTP responses"
+invariant,DB_EVIDENCE,PASS,"group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable) | A. Uncached baseline · 500 readers: database counted 1012 group_events table scans in 14 s (background about 12), the application 1000 origin loads; difference 0 within +-56 | B1. Caches, no coalescing · 500 readers: database counted 25 group_events table scans in 14 s (background about 12), the application 13 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated | B2. Local single-flight only · 500 readers: database counted 8 group_events table scans in 14 s (background about 12), the application 2 origin loads: fewer than 20 loads cannot be separated from t... | PostgreSQL statistics (pg_stat_user_tables)"

@@ -1,0 +1,28 @@
+section,name,value,detail
+run,runId,20261130-210316-c12-7948,
+run,scenario,C12 Cache penetration,
+run,status,PASS,
+run,startedAt,2026-12-01T05:03:16.403Z,
+run,durationMs,60389,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,7000,
+kpi,hitRatioPct,0,
+kpi,l0Hits,0,
+kpi,l1Hits,0,
+kpi,l2Hits,0,
+kpi,originLoads,7000,
+kpi,singleFlightLeaders,7000,
+kpi,distributedLeaders,7000,
+kpi,coalescedRequests,0,
+kpi,lockAcquisitions,7000,
+kpi,fenceRejections,0,
+kpi,readP95Ms,35,
+kpi,readP99Ms,82.5,
+http.byStatus,404,7021,
+invariant,NOT_FOUND_CONTRACT,PASS,every response 404 EVENT_NOT_FOUND | 7000/7000 as expected; others: [] | HTTP responses
+invariant,REPEATS_COST_ONE_LOAD,PASS,"1 metadata load for 21 reads; negative hits >= 20 | 1 metadata load(s), negative hits 20, L1 hits 20 | Application counters (per-replica before/after delta)"
+invariant,L1_BOUNDED,PASS,L1 size <= 5000 (bound) after the ids | 7000 distinct ids sent; Caffeine estimated size 5000 | Application counters (per-replica before/after delta)
+invariant,L2_GROWTH_BOUNDED,PASS,"Redis key count after the negative TTL within 70 of the start | keys: 328 before, 8278 right after 7000 unknown ids, 329 after the 10 s negative TTL (net +1; DBSIZE also counts unrelated keys) | Redis inspection (DBSIZE)"
+invariant,EXISTING_EVENT_UNAFFECTED,PASS,HTTP 200 | HTTP 200 | HTTP responses
+invariant,NEW_EVENT_NOT_MASKED,NOT RUN,"covered by EventDetailCacheIntegrationTests (ids are server-generated, so the public API cannot create an event under a cached unknown id) | not exercised in this lab run; see the integration test | Automated integration test"
+invariant,DB_EVIDENCE,PASS,"group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable) | 7000 distinct unknown ids: database counted 14007 group_events table scans in 17 s (background about 10), the application 14000 origin loads; difference -3 within +-706 | 21 reads of one unknown id: database counted 9 group_events table scans in 14 s (background about 9), the application 2 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated | PostgreSQL statistics (pg_stat_user_tables)"

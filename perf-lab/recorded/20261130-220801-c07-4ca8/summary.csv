@@ -1,0 +1,26 @@
+section,name,value,detail
+run,runId,20261130-220801-c07-4ca8,
+run,scenario,C07 Cross-instance invalidation,
+run,status,PASS,
+run,startedAt,2026-12-01T06:08:01.819Z,
+run,durationMs,1419,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,2,
+kpi,hitRatioPct,50,
+kpi,l0Hits,0,
+kpi,l1Hits,0,
+kpi,l2Hits,1,
+kpi,originLoads,1,
+kpi,singleFlightLeaders,2,
+kpi,distributedLeaders,1,
+kpi,coalescedRequests,0,
+kpi,lockAcquisitions,1,
+kpi,fenceRejections,0,
+kpi,readP95Ms,10,
+kpi,readP99Ms,10,
+http.byStatus,200,2,
+invariant,COMMITTED_REVISION,PASS,"PostgreSQL revision 2, status CANCELLED | cancel HTTP 204; PostgreSQL revision 2, status CANCELLED | PostgreSQL (read-only query)"
+invariant,FENCE_AND_L2_INVALIDATED,PASS,"fence 2; L2 entry absent or revision 2 | fence 2, L2 revision 2 / fence 2, L2 revision 2; fence seen 164 ms after the request | Replica lab state endpoint (L1, L2, fence)"
+invariant,BOTH_L1_INVALIDATED,PASS,"within 5000 ms of the commit | replica-1: 164 ms after the request (140 ms after its response); replica-2: 164 ms after the request (140 ms after its response) | Replica lab state endpoint (L1, L2, fence)"
+invariant,NEXT_READ_UPDATED,PASS,CANCELLED; L1 revision 2 | replica-1: CANCELLED (L1 revision 2); replica-2: CANCELLED (L1 revision 2) | HTTP responses
+invariant,DELIVERY_MECHANISM,PASS,"relay processed >= 1 (on one replica), pub/sub processed >= 1 | replica-1: relay 0, pub/sub 1, published 0; replica-2: relay 1, pub/sub 1, published 1 | Application counters (per-replica before/after delta)"

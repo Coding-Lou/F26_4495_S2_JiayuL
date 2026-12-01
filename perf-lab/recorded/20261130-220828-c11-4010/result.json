@@ -1,0 +1,1125 @@
+{
+  "schemaVersion": 1,
+  "kind": "cache",
+  "runId": "20261130-220828-c11-4010",
+  "scenario": {
+    "id": "C11",
+    "key": "missed-invalidation",
+    "title": "Missed invalidation"
+  },
+  "startedAt": "2026-12-01T06:08:28.896Z",
+  "endedAt": "2026-12-01T06:08:48.080Z",
+  "durationMs": 19184,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "85570bddc753",
+    "branch": "Dev_MultiLayer_Cache",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:ca1f028613a3",
+        "created": "2026-12-01T05:56:16.356196882Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "C11 sweep on",
+      "id": "e2b5a6cd-bad4-4829-bd59-1dfb40d09782",
+      "capacity": 50
+    },
+    {
+      "label": "C11 sweep on",
+      "id": "94272820-5abb-4947-9466-8bd664aeabfa",
+      "capacity": 50
+    },
+    {
+      "label": "C11 sweep off",
+      "id": "78ded1fa-b317-497b-afa1-f71eedac9e88",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 166,
+    "byStatus": {
+      "200": 166
+    },
+    "infrastructureErrors": 0,
+    "businessRejections": {},
+    "throughputRps": null,
+    "observedConcurrency": {
+      "peakInFlight": null,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "readMs": {
+      "p50": 3,
+      "p95": 40.3,
+      "p99": 40.3,
+      "max": 40.3
+    }
+  },
+  "invariants": [
+    {
+      "id": "NOTIFICATION_MISSED",
+      "name": "Replica 2 really missed the notification",
+      "expected": "pub/sub processed 0, dropped >= 1",
+      "observed": "sweep ON: processed 0, dropped 1; sweep OFF: processed 0, dropped 1",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T06:08:48.006Z"
+    },
+    {
+      "id": "STALE_THEN_FRESH_SWEEP_ON",
+      "name": "Sweep ON: stale for a bounded time, then fresh",
+      "expected": "fresh within 3 s sweep + margin (6 s)",
+      "observed": "replica-2 fresh after 990 ms with 9 stale read(s); reconcile processed 1",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T06:08:48.006Z"
+    },
+    {
+      "id": "FRESH_BY_TTL_SWEEP_OFF",
+      "name": "Sweep OFF: stale until the L1 TTL at most",
+      "expected": "fresh at the latest 15 s after the entry was written (+ 2 s margin); reconcile processed 0",
+      "observed": "replica-2 fresh after 15041 ms (cancel came 58 ms after the write, so the TTL ends ~14942 ms after the cancel); reconcile processed 0",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T06:08:48.006Z"
+    },
+    {
+      "id": "HEALTHY_REPLICA_FAST",
+      "name": "The replica that received the message was fresh quickly",
+      "expected": "replica-1 fresh within 2000 ms",
+      "observed": "sweep ON 253 ms, sweep OFF 110 ms",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T06:08:48.006Z"
+    },
+    {
+      "id": "STALENESS_NOT_ZERO",
+      "name": "The staleness is bounded, not zero",
+      "expected": "stale reads > 0 on replica-2",
+      "observed": "sweep ON 9, sweep OFF 144 stale read(s)",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T06:08:48.006Z"
+    }
+  ],
+  "kpis": {
+    "totalReads": 13,
+    "hitRatioPct": 92.31,
+    "l0Hits": 0,
+    "l1Hits": 11,
+    "l2Hits": 1,
+    "originLoads": 1,
+    "singleFlightLeaders": 2,
+    "distributedLeaders": 1,
+    "coalescedRequests": 0,
+    "lockAcquisitions": 1,
+    "fenceRejections": 0,
+    "readP95Ms": 40.3,
+    "readP99Ms": 40.3
+  },
+  "cache": {
+    "replicas": [
+      {
+        "name": "replica-1",
+        "url": "http://127.0.0.1:8084",
+        "up": true,
+        "instance": "ba71f5418662"
+      },
+      {
+        "name": "replica-2",
+        "url": "http://127.0.0.1:8085",
+        "up": true,
+        "instance": "de9d8c76bd4f"
+      }
+    ],
+    "headline": "missed invalidation, sweep ON",
+    "phases": [
+      {
+        "label": "missed invalidation, sweep ON",
+        "sweep": true,
+        "startedAt": "2026-12-01T06:08:30.618Z",
+        "endedAt": "2026-12-01T06:08:32.130Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 11,
+            "l2": 1,
+            "origin": 1,
+            "coalesced": 0,
+            "total": 13
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 13
+            },
+            "l1": {
+              "hit": 11,
+              "miss": 2
+            },
+            "l2": {
+              "hit": 1,
+              "miss": 1,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 1,
+            "seats": 1,
+            "revision": 0,
+            "total": 2
+          },
+          "singleFlight": {
+            "localLeaders": 2,
+            "localFollowers": 0,
+            "distributedLeaders": 1,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 1,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 1,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 1,
+            "processedRelay": 1,
+            "processedPubsub": 1,
+            "processedReconcile": 1,
+            "failed": 1,
+            "droppedByLab": 1
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 9,
+              "l2": 1,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 10
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 10
+              },
+              "l1": {
+                "hit": 9,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 1,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 1,
+              "revision": 0,
+              "total": 1
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 1,
+              "failed": 1,
+              "droppedByLab": 1
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 2,
+              "l2": 0,
+              "origin": 1,
+              "coalesced": 0,
+              "total": 3
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 3
+              },
+              "l1": {
+                "hit": 2,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 1,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 1,
+              "seats": 0,
+              "revision": 0,
+              "total": 1
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 1,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 1,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 1,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 1,
+              "processedRelay": 1,
+              "processedPubsub": 1,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": null,
+        "db": null,
+        "pkWindowSec": null,
+        "l1Size": {
+          "replica-2": 2,
+          "replica-1": 2
+        },
+        "client": {
+          "requests": 13,
+          "byStatus": {
+            "200": 13
+          },
+          "infrastructureErrors": 0,
+          "latencyMs": {
+            "p50": 3,
+            "p95": 40.3,
+            "p99": 40.3,
+            "max": 40.3,
+            "min": 1.7,
+            "mean": 9.4,
+            "count": 13
+          },
+          "throughputRps": null,
+          "wallMs": 0,
+          "peakInFlight": null
+        }
+      },
+      {
+        "label": "missed invalidation, sweep OFF",
+        "sweep": false,
+        "startedAt": "2026-12-01T06:08:32.237Z",
+        "endedAt": "2026-12-01T06:08:47.983Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 145,
+            "l2": 1,
+            "origin": 1,
+            "coalesced": 0,
+            "total": 147
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 147
+            },
+            "l1": {
+              "hit": 145,
+              "miss": 2
+            },
+            "l2": {
+              "hit": 1,
+              "miss": 1,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 1,
+            "seats": 14,
+            "revision": 0,
+            "total": 15
+          },
+          "singleFlight": {
+            "localLeaders": 2,
+            "localFollowers": 0,
+            "distributedLeaders": 1,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 1,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 1,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 1,
+            "processedRelay": 1,
+            "processedPubsub": 1,
+            "processedReconcile": 0,
+            "failed": 1,
+            "droppedByLab": 1
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 144,
+              "l2": 1,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 145
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 145
+              },
+              "l1": {
+                "hit": 144,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 1,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 14,
+              "revision": 0,
+              "total": 14
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 1,
+              "droppedByLab": 1
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 1,
+              "l2": 0,
+              "origin": 1,
+              "coalesced": 0,
+              "total": 2
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 2
+              },
+              "l1": {
+                "hit": 1,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 1,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 1,
+              "seats": 0,
+              "revision": 0,
+              "total": 1
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 1,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 1,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 1,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 1,
+              "processedRelay": 1,
+              "processedPubsub": 1,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": null,
+        "db": null,
+        "pkWindowSec": null,
+        "l1Size": {
+          "replica-2": 1,
+          "replica-1": 1
+        },
+        "client": {
+          "requests": 147,
+          "byStatus": {
+            "200": 147
+          },
+          "infrastructureErrors": 0,
+          "latencyMs": {
+            "p50": 2.4,
+            "p95": 6.9,
+            "p99": 16.4,
+            "max": 18.2,
+            "min": 1.2,
+            "mean": 3.3,
+            "count": 147
+          },
+          "throughputRps": null,
+          "wallMs": 0,
+          "peakInFlight": null
+        }
+      }
+    ],
+    "comparison": [
+      {
+        "label": "sweep ON",
+        "replica1FreshMs": 253,
+        "replica2StaleForMs": 990,
+        "staleReads": 9,
+        "warmToCancelMs": 31,
+        "reconcileProcessed": 1,
+        "pubsubProcessed": 0,
+        "droppedByLab": 1
+      },
+      {
+        "label": "sweep OFF",
+        "replica1FreshMs": 110,
+        "replica2StaleForMs": 15041,
+        "staleReads": 144,
+        "warmToCancelMs": 58,
+        "reconcileProcessed": 0,
+        "pubsubProcessed": 0,
+        "droppedByLab": 1
+      }
+    ],
+    "runs": null,
+    "timeline": [
+      {
+        "at": "2026-12-01T06:08:30.339Z",
+        "tMs": 1443,
+        "label": "[sweep ON] attempt 1: replica-2 fresh after 240 ms (2 stale read(s)); discarded"
+      },
+      {
+        "at": "2026-12-01T06:08:32.144Z",
+        "tMs": 3248,
+        "label": "[sweep ON] attempt 2: replica-2 fresh after 990 ms (9 stale read(s)); valid"
+      },
+      {
+        "at": "2026-12-01T06:08:47.991Z",
+        "tMs": 19095,
+        "label": "[sweep OFF] attempt 1: replica-2 fresh after 15041 ms (144 stale read(s)); valid"
+      }
+    ],
+    "extra": {
+      "c11": {
+        "phases": [
+          {
+            "sweep": true,
+            "event": "94272820-5abb-4947-9466-8bd664aeabfa",
+            "staleReads": 9,
+            "cancelStatus": 204,
+            "warmToCancelMs": 31,
+            "replica1FreshMs": 253,
+            "replica2FreshMs": 990,
+            "pg": {
+              "revision": 2,
+              "status": "CANCELLED"
+            },
+            "perReplica": {
+              "replica-2": {
+                "reads": {
+                  "l0": 0,
+                  "l1": 9,
+                  "l2": 1,
+                  "origin": 0,
+                  "coalesced": 0,
+                  "total": 10
+                },
+                "layers": {
+                  "l0": {
+                    "hit": 0,
+                    "miss": 10
+                  },
+                  "l1": {
+                    "hit": 9,
+                    "miss": 1
+                  },
+                  "l2": {
+                    "hit": 1,
+                    "miss": 0,
+                    "error": 0
+                  }
+                },
+                "origin": {
+                  "detail": 0,
+                  "seats": 1,
+                  "revision": 0,
+                  "total": 1
+                },
+                "singleFlight": {
+                  "localLeaders": 1,
+                  "localFollowers": 0,
+                  "distributedLeaders": 0,
+                  "distributedFollowers": 0,
+                  "failures": 0
+                },
+                "lock": {
+                  "acquired": 0,
+                  "contention": 0,
+                  "timeout": 0,
+                  "ownershipRejectedPopulate": 0,
+                  "ownershipRejectedRelease": 0
+                },
+                "fence": {
+                  "accepted": 0,
+                  "advanced": 0,
+                  "recovery": 0,
+                  "rejectedStale": 0,
+                  "rejectedNotOwner": 0,
+                  "rejectedSuperseded": 0,
+                  "rejectedTotal": 0
+                },
+                "invalidation": {
+                  "published": 0,
+                  "processedRelay": 0,
+                  "processedPubsub": 0,
+                  "processedReconcile": 1,
+                  "failed": 1,
+                  "droppedByLab": 1
+                },
+                "fallback": {
+                  "redisUnavailable": 0,
+                  "lockTimeout": 0,
+                  "localWaitTimeout": 0,
+                  "rejected": 0
+                },
+                "redisErrors": 0,
+                "negativeHits": 0
+              },
+              "replica-1": {
+                "reads": {
+                  "l0": 0,
+                  "l1": 2,
+                  "l2": 0,
+                  "origin": 1,
+                  "coalesced": 0,
+                  "total": 3
+                },
+                "layers": {
+                  "l0": {
+                    "hit": 0,
+                    "miss": 3
+                  },
+                  "l1": {
+                    "hit": 2,
+                    "miss": 1
+                  },
+                  "l2": {
+                    "hit": 0,
+                    "miss": 1,
+                    "error": 0
+                  }
+                },
+                "origin": {
+                  "detail": 1,
+                  "seats": 0,
+                  "revision": 0,
+                  "total": 1
+                },
+                "singleFlight": {
+                  "localLeaders": 1,
+                  "localFollowers": 0,
+                  "distributedLeaders": 1,
+                  "distributedFollowers": 0,
+                  "failures": 0
+                },
+                "lock": {
+                  "acquired": 1,
+                  "contention": 0,
+                  "timeout": 0,
+                  "ownershipRejectedPopulate": 0,
+                  "ownershipRejectedRelease": 0
+                },
+                "fence": {
+                  "accepted": 1,
+                  "advanced": 0,
+                  "recovery": 0,
+                  "rejectedStale": 0,
+                  "rejectedNotOwner": 0,
+                  "rejectedSuperseded": 0,
+                  "rejectedTotal": 0
+                },
+                "invalidation": {
+                  "published": 1,
+                  "processedRelay": 1,
+                  "processedPubsub": 1,
+                  "processedReconcile": 0,
+                  "failed": 0,
+                  "droppedByLab": 0
+                },
+                "fallback": {
+                  "redisUnavailable": 0,
+                  "lockTimeout": 0,
+                  "localWaitTimeout": 0,
+                  "rejected": 0
+                },
+                "redisErrors": 0,
+                "negativeHits": 0
+              }
+            },
+            "valid": true,
+            "reason": "invalidation delivered by replica-1's relay; replica-2 received no usable pub/sub message"
+          },
+          {
+            "sweep": false,
+            "event": "78ded1fa-b317-497b-afa1-f71eedac9e88",
+            "staleReads": 144,
+            "cancelStatus": 204,
+            "warmToCancelMs": 58,
+            "replica1FreshMs": 110,
+            "replica2FreshMs": 15041,
+            "pg": {
+              "revision": 2,
+              "status": "CANCELLED"
+            },
+            "perReplica": {
+              "replica-2": {
+                "reads": {
+                  "l0": 0,
+                  "l1": 144,
+                  "l2": 1,
+                  "origin": 0,
+                  "coalesced": 0,
+                  "total": 145
+                },
+                "layers": {
+                  "l0": {
+                    "hit": 0,
+                    "miss": 145
+                  },
+                  "l1": {
+                    "hit": 144,
+                    "miss": 1
+                  },
+                  "l2": {
+                    "hit": 1,
+                    "miss": 0,
+                    "error": 0
+                  }
+                },
+                "origin": {
+                  "detail": 0,
+                  "seats": 14,
+                  "revision": 0,
+                  "total": 14
+                },
+                "singleFlight": {
+                  "localLeaders": 1,
+                  "localFollowers": 0,
+                  "distributedLeaders": 0,
+                  "distributedFollowers": 0,
+                  "failures": 0
+                },
+                "lock": {
+                  "acquired": 0,
+                  "contention": 0,
+                  "timeout": 0,
+                  "ownershipRejectedPopulate": 0,
+                  "ownershipRejectedRelease": 0
+                },
+                "fence": {
+                  "accepted": 0,
+                  "advanced": 0,
+                  "recovery": 0,
+                  "rejectedStale": 0,
+                  "rejectedNotOwner": 0,
+                  "rejectedSuperseded": 0,
+                  "rejectedTotal": 0
+                },
+                "invalidation": {
+                  "published": 0,
+                  "processedRelay": 0,
+                  "processedPubsub": 0,
+                  "processedReconcile": 0,
+                  "failed": 1,
+                  "droppedByLab": 1
+                },
+                "fallback": {
+                  "redisUnavailable": 0,
+                  "lockTimeout": 0,
+                  "localWaitTimeout": 0,
+                  "rejected": 0
+                },
+                "redisErrors": 0,
+                "negativeHits": 0
+              },
+              "replica-1": {
+                "reads": {
+                  "l0": 0,
+                  "l1": 1,
+                  "l2": 0,
+                  "origin": 1,
+                  "coalesced": 0,
+                  "total": 2
+                },
+                "layers": {
+                  "l0": {
+                    "hit": 0,
+                    "miss": 2
+                  },
+                  "l1": {
+                    "hit": 1,
+                    "miss": 1
+                  },
+                  "l2": {
+                    "hit": 0,
+                    "miss": 1,
+                    "error": 0
+                  }
+                },
+                "origin": {
+                  "detail": 1,
+                  "seats": 0,
+                  "revision": 0,
+                  "total": 1
+                },
+                "singleFlight": {
+                  "localLeaders": 1,
+                  "localFollowers": 0,
+                  "distributedLeaders": 1,
+                  "distributedFollowers": 0,
+                  "failures": 0
+                },
+                "lock": {
+                  "acquired": 1,
+                  "contention": 0,
+                  "timeout": 0,
+                  "ownershipRejectedPopulate": 0,
+                  "ownershipRejectedRelease": 0
+                },
+                "fence": {
+                  "accepted": 1,
+                  "advanced": 0,
+                  "recovery": 0,
+                  "rejectedStale": 0,
+                  "rejectedNotOwner": 0,
+                  "rejectedSuperseded": 0,
+                  "rejectedTotal": 0
+                },
+                "invalidation": {
+                  "published": 1,
+                  "processedRelay": 1,
+                  "processedPubsub": 1,
+                  "processedReconcile": 0,
+                  "failed": 0,
+                  "droppedByLab": 0
+                },
+                "fallback": {
+                  "redisUnavailable": 0,
+                  "lockTimeout": 0,
+                  "localWaitTimeout": 0,
+                  "rejected": 0
+                },
+                "redisErrors": 0,
+                "negativeHits": 0
+              }
+            },
+            "valid": true,
+            "reason": "invalidation delivered by replica-1's relay; replica-2 received no usable pub/sub message"
+          }
+        ],
+        "attempts": [
+          {
+            "sweep": true,
+            "attempt": 1,
+            "valid": false,
+            "replica2FreshMs": 240,
+            "reason": "replica-2's own relay delivered the invalidation directly (not a missed notification): attempt discarded"
+          },
+          {
+            "sweep": true,
+            "attempt": 2,
+            "valid": true,
+            "replica2FreshMs": 990,
+            "reason": "invalidation delivered by replica-1's relay; replica-2 received no usable pub/sub message"
+          },
+          {
+            "sweep": false,
+            "attempt": 1,
+            "valid": true,
+            "replica2FreshMs": 15041,
+            "reason": "invalidation delivered by replica-1's relay; replica-2 received no usable pub/sub message"
+          }
+        ]
+      }
+    },
+    "notes": []
+  },
+  "observations": [],
+  "samples": [],
+  "grafana": {
+    "from": 1796105303896,
+    "to": 1796105343080
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, both activity-service replicas, PostgreSQL (amd64 emulation on Apple Silicon), Redis and Keycloak share one laptop. Numbers characterise this machine, not production scale.",
+    "The activity-service JVMs run with -Xmx512m, SerialGC and C1-only compilation (-XX:TieredStopAtLevel=1) as configured for the Local Demo; peak throughput is therefore lower than a tuned deployment.",
+    "Every counter is cumulative per replica process; each figure is a before/after difference taken around the measured phase, never an absolute reading.",
+    "Latency is measured by the lab client (time to the complete response on loopback) and uses nearest-rank percentiles over the observed samples.",
+    "Database-side evidence is the difference of pg_stat_user_tables seq_scan + idx_scan of group_events; PostgreSQL statistics are flushed with a delay, so that figure is read until stable and compared with a small tolerance for background scrapes.",
+    "SIMULATED MESSAGE LOSS: replica-2's subscriber ignores pub/sub messages (CacheLabControls); the outbox, Redis and replica-1 are untouched. The anti-entropy sweep is switched off through a lab-only toggle for the TTL phase and always switched back on.",
+    "Both replicas poll the outbox; when replica-2's own relay happens to deliver the row, replica-2 is invalidated directly and nothing was missed. Those attempts are discarded and repeated (all attempts are listed in the result). Staleness is measured by polling replica-2's public read every 100 ms; the figure is therefore accurate to about 100 ms plus request time. The TTL phase depends on when the entry was written (staleness ends at write + 15 s), so it is reported together with that gap."
+  ],
+  "measurementGaps": [],
+  "summary": "sweep ON: replica-2 stale 990 ms; sweep OFF: replica-2 stale 15041 ms; 1 attempt(s) discarded",
+  "log": [
+    {
+      "t": 377,
+      "level": "info",
+      "message": "run 20261130-220828-c11-4010 (C11 Missed invalidation); replicas reachable: replica-1, replica-2"
+    },
+    {
+      "t": 524,
+      "level": "info",
+      "message": "event \"C11 sweep on\" created (capacity 50)"
+    },
+    {
+      "t": 1441,
+      "level": "info",
+      "message": "phase \"missed invalidation, sweep ON\": 6 logical reads, 1 metadata loads"
+    },
+    {
+      "t": 1443,
+      "level": "info",
+      "message": "[sweep ON] attempt 1: replica-2 fresh after 240 ms (2 stale read(s)); discarded"
+    },
+    {
+      "t": 1470,
+      "level": "info",
+      "message": "event \"C11 sweep on\" created (capacity 50)"
+    },
+    {
+      "t": 3244,
+      "level": "info",
+      "message": "phase \"missed invalidation, sweep ON\": 13 logical reads, 1 metadata loads"
+    },
+    {
+      "t": 3248,
+      "level": "info",
+      "message": "[sweep ON] attempt 2: replica-2 fresh after 990 ms (9 stale read(s)); valid"
+    },
+    {
+      "t": 3279,
+      "level": "info",
+      "message": "event \"C11 sweep off\" created (capacity 50)"
+    },
+    {
+      "t": 19092,
+      "level": "info",
+      "message": "phase \"missed invalidation, sweep OFF\": 147 logical reads, 1 metadata loads"
+    },
+    {
+      "t": 19095,
+      "level": "info",
+      "message": "[sweep OFF] attempt 1: replica-2 fresh after 15041 ms (144 stale read(s)); valid"
+    }
+  ]
+}

@@ -69,6 +69,24 @@ export function makePg(cfg) {
       return { seatsTaken: r[0] === "" || r[0] === undefined ? null : Number(r[0]), confirmed: Number(r[1]), failed: Number(r[2]), active: Number(r[3]) };
     },
 
+    /**
+     * Cumulative scans of the group_events table (sequential + index) from the PostgreSQL statistics. Every origin
+     * load of the read cache (event, seat count, revision) is one statement over this table, so the difference
+     * between two readings is a database-side count that does not depend on the application's own counters. (The
+     * table has a few dozen rows, so the planner often prefers a sequential scan: both kinds are counted.)
+     */
+    async tableScans() {
+      const rows = await psql("select seq_scan + coalesce(idx_scan, 0) from pg_stat_user_tables where relname = 'group_events'");
+      const v = rows[0]?.[0];
+      return v === undefined ? null : Number(v);
+    },
+
+    /** The committed revision column of one event (independent of every cache). */
+    async eventRevision(id) {
+      const rows = await psql(`select revision, status from group_events where id='${assertUuid(id)}'`);
+      return rows[0] ? { revision: Number(rows[0][0]), status: rows[0][1] } : null;
+    },
+
     /** Count of registrations in transient states across the given events. */
     async transient(ids) {
       if (!ids.length) return 0;

@@ -1,0 +1,778 @@
+{
+  "schemaVersion": 1,
+  "kind": "cache",
+  "runId": "20261130-203515-c12-12f5",
+  "scenario": {
+    "id": "C12",
+    "key": "cache-penetration",
+    "title": "Cache penetration"
+  },
+  "startedAt": "2026-12-01T04:35:15.340Z",
+  "endedAt": "2026-12-01T04:36:17.818Z",
+  "durationMs": 62478,
+  "status": "FAIL",
+  "verdict": "FAIL",
+  "blocked": null,
+  "git": {
+    "commit": "85570bddc753",
+    "branch": "Dev_MultiLayer_Cache",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:5b32c05763bb",
+        "created": "2026-12-01T03:46:05.929959336Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "uniqueIds": 7000,
+    "repeats": 20,
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "C12 penetration control",
+      "id": "ece8f70a-b882-43a6-9b18-11f72c7c2331",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 7021,
+    "byStatus": {
+      "404": 7021
+    },
+    "infrastructureErrors": 0,
+    "businessRejections": {},
+    "throughputRps": {
+      "avg": 1763.4,
+      "peak": null
+    },
+    "observedConcurrency": {
+      "peakInFlight": 50,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "readMs": {
+      "p50": 18.5,
+      "p95": 55,
+      "p99": 109.8,
+      "max": 777
+    }
+  },
+  "invariants": [
+    {
+      "id": "NOT_FOUND_CONTRACT",
+      "name": "Unknown ids still answer 404 EVENT_NOT_FOUND",
+      "expected": "every response 404 EVENT_NOT_FOUND",
+      "observed": "7000/7000 as expected; others: []",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T04:36:17.739Z"
+    },
+    {
+      "id": "REPEATS_COST_ONE_LOAD",
+      "name": "Repeated reads of one unknown id cost one load",
+      "expected": "1 metadata load for 21 reads; negative hits >= 20",
+      "observed": "1 metadata load(s), negative hits 20, L1 hits 20",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T04:36:17.739Z"
+    },
+    {
+      "id": "L1_BOUNDED",
+      "name": "Distinct unknown ids do not grow Caffeine beyond its bound",
+      "expected": "L1 size <= 5000 (bound) after the ids",
+      "observed": "7000 distinct ids sent; Caffeine estimated size 5000",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T04:36:17.739Z"
+    },
+    {
+      "id": "L2_GROWTH_BOUNDED",
+      "name": "Distinct unknown ids leave no permanent keys in Redis",
+      "expected": "Redis key count after the negative TTL within 70 of the start",
+      "observed": "keys: 3314 before, 10312 right after 7000 unknown ids, 10314 after the 10 s negative TTL (net +7000; DBSIZE also counts unrelated keys)",
+      "result": "FAIL",
+      "source": "Redis inspection (DBSIZE)",
+      "at": "2026-12-01T04:36:17.739Z"
+    },
+    {
+      "id": "EXISTING_EVENT_UNAFFECTED",
+      "name": "An existing event is still served",
+      "expected": "HTTP 200",
+      "observed": "HTTP 200",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T04:36:17.739Z"
+    },
+    {
+      "id": "NEW_EVENT_NOT_MASKED",
+      "name": "A newly created event is not masked by a negative entry",
+      "expected": "covered by EventDetailCacheIntegrationTests (ids are server-generated, so the public API cannot create an event under a cached unknown id)",
+      "observed": "not exercised in this lab run; see the integration test",
+      "result": "NOT RUN",
+      "source": "Automated integration test",
+      "at": "2026-12-01T04:36:17.739Z"
+    },
+    {
+      "id": "DB_EVIDENCE",
+      "name": "Database confirms the origin-load count",
+      "expected": "group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable)",
+      "observed": "7000 distinct unknown ids: database counted 14005 group_events table scans in 18 s (background about 11), the application 13998 origin loads; difference -4 within +-706 | 21 reads of one unknown id: database counted 9 group_events table scans in 14 s (background about 9), the application 2 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated",
+      "result": "PASS",
+      "source": "PostgreSQL statistics (pg_stat_user_tables)",
+      "at": "2026-12-01T04:36:17.739Z"
+    }
+  ],
+  "kpis": {
+    "totalReads": 7000,
+    "hitRatioPct": 0,
+    "l0Hits": 0,
+    "l1Hits": 0,
+    "l2Hits": 0,
+    "originLoads": 7000,
+    "singleFlightLeaders": 7000,
+    "distributedLeaders": 6999,
+    "coalescedRequests": 0,
+    "lockAcquisitions": 6999,
+    "fenceRejections": 0,
+    "readP95Ms": 55,
+    "readP99Ms": 109.8
+  },
+  "cache": {
+    "replicas": [
+      {
+        "name": "replica-1",
+        "url": "http://127.0.0.1:8084",
+        "up": true,
+        "instance": "d83b82853714"
+      },
+      {
+        "name": "replica-2",
+        "url": "http://127.0.0.1:8085",
+        "up": true,
+        "instance": "718330211c59"
+      }
+    ],
+    "headline": "7000 distinct unknown ids",
+    "phases": [
+      {
+        "label": "7000 distinct unknown ids",
+        "strategy": "FULL",
+        "startedAt": "2026-12-01T04:35:30.049Z",
+        "endedAt": "2026-12-01T04:35:34.022Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 0,
+            "l2": 0,
+            "origin": 7000,
+            "coalesced": 0,
+            "total": 7000
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 7000
+            },
+            "l1": {
+              "hit": 0,
+              "miss": 7000
+            },
+            "l2": {
+              "hit": 0,
+              "miss": 7000,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 7000,
+            "seats": 0,
+            "revision": 6998,
+            "total": 13998
+          },
+          "singleFlight": {
+            "localLeaders": 7000,
+            "localFollowers": 0,
+            "distributedLeaders": 6999,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 6999,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 6998,
+            "advanced": 0,
+            "recovery": 6998,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 1,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 2,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 7000,
+              "coalesced": 0,
+              "total": 7000
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 7000
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 7000
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 7000,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 7000,
+              "seats": 0,
+              "revision": 6998,
+              "total": 13998
+            },
+            "singleFlight": {
+              "localLeaders": 7000,
+              "localFollowers": 0,
+              "distributedLeaders": 6999,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 6999,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 6998,
+              "advanced": 0,
+              "recovery": 6998,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 1,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 2,
+            "negativeHits": 0
+          },
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 0
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 14005,
+        "db": {
+          "result": "PASS",
+          "note": "database counted 14005 group_events table scans in 18 s (background about 11), the application 13998 origin loads; difference -4 within +-706"
+        },
+        "pkWindowSec": 17.816,
+        "l1Size": {
+          "replica-1": 5000,
+          "replica-2": 0
+        },
+        "client": {
+          "requests": 7000,
+          "byStatus": {
+            "404": 7000
+          },
+          "infrastructureErrors": 0,
+          "latencyMs": {
+            "p50": 18.5,
+            "p95": 55,
+            "p99": 109.8,
+            "max": 777,
+            "min": 3.1,
+            "mean": 28.3,
+            "count": 7000
+          },
+          "throughputRps": 1763.4,
+          "wallMs": 3969.7,
+          "peakInFlight": 50
+        }
+      },
+      {
+        "label": "21 reads of one unknown id",
+        "startedAt": "2026-12-01T04:35:50.073Z",
+        "endedAt": "2026-12-01T04:35:50.100Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 20,
+            "l2": 0,
+            "origin": 1,
+            "coalesced": 0,
+            "total": 21
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 21
+            },
+            "l1": {
+              "hit": 20,
+              "miss": 1
+            },
+            "l2": {
+              "hit": 0,
+              "miss": 1,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 1,
+            "seats": 0,
+            "revision": 1,
+            "total": 2
+          },
+          "singleFlight": {
+            "localLeaders": 1,
+            "localFollowers": 0,
+            "distributedLeaders": 1,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 1,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 1,
+            "advanced": 0,
+            "recovery": 1,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 20
+        },
+        "perReplica": {
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 20,
+              "l2": 0,
+              "origin": 1,
+              "coalesced": 0,
+              "total": 21
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 21
+              },
+              "l1": {
+                "hit": 20,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 1,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 1,
+              "seats": 0,
+              "revision": 1,
+              "total": 2
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 1,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 1,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 1,
+              "advanced": 0,
+              "recovery": 1,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 20
+          },
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 0
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 9,
+        "db": {
+          "result": "NOT RUN",
+          "note": "database counted 9 group_events table scans in 14 s (background about 9), the application 2 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+        },
+        "pkWindowSec": 14.292,
+        "l1Size": {
+          "replica-1": 1,
+          "replica-2": 0
+        },
+        "client": {
+          "requests": 21,
+          "byStatus": {
+            "404": 21
+          },
+          "infrastructureErrors": 0,
+          "latencyMs": {
+            "p50": 0.7,
+            "p95": 1.1,
+            "p99": 11.7,
+            "max": 11.7,
+            "min": 0.6,
+            "mean": 1.2,
+            "count": 21
+          },
+          "throughputRps": 776.8,
+          "wallMs": 27.034374999813735,
+          "peakInFlight": null
+        }
+      }
+    ],
+    "comparison": null,
+    "runs": null,
+    "timeline": [
+      {
+        "at": "2026-12-01T04:36:17.706Z",
+        "tMs": 62366,
+        "label": "Redis keys: 3314 before, 10312 right after 7000 unknown ids, 10314 after the negative TTL"
+      }
+    ],
+    "extra": {
+      "c12": {
+        "redisKeysBefore": 3314,
+        "l1Size": 5000,
+        "redisKeysAfter": 10312,
+        "notFound": 7000,
+        "other": [],
+        "repeatStatuses": [
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404,
+          404
+        ],
+        "existing": 200,
+        "redisKeysSettled": 10314
+      }
+    },
+    "notes": []
+  },
+  "observations": [],
+  "samples": [],
+  "grafana": {
+    "from": 1796099710340,
+    "to": 1796099792818
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, both activity-service replicas, PostgreSQL (amd64 emulation on Apple Silicon), Redis and Keycloak share one laptop. Numbers characterise this machine, not production scale.",
+    "The activity-service JVMs run with -Xmx512m, SerialGC and C1-only compilation (-XX:TieredStopAtLevel=1) as configured for the Local Demo; peak throughput is therefore lower than a tuned deployment.",
+    "Every counter is cumulative per replica process; each figure is a before/after difference taken around the measured phase, never an absolute reading.",
+    "Latency is measured by the lab client (time to the complete response on loopback) and uses nearest-rank percentiles over the observed samples.",
+    "Database-side evidence is the difference of pg_stat_user_tables seq_scan + idx_scan of group_events; PostgreSQL statistics are flushed with a delay, so that figure is read until stable and compared with a small tolerance for background scrapes.",
+    "'A newly created event is not masked by a negative entry' cannot be exercised through the public API (event ids are generated by the server); it is verified by the automated integration test EventDetailCacheIntegrationTests.anUnknownIdIsNegativelyCachedAndTheEventIsVisibleOnceItsCreationIsInvalidated and is reported here as NOT RUN, not as a lab PASS.",
+    "Caffeine's size is read from the replica's /counters (estimatedSize); eviction is asynchronous, so a small overshoot can be observed."
+  ],
+  "measurementGaps": [],
+  "summary": "7000 reads, 7000 metadata load(s), hit ratio 0 %",
+  "log": [
+    {
+      "t": 518,
+      "level": "info",
+      "message": "run 20261130-203515-c12-12f5 (C12 Cache penetration); replicas reachable: replica-1, replica-2"
+    },
+    {
+      "t": 922,
+      "level": "info",
+      "message": "event \"C12 penetration control\" created (capacity 50)"
+    },
+    {
+      "t": 32533,
+      "level": "info",
+      "message": "phase \"7000 distinct unknown ids\": 7000 logical reads, 7000 metadata loads, 14005 group_events table scans"
+    },
+    {
+      "t": 49027,
+      "level": "info",
+      "message": "phase \"21 reads of one unknown id\": 21 logical reads, 1 metadata loads, 9 group_events table scans"
+    },
+    {
+      "t": 62366,
+      "level": "info",
+      "message": "Redis keys: 3314 before, 10312 right after 7000 unknown ids, 10314 after the negative TTL"
+    }
+  ]
+}

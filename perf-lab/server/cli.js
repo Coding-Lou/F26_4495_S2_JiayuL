@@ -2,6 +2,7 @@
 //   node perf-lab/server/cli.js smoke
 //   node perf-lab/server/cli.js suite [--large] [--only S01,S03]
 //   node perf-lab/server/cli.js run S02 '{"users":40,"capacity":10}'
+//   node perf-lab/server/cli.js cache [--only C01,C06]      the cache experiments C01-C12 (C05, C07, C10, C11 need --instances 2)
 // Exit code 0 only when every run ended PASS.
 const base = `http://127.0.0.1:${process.env.PERF_LAB_PORT || 8099}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -71,11 +72,26 @@ if (cmd === "smoke") {
     { scenario: "S08", params: {} },
   ].filter((p) => !only.length || only.includes(p.scenario));
   process.exit(await batch(plan));
+} else if (cmd === "cache") {
+  const only = (rest[rest.indexOf("--only") + 1] ?? "").split(",").filter(Boolean);
+  const plan = [
+    { scenario: "C01", params: { events: 10 } },
+    { scenario: "C02", label: "C02", params: {} },
+    { scenario: "C02", label: "C02-both", params: { reads: 10000, readers: 100, events: 3, instances: 2 } },
+    { scenario: "C03", params: {} },
+    ...[50, 100, 200, 500].map((n) => ({ scenario: "C04", label: `C04-${n}`, params: { readers: n, instances: 1, variants: "all" } })),
+    { scenario: "C04", label: "C04-200x2", params: { readers: 200, instances: 2, variants: "all" } },
+    { scenario: "C05", params: {} }, { scenario: "C05", label: "C05-500", params: { readers: 500, events: 1 } },
+    { scenario: "C06", params: {} }, { scenario: "C07", params: {} }, { scenario: "C08", params: {} },
+    { scenario: "C09", params: {} }, { scenario: "C10", params: {} }, { scenario: "C11", params: {} },
+    { scenario: "C12", params: {} }, { scenario: "C12", label: "C12-7000", params: { uniqueIds: 7000, repeats: 20 } },
+  ].filter((p) => !only.length || only.includes(p.scenario) || only.includes(p.label));
+  process.exit(await batch(plan));
 } else if (cmd === "run" && rest[0]) {
   const r = await runOne(rest[0], rest[1] ? JSON.parse(rest[1]) : {});
   table([r]);
   process.exit(r.status === "PASS" ? 0 : 1);
 } else {
-  console.error("usage: cli.js smoke | suite [--large] [--only S01,S03] | run <S01..S08> [paramsJson]");
+  console.error("usage: cli.js smoke | suite [--large] [--only S01,S03] | cache [--only C01,C06] | run <S01..S08|C01..C12> [paramsJson]");
   process.exit(2);
 }

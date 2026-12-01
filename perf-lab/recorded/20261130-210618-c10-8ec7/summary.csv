@@ -1,0 +1,28 @@
+section,name,value,detail
+run,runId,20261130-210618-c10-8ec7,
+run,scenario,C10 Lock lease expiry,
+run,status,PASS,
+run,startedAt,2026-12-01T05:06:18.626Z,
+run,durationMs,7877,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,2,
+kpi,hitRatioPct,50,
+kpi,l0Hits,0,
+kpi,l1Hits,0,
+kpi,l2Hits,1,
+kpi,originLoads,2,
+kpi,singleFlightLeaders,2,
+kpi,distributedLeaders,2,
+kpi,coalescedRequests,0,
+kpi,lockAcquisitions,2,
+kpi,fenceRejections,1,
+kpi,readP95Ms,6627.2,
+kpi,readP99Ms,6627.2,
+http.byStatus,200,2,
+invariant,LEADER_STALLED_HOLDING_LOCK,PASS,"lock held, L2 not populated | lock held true, L2 revision none, loaded revision 1 | Replica lab state endpoint (L1, L2, fence)"
+invariant,LEASE_EXPIRED,PASS,"lock free after lease + 1.5 s | lock held after 6.5 s: false | Replica lab state endpoint (L1, L2, fence)"
+invariant,SUCCESSOR_REBUILT,PASS,"replica-2 metadata loads = 1; L2 revision 1; HTTP 200 | replica-2 metadata loads 1, lock acquired 1; L2 revision 1; HTTP 200 | Application counters (per-replica before/after delta)"
+invariant,OLD_OWNER_REJECTED,PASS,"not_owner +1; accepted 0; lock.ownership.rejected{populate} +1 | not_owner 1, accepted 0, ownership.rejected populate 1 | Application counters (per-replica before/after delta)"
+invariant,OLD_OWNER_COULD_NOT_RELEASE,PASS,ownership.rejected{release} +1 on replica-1 | ownership.rejected release 1 | Application counters (per-replica before/after delta)
+invariant,BOUNDED_DUPLICATE_LOAD,PASS,"2 metadata loads in total | replica-1 1, replica-2 1 (total 2) | Application counters (per-replica before/after delta)"
+invariant,NO_INVALID_STATE,PASS,"L2 revision 1; L1 revision 1 on both replicas; lock free | L1 1 / L2 1 / lock false | L1 1 / L2 1 / lock false | Replica lab state endpoint (L1, L2, fence)"

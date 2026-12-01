@@ -1,0 +1,673 @@
+{
+  "schemaVersion": 1,
+  "kind": "cache",
+  "runId": "20261130-220801-c07-4ca8",
+  "scenario": {
+    "id": "C07",
+    "key": "cross-instance-invalidation",
+    "title": "Cross-instance invalidation"
+  },
+  "startedAt": "2026-12-01T06:08:01.819Z",
+  "endedAt": "2026-12-01T06:08:03.238Z",
+  "durationMs": 1419,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "85570bddc753",
+    "branch": "Dev_MultiLayer_Cache",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:ca1f028613a3",
+        "created": "2026-12-01T05:56:16.356196882Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "C07 invalidation",
+      "id": "08a88810-33db-4fd8-b7c1-500c6c416e4b",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 2,
+    "byStatus": {
+      "200": 2
+    },
+    "infrastructureErrors": 0,
+    "businessRejections": {},
+    "throughputRps": null,
+    "observedConcurrency": {
+      "peakInFlight": null,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "readMs": {
+      "p50": 7.1,
+      "p95": 10,
+      "p99": 10,
+      "max": 10
+    }
+  },
+  "invariants": [
+    {
+      "id": "COMMITTED_REVISION",
+      "name": "The change is committed with a new revision",
+      "expected": "PostgreSQL revision 2, status CANCELLED",
+      "observed": "cancel HTTP 204; PostgreSQL revision 2, status CANCELLED",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only query)",
+      "at": "2026-12-01T06:08:03.146Z"
+    },
+    {
+      "id": "FENCE_AND_L2_INVALIDATED",
+      "name": "Redis fence advanced and the old L2 entry is gone",
+      "expected": "fence 2; L2 entry absent or revision 2",
+      "observed": "fence 2, L2 revision 2 / fence 2, L2 revision 2; fence seen 164 ms after the request",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T06:08:03.146Z"
+    },
+    {
+      "id": "BOTH_L1_INVALIDATED",
+      "name": "Both replicas dropped the stale L1 entry",
+      "expected": "within 5000 ms of the commit",
+      "observed": "replica-1: 164 ms after the request (140 ms after its response); replica-2: 164 ms after the request (140 ms after its response)",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T06:08:03.146Z"
+    },
+    {
+      "id": "NEXT_READ_UPDATED",
+      "name": "Both replicas serve the new version",
+      "expected": "CANCELLED; L1 revision 2",
+      "observed": "replica-1: CANCELLED (L1 revision 2); replica-2: CANCELLED (L1 revision 2)",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T06:08:03.146Z"
+    },
+    {
+      "id": "DELIVERY_MECHANISM",
+      "name": "The invalidation was delivered by the relay and pub/sub",
+      "expected": "relay processed >= 1 (on one replica), pub/sub processed >= 1",
+      "observed": "replica-1: relay 0, pub/sub 1, published 0; replica-2: relay 1, pub/sub 1, published 1",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T06:08:03.146Z"
+    }
+  ],
+  "kpis": {
+    "totalReads": 2,
+    "hitRatioPct": 50,
+    "l0Hits": 0,
+    "l1Hits": 0,
+    "l2Hits": 1,
+    "originLoads": 1,
+    "singleFlightLeaders": 2,
+    "distributedLeaders": 1,
+    "coalescedRequests": 0,
+    "lockAcquisitions": 1,
+    "fenceRejections": 0,
+    "readP95Ms": 10,
+    "readP99Ms": 10
+  },
+  "cache": {
+    "replicas": [
+      {
+        "name": "replica-1",
+        "url": "http://127.0.0.1:8084",
+        "up": true,
+        "instance": "ba71f5418662"
+      },
+      {
+        "name": "replica-2",
+        "url": "http://127.0.0.1:8085",
+        "up": true,
+        "instance": "de9d8c76bd4f"
+      }
+    ],
+    "headline": "invalidation of one committed change",
+    "phases": [
+      {
+        "label": "invalidation of one committed change",
+        "event": "08a88810-33db-4fd8-b7c1-500c6c416e4b",
+        "startedAt": "2026-12-01T06:08:02.544Z",
+        "endedAt": "2026-12-01T06:08:03.130Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 0,
+            "l2": 1,
+            "origin": 1,
+            "coalesced": 0,
+            "total": 2
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 2
+            },
+            "l1": {
+              "hit": 0,
+              "miss": 2
+            },
+            "l2": {
+              "hit": 1,
+              "miss": 1,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 1,
+            "seats": 0,
+            "revision": 0,
+            "total": 1
+          },
+          "singleFlight": {
+            "localLeaders": 2,
+            "localFollowers": 0,
+            "distributedLeaders": 1,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 1,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 1,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 1,
+            "processedRelay": 1,
+            "processedPubsub": 2,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 1,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 1
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 1,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 1,
+              "processedRelay": 1,
+              "processedPubsub": 1,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 1,
+              "coalesced": 0,
+              "total": 1
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 1,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 1,
+              "seats": 0,
+              "revision": 0,
+              "total": 1
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 1,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 1,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 1,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 1,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": null,
+        "db": null,
+        "pkWindowSec": null,
+        "l1Size": {
+          "replica-2": 2,
+          "replica-1": 2
+        },
+        "client": {
+          "requests": 2,
+          "byStatus": {
+            "200": 2
+          },
+          "infrastructureErrors": 0,
+          "latencyMs": {
+            "p50": 7.1,
+            "p95": 10,
+            "p99": 10,
+            "max": 10,
+            "min": 7.1,
+            "mean": 8.6,
+            "count": 2
+          },
+          "throughputRps": null,
+          "wallMs": 0,
+          "peakInFlight": null
+        }
+      }
+    ],
+    "comparison": null,
+    "runs": null,
+    "timeline": [
+      {
+        "at": "2026-12-01T06:08:02.540Z",
+        "tMs": 721,
+        "label": "both replicas hold revision 1 and 1 in L1"
+      },
+      {
+        "at": "2026-12-01T06:08:02.564Z",
+        "tMs": 745,
+        "label": "admin cancel answered HTTP 204"
+      },
+      {
+        "at": "2026-12-01T06:08:03.108Z",
+        "tMs": 1289,
+        "label": "replica-1: L1 entry invalidated 164 ms after the cancel request"
+      },
+      {
+        "at": "2026-12-01T06:08:03.108Z",
+        "tMs": 1289,
+        "label": "replica-2: L1 entry invalidated 164 ms after the cancel request"
+      }
+    ],
+    "extra": {
+      "c07": {
+        "before": [
+          {
+            "instance": "ba71f5418662",
+            "strategy": "FULL",
+            "redisFaultActive": false,
+            "dropInvalidations": false,
+            "reconcileEnabled": true,
+            "l1": {
+              "present": true,
+              "revision": 1,
+              "negative": false,
+              "watermark": 1
+            },
+            "l2": {
+              "dataRevision": 1,
+              "fence": 1,
+              "lockHeld": false
+            },
+            "gate": {
+              "armed": false,
+              "reached": false,
+              "loadedRevision": null,
+              "reachedAt": null
+            }
+          },
+          {
+            "instance": "de9d8c76bd4f",
+            "strategy": "FULL",
+            "redisFaultActive": false,
+            "dropInvalidations": false,
+            "reconcileEnabled": true,
+            "l1": {
+              "present": true,
+              "revision": 1,
+              "negative": false,
+              "watermark": 1
+            },
+            "l2": {
+              "dataRevision": 1,
+              "fence": 1,
+              "lockHeld": false
+            },
+            "gate": {
+              "armed": false,
+              "reached": false,
+              "loadedRevision": null,
+              "reachedAt": null
+            }
+          }
+        ],
+        "tAck": 1796105282564,
+        "cancelStatus": 204,
+        "pg": {
+          "revision": 2,
+          "status": "CANCELLED"
+        },
+        "propagation": {
+          "replica-1": {
+            "sinceRequestMs": 164,
+            "sinceResponseMs": 140,
+            "at": "2026-12-01T06:08:02.704Z"
+          },
+          "replica-2": {
+            "sinceRequestMs": 164,
+            "sinceResponseMs": 140,
+            "at": "2026-12-01T06:08:02.704Z"
+          }
+        },
+        "fenceSeenAt": {
+          "sinceRequestMs": 164,
+          "at": "2026-12-01T06:08:02.704Z"
+        },
+        "reads": [
+          {
+            "status": 200,
+            "json": {
+              "id": "08a88810-33db-4fd8-b7c1-500c6c416e4b",
+              "trailId": "44444444-4444-4444-4444-444444444444",
+              "title": "Perf-Lab 20261130-220801-c07-4ca8: C07 invalidation",
+              "description": "Created by the Performance & Reliability Lab. Safe to ignore; cancelled at the end of the run.",
+              "capacity": 50,
+              "registeredCount": 0,
+              "startsAt": "2026-12-01T14:08:02.383Z",
+              "endsAt": "2026-12-01T16:08:02.383Z",
+              "registrationOpensAt": "2026-12-01T05:08:02.383Z",
+              "registrationClosesAt": "2026-12-01T12:08:02.383Z",
+              "status": "CANCELLED",
+              "createdAt": "2026-12-01T06:08:02.389829Z"
+            },
+            "ms": 10,
+            "code": null,
+            "error": null,
+            "sentAt": 2745960.479708,
+            "retryAfter": null,
+            "outcome": null,
+            "at": 1796105283108
+          },
+          {
+            "status": 200,
+            "json": {
+              "id": "08a88810-33db-4fd8-b7c1-500c6c416e4b",
+              "trailId": "44444444-4444-4444-4444-444444444444",
+              "title": "Perf-Lab 20261130-220801-c07-4ca8: C07 invalidation",
+              "description": "Created by the Performance & Reliability Lab. Safe to ignore; cancelled at the end of the run.",
+              "capacity": 50,
+              "registeredCount": 0,
+              "startsAt": "2026-12-01T14:08:02.383Z",
+              "endsAt": "2026-12-01T16:08:02.383Z",
+              "registrationOpensAt": "2026-12-01T05:08:02.383Z",
+              "registrationClosesAt": "2026-12-01T12:08:02.383Z",
+              "status": "CANCELLED",
+              "createdAt": "2026-12-01T06:08:02.389829Z"
+            },
+            "ms": 7.1,
+            "code": null,
+            "error": null,
+            "sentAt": 2745970.592625,
+            "retryAfter": null,
+            "outcome": null,
+            "at": 1796105283118
+          }
+        ],
+        "after": [
+          {
+            "instance": "ba71f5418662",
+            "strategy": "FULL",
+            "redisFaultActive": false,
+            "dropInvalidations": false,
+            "reconcileEnabled": true,
+            "l1": {
+              "present": true,
+              "revision": 2,
+              "negative": false,
+              "watermark": 2
+            },
+            "l2": {
+              "dataRevision": 2,
+              "fence": 2,
+              "lockHeld": false
+            },
+            "gate": {
+              "armed": false,
+              "reached": false,
+              "loadedRevision": null,
+              "reachedAt": null
+            }
+          },
+          {
+            "instance": "de9d8c76bd4f",
+            "strategy": "FULL",
+            "redisFaultActive": false,
+            "dropInvalidations": false,
+            "reconcileEnabled": true,
+            "l1": {
+              "present": true,
+              "revision": 2,
+              "negative": false,
+              "watermark": 2
+            },
+            "l2": {
+              "dataRevision": 2,
+              "fence": 2,
+              "lockHeld": false
+            },
+            "gate": {
+              "armed": false,
+              "reached": false,
+              "loadedRevision": null,
+              "reachedAt": null
+            }
+          }
+        ]
+      }
+    },
+    "notes": []
+  },
+  "observations": [],
+  "samples": [],
+  "grafana": {
+    "from": 1796105276819,
+    "to": 1796105298238
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, both activity-service replicas, PostgreSQL (amd64 emulation on Apple Silicon), Redis and Keycloak share one laptop. Numbers characterise this machine, not production scale.",
+    "The activity-service JVMs run with -Xmx512m, SerialGC and C1-only compilation (-XX:TieredStopAtLevel=1) as configured for the Local Demo; peak throughput is therefore lower than a tuned deployment.",
+    "Every counter is cumulative per replica process; each figure is a before/after difference taken around the measured phase, never an absolute reading.",
+    "Latency is measured by the lab client (time to the complete response on loopback) and uses nearest-rank percentiles over the observed samples.",
+    "Database-side evidence is the difference of pg_stat_user_tables seq_scan + idx_scan of group_events; PostgreSQL statistics are flushed with a delay, so that figure is read until stable and compared with a small tolerance for background scrapes.",
+    "Propagation time = the first poll (10 ms interval, plus the HTTP round trip of the state endpoint) that shows the entry gone; it is measured from the cancel request and from its response, both are reported. The relay polls the outbox every 200 ms, so about 100-200 ms is the design floor.",
+    "Only the first revision change of the event is observed (one admin cancel); the longer ordering and duplicate cases are covered by the integration tests."
+  ],
+  "measurementGaps": [],
+  "summary": "2 reads, 1 metadata load(s), hit ratio 50 %",
+  "log": [
+    {
+      "t": 386,
+      "level": "info",
+      "message": "run 20261130-220801-c07-4ca8 (C07 Cross-instance invalidation); replicas reachable: replica-1, replica-2"
+    },
+    {
+      "t": 600,
+      "level": "info",
+      "message": "event \"C07 invalidation\" created (capacity 50)"
+    },
+    {
+      "t": 721,
+      "level": "info",
+      "message": "both replicas hold revision 1 and 1 in L1"
+    },
+    {
+      "t": 745,
+      "level": "info",
+      "message": "admin cancel answered HTTP 204"
+    },
+    {
+      "t": 1289,
+      "level": "info",
+      "message": "replica-1: L1 entry invalidated 164 ms after the cancel request"
+    },
+    {
+      "t": 1289,
+      "level": "info",
+      "message": "replica-2: L1 entry invalidated 164 ms after the cancel request"
+    },
+    {
+      "t": 1314,
+      "level": "info",
+      "message": "phase \"invalidation of one committed change\": 2 logical reads, 1 metadata loads"
+    }
+  ]
+}

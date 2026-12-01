@@ -212,13 +212,21 @@
       ["S04", "High Concurrency"], ["S05", "Consumer Recovery"], ["S06", "Inventory Compensation"],
       ["S07", "Event Eligibility"], ["S08", "Cancellation & Rebooking"]
     ],
+    SIDEBAR_CACHE: [
+      ["C01", "Cold Cache"], ["C02", "Warm Cache"], ["C03", "Request Scope (L0)"], ["C04", "Cache Stampede"],
+      ["C05", "Multi-instance Single-flight"], ["C06", "Stale Rebuild Race"], ["C07", "Cross-instance Invalidation"],
+      ["C08", "Redis Failure and Fallback"], ["C09", "Hot-key Benchmark"], ["C10", "Lock Lease Expiry"],
+      ["C11", "Missed Invalidation"], ["C12", "Cache Penetration"]
+    ],
     /* Fallback only; the orchestrator's /api/grafana or /api/health grafana info wins (see UI.md). */
     DASHBOARD_FALLBACK: {
       business: { uid: "perf-business", title: "1 - Group Event Business Correctness" },
       load: { uid: "perf-load", title: "2 - Load Test and API Performance" },
       streams: { uid: "perf-redis-streams", title: "3 - Redis Streams and Reliability" },
-      infra: { uid: "perf-infra", title: "4 - Application and Infrastructure" }
+      infra: { uid: "perf-infra", title: "4 - Application and Infrastructure" },
+      cache: { uid: "otc-cache-performance", title: "5 - Multi-Layer Cache Performance" },
+      cacheRel: { uid: "otc-cache-reliability", title: "6 - Cache Reliability and Consistency" }
     },
-    DASHBOARD_FOR: { S01: "business", S02: "business", S03: "business", S04: "load", S05: "streams", S06: "streams", S07: "business", S08: "business" }
+    DASHBOARD_FOR: { S01: "business", S02: "business", S03: "business", S04: "load", S05: "streams", S06: "streams", S07: "business", S08: "business", C01: "cache", C02: "cache", C03: "cache", C04: "cache", C05: "cacheRel", C06: "cacheRel", C07: "cacheRel", C08: "cacheRel", C09: "cache", C10: "cacheRel", C11: "cacheRel", C12: "cache" }
   };
 })();

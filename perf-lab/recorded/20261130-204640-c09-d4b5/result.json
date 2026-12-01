@@ -1,0 +1,2358 @@
+{
+  "schemaVersion": 1,
+  "kind": "cache",
+  "runId": "20261130-204640-c09-d4b5",
+  "scenario": {
+    "id": "C09",
+    "key": "hot-key-benchmark",
+    "title": "Hot-key benchmark"
+  },
+  "startedAt": "2026-12-01T04:46:40.645Z",
+  "endedAt": "2026-12-01T04:49:47.332Z",
+  "durationMs": 186687,
+  "status": "INCONCLUSIVE",
+  "verdict": "INCONCLUSIVE",
+  "blocked": null,
+  "git": {
+    "commit": "85570bddc753",
+    "branch": "Dev_MultiLayer_Cache",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:5b32c05763bb",
+        "created": "2026-12-01T03:46:05.929959336Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "rate": 600,
+    "durationSec": 15,
+    "repeats": 3,
+    "warmupSec": 8,
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "C09 hot key",
+      "id": "95ba1efe-d9a3-4451-b9c5-3e755be3e56a",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0,
+    "businessRejections": {},
+    "throughputRps": null,
+    "observedConcurrency": {
+      "peakInFlight": null,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "readMs": null
+  },
+  "invariants": [
+    {
+      "id": "ENOUGH_TRIALS",
+      "name": "At least three measured trials per configuration",
+      "expected": ">= 3",
+      "observed": "uncached 3, multi-layer 3",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T04:49:47.115Z"
+    },
+    {
+      "id": "EQUIVALENT_WORKLOAD",
+      "name": "Both configurations received the same load",
+      "expected": "9000 requests (+-3 %), 0 dropped iterations",
+      "observed": "uncached#1: 9039 req, dropped 0; multilayer#1: 8925 req, dropped 76; multilayer#2: 9000 req, dropped 0; uncached#2: 8747 req, dropped 254; uncached#3: 8915 req, dropped 84; multilayer#3: 8945 req, dropped 56",
+      "result": "INCONCLUSIVE",
+      "source": "HTTP responses",
+      "at": "2026-12-01T04:49:47.115Z"
+    },
+    {
+      "id": "NO_FAILED_REQUESTS",
+      "name": "No failed requests",
+      "expected": "0 in every trial",
+      "observed": "0 failed in 6 trial(s)",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T04:49:47.115Z"
+    },
+    {
+      "id": "ORIGIN_LOADS_REDUCED",
+      "name": "The multi-layer path avoided the metadata loads",
+      "expected": "multi-layer metadata loads <= 2 per trial; uncached loads ~ requests",
+      "observed": "multi-layer per trial: 0, 0, 0; uncached per trial: 9039, 8747, 8915",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T04:49:47.115Z"
+    },
+    {
+      "id": "DB_EVIDENCE",
+      "name": "Database confirms the origin-load count",
+      "expected": "group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable)",
+      "observed": "uncached#1: database counted 17568 group_events table scans in 19 s (background about 12), the application 18078 origin loads; difference -522 within +-910 | multilayer#1: database counted 29 group_events table scans in 20 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated | multilayer#2: database counted 29 group_events table scans in 20 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated | uncached#2: database counted 16673 group_events table scans in 19 s (background about 12), the application 17494 origin loads; difference -833",
+      "result": "PASS",
+      "source": "PostgreSQL statistics (pg_stat_user_tables)",
+      "at": "2026-12-01T04:49:47.115Z"
+    }
+  ],
+  "kpis": {
+    "totalReads": 8945,
+    "hitRatioPct": 100,
+    "l0Hits": 0,
+    "l1Hits": 8932,
+    "l2Hits": 1,
+    "originLoads": 0,
+    "singleFlightLeaders": 1,
+    "distributedLeaders": 0,
+    "coalescedRequests": 12,
+    "lockAcquisitions": 0,
+    "fenceRejections": 0,
+    "readP95Ms": null,
+    "readP99Ms": null
+  },
+  "cache": {
+    "replicas": [
+      {
+        "name": "replica-1",
+        "url": "http://127.0.0.1:8084",
+        "up": true,
+        "instance": "d83b82853714"
+      },
+      {
+        "name": "replica-2",
+        "url": "http://127.0.0.1:8085",
+        "up": true,
+        "instance": "718330211c59"
+      }
+    ],
+    "headline": "trial 3 · multilayer",
+    "phases": [
+      {
+        "label": "trial 1 · uncached",
+        "variant": "uncached",
+        "trial": 1,
+        "strategy": "UNCACHED",
+        "startedAt": "2026-12-01T04:47:03.883Z",
+        "endedAt": "2026-12-01T04:47:20.994Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 0,
+            "l2": 0,
+            "origin": 9039,
+            "coalesced": 0,
+            "total": 9039
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 0
+            },
+            "l1": {
+              "hit": 0,
+              "miss": 0
+            },
+            "l2": {
+              "hit": 0,
+              "miss": 0,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 9039,
+            "seats": 9039,
+            "revision": 0,
+            "total": 18078
+          },
+          "singleFlight": {
+            "localLeaders": 0,
+            "localFollowers": 0,
+            "distributedLeaders": 0,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 0,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 0,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 9039,
+              "coalesced": 0,
+              "total": 9039
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 9039,
+              "seats": 9039,
+              "revision": 0,
+              "total": 18078
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 0
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 17568,
+        "db": {
+          "result": "PASS",
+          "note": "database counted 17568 group_events table scans in 19 s (background about 12), the application 18078 origin loads; difference -522 within +-910"
+        },
+        "pkWindowSec": 19.344,
+        "l1Size": {
+          "replica-1": 0,
+          "replica-2": 0
+        },
+        "client": null
+      },
+      {
+        "label": "trial 1 · multilayer",
+        "variant": "multilayer",
+        "trial": 1,
+        "strategy": "FULL",
+        "startedAt": "2026-12-01T04:47:36.916Z",
+        "endedAt": "2026-12-01T04:47:54.601Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 8923,
+            "l2": 1,
+            "origin": 0,
+            "coalesced": 1,
+            "total": 8925
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 8925
+            },
+            "l1": {
+              "hit": 8923,
+              "miss": 2
+            },
+            "l2": {
+              "hit": 1,
+              "miss": 0,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 0,
+            "seats": 15,
+            "revision": 0,
+            "total": 15
+          },
+          "singleFlight": {
+            "localLeaders": 1,
+            "localFollowers": 1,
+            "distributedLeaders": 0,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 0,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 0,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 0
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 8923,
+              "l2": 1,
+              "origin": 0,
+              "coalesced": 1,
+              "total": 8925
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 8925
+              },
+              "l1": {
+                "hit": 8923,
+                "miss": 2
+              },
+              "l2": {
+                "hit": 1,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 15,
+              "revision": 0,
+              "total": 15
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 1,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 29,
+        "db": {
+          "result": "NOT RUN",
+          "note": "database counted 29 group_events table scans in 20 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+        },
+        "pkWindowSec": 19.836,
+        "l1Size": {
+          "replica-2": 0,
+          "replica-1": 1
+        },
+        "client": null
+      },
+      {
+        "label": "trial 2 · multilayer",
+        "variant": "multilayer",
+        "trial": 2,
+        "strategy": "FULL",
+        "startedAt": "2026-12-01T04:48:10.477Z",
+        "endedAt": "2026-12-01T04:48:27.976Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 8987,
+            "l2": 1,
+            "origin": 0,
+            "coalesced": 12,
+            "total": 9000
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 9000
+            },
+            "l1": {
+              "hit": 8987,
+              "miss": 13
+            },
+            "l2": {
+              "hit": 1,
+              "miss": 0,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 0,
+            "seats": 15,
+            "revision": 0,
+            "total": 15
+          },
+          "singleFlight": {
+            "localLeaders": 1,
+            "localFollowers": 12,
+            "distributedLeaders": 0,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 0,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 0,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 8987,
+              "l2": 1,
+              "origin": 0,
+              "coalesced": 12,
+              "total": 9000
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 9000
+              },
+              "l1": {
+                "hit": 8987,
+                "miss": 13
+              },
+              "l2": {
+                "hit": 1,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 15,
+              "revision": 0,
+              "total": 15
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 12,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 0
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 29,
+        "db": {
+          "result": "NOT RUN",
+          "note": "database counted 29 group_events table scans in 20 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+        },
+        "pkWindowSec": 19.602,
+        "l1Size": {
+          "replica-1": 1,
+          "replica-2": 0
+        },
+        "client": null
+      },
+      {
+        "label": "trial 2 · uncached",
+        "variant": "uncached",
+        "trial": 2,
+        "strategy": "UNCACHED",
+        "startedAt": "2026-12-01T04:48:32.214Z",
+        "endedAt": "2026-12-01T04:48:49.232Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 0,
+            "l2": 0,
+            "origin": 8747,
+            "coalesced": 0,
+            "total": 8747
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 0
+            },
+            "l1": {
+              "hit": 0,
+              "miss": 0
+            },
+            "l2": {
+              "hit": 0,
+              "miss": 0,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 8747,
+            "seats": 8747,
+            "revision": 0,
+            "total": 17494
+          },
+          "singleFlight": {
+            "localLeaders": 0,
+            "localFollowers": 0,
+            "distributedLeaders": 0,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 0,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 0,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 0
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 8747,
+              "coalesced": 0,
+              "total": 8747
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 8747,
+              "seats": 8747,
+              "revision": 0,
+              "total": 17494
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 16673,
+        "db": {
+          "result": "PASS",
+          "note": "database counted 16673 group_events table scans in 19 s (background about 12), the application 17494 origin loads; difference -833 within +-881"
+        },
+        "pkWindowSec": 19.225,
+        "l1Size": {
+          "replica-2": 0,
+          "replica-1": 0
+        },
+        "client": null
+      },
+      {
+        "label": "trial 3 · uncached",
+        "variant": "uncached",
+        "trial": 3,
+        "strategy": "UNCACHED",
+        "startedAt": "2026-12-01T04:48:54.048Z",
+        "endedAt": "2026-12-01T04:49:11.615Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 0,
+            "l2": 0,
+            "origin": 8915,
+            "coalesced": 0,
+            "total": 8915
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 0
+            },
+            "l1": {
+              "hit": 0,
+              "miss": 0
+            },
+            "l2": {
+              "hit": 0,
+              "miss": 0,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 8915,
+            "seats": 8915,
+            "revision": 0,
+            "total": 17830
+          },
+          "singleFlight": {
+            "localLeaders": 0,
+            "localFollowers": 0,
+            "distributedLeaders": 0,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 0,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 0,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 8915,
+              "coalesced": 0,
+              "total": 8915
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 8915,
+              "seats": 8915,
+              "revision": 0,
+              "total": 17830
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 0
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 17818,
+        "db": {
+          "result": "PASS",
+          "note": "database counted 17818 group_events table scans in 20 s (background about 12), the application 17830 origin loads; difference -24 within +-898"
+        },
+        "pkWindowSec": 19.671,
+        "l1Size": {
+          "replica-1": 0,
+          "replica-2": 0
+        },
+        "client": null
+      },
+      {
+        "label": "trial 3 · multilayer",
+        "variant": "multilayer",
+        "trial": 3,
+        "strategy": "FULL",
+        "startedAt": "2026-12-01T04:49:27.703Z",
+        "endedAt": "2026-12-01T04:49:45.102Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 8932,
+            "l2": 1,
+            "origin": 0,
+            "coalesced": 12,
+            "total": 8945
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 8945
+            },
+            "l1": {
+              "hit": 8932,
+              "miss": 13
+            },
+            "l2": {
+              "hit": 1,
+              "miss": 0,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 0,
+            "seats": 15,
+            "revision": 0,
+            "total": 15
+          },
+          "singleFlight": {
+            "localLeaders": 1,
+            "localFollowers": 12,
+            "distributedLeaders": 0,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 0,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 0,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 0
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 8932,
+              "l2": 1,
+              "origin": 0,
+              "coalesced": 12,
+              "total": 8945
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 8945
+              },
+              "l1": {
+                "hit": 8932,
+                "miss": 13
+              },
+              "l2": {
+                "hit": 1,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 15,
+              "revision": 0,
+              "total": 15
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 12,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 29,
+        "db": {
+          "result": "NOT RUN",
+          "note": "database counted 29 group_events table scans in 19 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+        },
+        "pkWindowSec": 19.39,
+        "l1Size": {
+          "replica-2": 0,
+          "replica-1": 1
+        },
+        "client": null
+      }
+    ],
+    "comparison": [
+      {
+        "metric": "Throughput (req/s)",
+        "key": "rps",
+        "uncached": {
+          "median": 592.2336520726856,
+          "min": 583.0441418836414,
+          "max": 593.4603863388106
+        },
+        "multilayer": {
+          "median": 596.1762329072008,
+          "min": 594.9470609759042,
+          "max": 599.9676764614458
+        },
+        "improvementPct": 0.7,
+        "direction": "increase"
+      },
+      {
+        "metric": "P50 latency (ms)",
+        "key": "p50",
+        "uncached": {
+          "median": 0.903083,
+          "min": 0.688,
+          "max": 1.283792
+        },
+        "multilayer": {
+          "median": 0.302333,
+          "min": 0.278604,
+          "max": 0.444958
+        },
+        "improvementPct": 66.5,
+        "direction": "reduction"
+      },
+      {
+        "metric": "P95 latency (ms)",
+        "key": "p95",
+        "uncached": {
+          "median": 22.047254299999842,
+          "min": 2.389441899999997,
+          "max": 67.72195449999997
+        },
+        "multilayer": {
+          "median": 25.341225199999982,
+          "min": 16.77152079999998,
+          "max": 109.18274219999996
+        },
+        "improvementPct": -14.9,
+        "direction": "reduction"
+      },
+      {
+        "metric": "P99 latency (ms)",
+        "key": "p99",
+        "uncached": {
+          "median": 354.3362892399999,
+          "min": 88.50918741999999,
+          "max": 430.7103528199999
+        },
+        "multilayer": {
+          "median": 169.621165,
+          "min": 123.21088266,
+          "max": 196.9009454799999
+        },
+        "improvementPct": 52.1,
+        "direction": "reduction"
+      },
+      {
+        "metric": "Metadata loads",
+        "key": "originDetail",
+        "uncached": {
+          "median": 8915,
+          "min": 8747,
+          "max": 9039
+        },
+        "multilayer": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "improvementPct": 100,
+        "direction": "reduction"
+      },
+      {
+        "metric": "Seat-count loads",
+        "key": "originSeats",
+        "uncached": {
+          "median": 8915,
+          "min": 8747,
+          "max": 9039
+        },
+        "multilayer": {
+          "median": 15,
+          "min": 15,
+          "max": 15
+        },
+        "improvementPct": 99.8,
+        "direction": "reduction"
+      },
+      {
+        "metric": "Primary-key scans (database)",
+        "key": "dbScans",
+        "uncached": {
+          "median": 17568,
+          "min": 16673,
+          "max": 17818
+        },
+        "multilayer": {
+          "median": 29,
+          "min": 29,
+          "max": 29
+        },
+        "improvementPct": 99.8,
+        "direction": "reduction"
+      },
+      {
+        "metric": "Failed requests",
+        "key": "failed",
+        "uncached": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "multilayer": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "improvementPct": null,
+        "direction": "reduction"
+      },
+      {
+        "metric": "CPU % of one core (avg of samples)",
+        "key": "cpuAvg",
+        "uncached": {
+          "median": 27.9,
+          "min": 16.6,
+          "max": 53.6
+        },
+        "multilayer": {
+          "median": 26.3,
+          "min": 24,
+          "max": 26.8
+        },
+        "improvementPct": 5.7,
+        "direction": "reduction"
+      },
+      {
+        "metric": "Memory max (MiB)",
+        "key": "memMaxMiB",
+        "uncached": {
+          "median": 411,
+          "min": 404,
+          "max": 414
+        },
+        "multilayer": {
+          "median": 406,
+          "min": 405,
+          "max": 414
+        },
+        "improvementPct": 1.2,
+        "direction": "reduction"
+      },
+      {
+        "metric": "Hikari connections active (max)",
+        "key": "hikariActiveMax",
+        "uncached": {
+          "median": 7,
+          "min": 2,
+          "max": 9
+        },
+        "multilayer": {
+          "median": 0,
+          "min": 0,
+          "max": 1
+        },
+        "improvementPct": 100,
+        "direction": "reduction"
+      },
+      {
+        "metric": "Hikari active (avg)",
+        "key": "hikariActiveAvg",
+        "uncached": {
+          "median": 1.24,
+          "min": 0.33,
+          "max": 1.26
+        },
+        "multilayer": {
+          "median": 0,
+          "min": 0,
+          "max": 0.03
+        },
+        "improvementPct": 100,
+        "direction": "reduction"
+      }
+    ],
+    "runs": [
+      {
+        "trial": 1,
+        "variant": "uncached",
+        "rps": 592.2336520726856,
+        "requests": 9039,
+        "p50": 0.688,
+        "p95": 2.389441899999997,
+        "p99": 88.50918741999999,
+        "max": 244.803959,
+        "avg": 2.7438467919017566,
+        "failed": 0,
+        "dropped": 0,
+        "vusMax": 150,
+        "originDetail": 9039,
+        "originSeats": 9039,
+        "originTotal": 18078,
+        "dbScans": 17568,
+        "db": {
+          "result": "PASS",
+          "note": "database counted 17568 group_events table scans in 19 s (background about 12), the application 18078 origin loads; difference -522 within +-910"
+        },
+        "l1Reads": 0,
+        "originReads": 9039,
+        "cpuAvg": 16.6,
+        "cpuMax": 27.31,
+        "memMaxMiB": 404,
+        "hikariActiveMax": 2,
+        "hikariActiveAvg": 0.33,
+        "hikariPendingMax": 0,
+        "cpuSamples": 11
+      },
+      {
+        "trial": 1,
+        "variant": "multilayer",
+        "rps": 594.9470609759042,
+        "requests": 8925,
+        "p50": 0.302333,
+        "p95": 25.341225199999982,
+        "p99": 169.621165,
+        "max": 570.885,
+        "avg": 7.487802777366986,
+        "failed": 0,
+        "dropped": 76,
+        "vusMax": 151,
+        "originDetail": 0,
+        "originSeats": 15,
+        "originTotal": 15,
+        "dbScans": 29,
+        "db": {
+          "result": "NOT RUN",
+          "note": "database counted 29 group_events table scans in 20 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+        },
+        "l1Reads": 8923,
+        "originReads": 0,
+        "cpuAvg": 26.3,
+        "cpuMax": 121.68,
+        "memMaxMiB": 405,
+        "hikariActiveMax": 0,
+        "hikariActiveAvg": 0,
+        "hikariPendingMax": 0,
+        "cpuSamples": 16
+      },
+      {
+        "trial": 2,
+        "variant": "multilayer",
+        "rps": 599.9676764614458,
+        "requests": 9000,
+        "p50": 0.278604,
+        "p95": 16.77152079999998,
+        "p99": 123.21088266,
+        "max": 276.724292,
+        "avg": 4.66108775522222,
+        "failed": 0,
+        "dropped": 0,
+        "vusMax": 150,
+        "originDetail": 0,
+        "originSeats": 15,
+        "originTotal": 15,
+        "dbScans": 29,
+        "db": {
+          "result": "NOT RUN",
+          "note": "database counted 29 group_events table scans in 20 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+        },
+        "l1Reads": 8987,
+        "originReads": 0,
+        "cpuAvg": 24,
+        "cpuMax": 146.1,
+        "memMaxMiB": 406,
+        "hikariActiveMax": 1,
+        "hikariActiveAvg": 0.03,
+        "hikariPendingMax": 0,
+        "cpuSamples": 16
+      },
+      {
+        "trial": 2,
+        "variant": "uncached",
+        "rps": 583.0441418836414,
+        "requests": 8747,
+        "p50": 0.903083,
+        "p95": 22.047254299999842,
+        "p99": 430.7103528199999,
+        "max": 811.614709,
+        "avg": 11.130571680919111,
+        "failed": 0,
+        "dropped": 254,
+        "vusMax": 154,
+        "originDetail": 8747,
+        "originSeats": 8747,
+        "originTotal": 17494,
+        "dbScans": 16673,
+        "db": {
+          "result": "PASS",
+          "note": "database counted 16673 group_events table scans in 19 s (background about 12), the application 17494 origin loads; difference -833 within +-881"
+        },
+        "l1Reads": 0,
+        "originReads": 8747,
+        "cpuAvg": 27.9,
+        "cpuMax": 43.71,
+        "memMaxMiB": 411,
+        "hikariActiveMax": 7,
+        "hikariActiveAvg": 1.24,
+        "hikariPendingMax": 1,
+        "cpuSamples": 10
+      },
+      {
+        "trial": 3,
+        "variant": "uncached",
+        "rps": 593.4603863388106,
+        "requests": 8915,
+        "p50": 1.283792,
+        "p95": 67.72195449999997,
+        "p99": 354.3362892399999,
+        "max": 619.680777,
+        "avg": 15.135853057094812,
+        "failed": 0,
+        "dropped": 84,
+        "vusMax": 161,
+        "originDetail": 8915,
+        "originSeats": 8915,
+        "originTotal": 17830,
+        "dbScans": 17818,
+        "db": {
+          "result": "PASS",
+          "note": "database counted 17818 group_events table scans in 20 s (background about 12), the application 17830 origin loads; difference -24 within +-898"
+        },
+        "l1Reads": 0,
+        "originReads": 8915,
+        "cpuAvg": 53.6,
+        "cpuMax": 162.84,
+        "memMaxMiB": 414,
+        "hikariActiveMax": 9,
+        "hikariActiveAvg": 1.26,
+        "hikariPendingMax": 0,
+        "cpuSamples": 10
+      },
+      {
+        "trial": 3,
+        "variant": "multilayer",
+        "rps": 596.1762329072008,
+        "requests": 8945,
+        "p50": 0.444958,
+        "p95": 109.18274219999996,
+        "p99": 196.9009454799999,
+        "max": 386.0715,
+        "avg": 13.150753085634406,
+        "failed": 0,
+        "dropped": 56,
+        "vusMax": 153,
+        "originDetail": 0,
+        "originSeats": 15,
+        "originTotal": 15,
+        "dbScans": 29,
+        "db": {
+          "result": "NOT RUN",
+          "note": "database counted 29 group_events table scans in 19 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+        },
+        "l1Reads": 8932,
+        "originReads": 0,
+        "cpuAvg": 26.8,
+        "cpuMax": 98.91,
+        "memMaxMiB": 414,
+        "hikariActiveMax": 0,
+        "hikariActiveAvg": 0,
+        "hikariPendingMax": 0,
+        "cpuSamples": 16
+      }
+    ],
+    "timeline": [
+      {
+        "at": "2026-12-01T04:46:41.593Z",
+        "tMs": 948,
+        "label": "k6 warm-up uncached started (600 req/s for 8 s)"
+      },
+      {
+        "at": "2026-12-01T04:46:50.403Z",
+        "tMs": 9758,
+        "label": "k6 warm-up multilayer started (600 req/s for 8 s)"
+      },
+      {
+        "at": "2026-12-01T04:47:03.883Z",
+        "tMs": 23238,
+        "label": "k6 trial 1 uncached started (600 req/s for 15 s)"
+      },
+      {
+        "at": "2026-12-01T04:47:23.228Z",
+        "tMs": 42583,
+        "label": "trial 1 uncached: 9039 requests, 592 req/s, p95 2.4 ms, 9039 metadata loads"
+      },
+      {
+        "at": "2026-12-01T04:47:36.917Z",
+        "tMs": 56272,
+        "label": "k6 trial 1 multilayer started (600 req/s for 15 s)"
+      },
+      {
+        "at": "2026-12-01T04:47:56.753Z",
+        "tMs": 76108,
+        "label": "trial 1 multilayer: 8925 requests, 595 req/s, p95 25.3 ms, 0 metadata loads"
+      },
+      {
+        "at": "2026-12-01T04:48:10.477Z",
+        "tMs": 89832,
+        "label": "k6 trial 2 multilayer started (600 req/s for 15 s)"
+      },
+      {
+        "at": "2026-12-01T04:48:30.081Z",
+        "tMs": 109436,
+        "label": "trial 2 multilayer: 9000 requests, 600 req/s, p95 16.8 ms, 0 metadata loads"
+      },
+      {
+        "at": "2026-12-01T04:48:32.214Z",
+        "tMs": 111569,
+        "label": "k6 trial 2 uncached started (600 req/s for 15 s)"
+      },
+      {
+        "at": "2026-12-01T04:48:51.439Z",
+        "tMs": 130794,
+        "label": "trial 2 uncached: 8747 requests, 583 req/s, p95 22.0 ms, 8747 metadata loads"
+      },
+      {
+        "at": "2026-12-01T04:48:54.048Z",
+        "tMs": 133403,
+        "label": "k6 trial 3 uncached started (600 req/s for 15 s)"
+      },
+      {
+        "at": "2026-12-01T04:49:13.720Z",
+        "tMs": 153075,
+        "label": "trial 3 uncached: 8915 requests, 593 req/s, p95 67.7 ms, 8915 metadata loads"
+      },
+      {
+        "at": "2026-12-01T04:49:27.703Z",
+        "tMs": 167058,
+        "label": "k6 trial 3 multilayer started (600 req/s for 15 s)"
+      },
+      {
+        "at": "2026-12-01T04:49:47.095Z",
+        "tMs": 186450,
+        "label": "trial 3 multilayer: 8945 requests, 596 req/s, p95 109.2 ms, 0 metadata loads"
+      }
+    ],
+    "extra": {
+      "container": "[redacted]-activity-service-1",
+      "c09": {
+        "trials": [
+          {
+            "trial": 1,
+            "variant": "uncached",
+            "rps": 592.2336520726856,
+            "requests": 9039,
+            "p50": 0.688,
+            "p95": 2.389441899999997,
+            "p99": 88.50918741999999,
+            "max": 244.803959,
+            "avg": 2.7438467919017566,
+            "failed": 0,
+            "dropped": 0,
+            "vusMax": 150,
+            "originDetail": 9039,
+            "originSeats": 9039,
+            "originTotal": 18078,
+            "dbScans": 17568,
+            "db": {
+              "result": "PASS",
+              "note": "database counted 17568 group_events table scans in 19 s (background about 12), the application 18078 origin loads; difference -522 within +-910"
+            },
+            "l1Reads": 0,
+            "originReads": 9039,
+            "cpuAvg": 16.6,
+            "cpuMax": 27.31,
+            "memMaxMiB": 404,
+            "hikariActiveMax": 2,
+            "hikariActiveAvg": 0.33,
+            "hikariPendingMax": 0,
+            "cpuSamples": 11
+          },
+          {
+            "trial": 1,
+            "variant": "multilayer",
+            "rps": 594.9470609759042,
+            "requests": 8925,
+            "p50": 0.302333,
+            "p95": 25.341225199999982,
+            "p99": 169.621165,
+            "max": 570.885,
+            "avg": 7.487802777366986,
+            "failed": 0,
+            "dropped": 76,
+            "vusMax": 151,
+            "originDetail": 0,
+            "originSeats": 15,
+            "originTotal": 15,
+            "dbScans": 29,
+            "db": {
+              "result": "NOT RUN",
+              "note": "database counted 29 group_events table scans in 20 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+            },
+            "l1Reads": 8923,
+            "originReads": 0,
+            "cpuAvg": 26.3,
+            "cpuMax": 121.68,
+            "memMaxMiB": 405,
+            "hikariActiveMax": 0,
+            "hikariActiveAvg": 0,
+            "hikariPendingMax": 0,
+            "cpuSamples": 16
+          },
+          {
+            "trial": 2,
+            "variant": "multilayer",
+            "rps": 599.9676764614458,
+            "requests": 9000,
+            "p50": 0.278604,
+            "p95": 16.77152079999998,
+            "p99": 123.21088266,
+            "max": 276.724292,
+            "avg": 4.66108775522222,
+            "failed": 0,
+            "dropped": 0,
+            "vusMax": 150,
+            "originDetail": 0,
+            "originSeats": 15,
+            "originTotal": 15,
+            "dbScans": 29,
+            "db": {
+              "result": "NOT RUN",
+              "note": "database counted 29 group_events table scans in 20 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+            },
+            "l1Reads": 8987,
+            "originReads": 0,
+            "cpuAvg": 24,
+            "cpuMax": 146.1,
+            "memMaxMiB": 406,
+            "hikariActiveMax": 1,
+            "hikariActiveAvg": 0.03,
+            "hikariPendingMax": 0,
+            "cpuSamples": 16
+          },
+          {
+            "trial": 2,
+            "variant": "uncached",
+            "rps": 583.0441418836414,
+            "requests": 8747,
+            "p50": 0.903083,
+            "p95": 22.047254299999842,
+            "p99": 430.7103528199999,
+            "max": 811.614709,
+            "avg": 11.130571680919111,
+            "failed": 0,
+            "dropped": 254,
+            "vusMax": 154,
+            "originDetail": 8747,
+            "originSeats": 8747,
+            "originTotal": 17494,
+            "dbScans": 16673,
+            "db": {
+              "result": "PASS",
+              "note": "database counted 16673 group_events table scans in 19 s (background about 12), the application 17494 origin loads; difference -833 within +-881"
+            },
+            "l1Reads": 0,
+            "originReads": 8747,
+            "cpuAvg": 27.9,
+            "cpuMax": 43.71,
+            "memMaxMiB": 411,
+            "hikariActiveMax": 7,
+            "hikariActiveAvg": 1.24,
+            "hikariPendingMax": 1,
+            "cpuSamples": 10
+          },
+          {
+            "trial": 3,
+            "variant": "uncached",
+            "rps": 593.4603863388106,
+            "requests": 8915,
+            "p50": 1.283792,
+            "p95": 67.72195449999997,
+            "p99": 354.3362892399999,
+            "max": 619.680777,
+            "avg": 15.135853057094812,
+            "failed": 0,
+            "dropped": 84,
+            "vusMax": 161,
+            "originDetail": 8915,
+            "originSeats": 8915,
+            "originTotal": 17830,
+            "dbScans": 17818,
+            "db": {
+              "result": "PASS",
+              "note": "database counted 17818 group_events table scans in 20 s (background about 12), the application 17830 origin loads; difference -24 within +-898"
+            },
+            "l1Reads": 0,
+            "originReads": 8915,
+            "cpuAvg": 53.6,
+            "cpuMax": 162.84,
+            "memMaxMiB": 414,
+            "hikariActiveMax": 9,
+            "hikariActiveAvg": 1.26,
+            "hikariPendingMax": 0,
+            "cpuSamples": 10
+          },
+          {
+            "trial": 3,
+            "variant": "multilayer",
+            "rps": 596.1762329072008,
+            "requests": 8945,
+            "p50": 0.444958,
+            "p95": 109.18274219999996,
+            "p99": 196.9009454799999,
+            "max": 386.0715,
+            "avg": 13.150753085634406,
+            "failed": 0,
+            "dropped": 56,
+            "vusMax": 153,
+            "originDetail": 0,
+            "originSeats": 15,
+            "originTotal": 15,
+            "dbScans": 29,
+            "db": {
+              "result": "NOT RUN",
+              "note": "database counted 29 group_events table scans in 19 s (background about 12), the application 15 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+            },
+            "l1Reads": 8932,
+            "originReads": 0,
+            "cpuAvg": 26.8,
+            "cpuMax": 98.91,
+            "memMaxMiB": 414,
+            "hikariActiveMax": 0,
+            "hikariActiveAvg": 0,
+            "hikariPendingMax": 0,
+            "cpuSamples": 16
+          }
+        ],
+        "warmups": [
+          {
+            "variant": "uncached",
+            "rate": 599.9702885865373,
+            "p95": 2.348292
+          },
+          {
+            "variant": "multilayer",
+            "rate": 596.0767617636711,
+            "p95": 54.134772799999936
+          }
+        ],
+        "container": "[redacted]-activity-service-1",
+        "target": "http://[redacted]-activity-service-1:8084",
+        "databaseLoadReductionPct": 99.9,
+        "config": {
+          "rate": 600,
+          "durationSec": 15,
+          "repeats": 3,
+          "warmupSec": 8
+        }
+      }
+    },
+    "notes": []
+  },
+  "observations": [],
+  "samples": [],
+  "grafana": {
+    "from": 1796100395645,
+    "to": 1796100602332
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, both activity-service replicas, PostgreSQL (amd64 emulation on Apple Silicon), Redis and Keycloak share one laptop. Numbers characterise this machine, not production scale.",
+    "The activity-service JVMs run with -Xmx512m, SerialGC and C1-only compilation (-XX:TieredStopAtLevel=1) as configured for the Local Demo; peak throughput is therefore lower than a tuned deployment.",
+    "Every counter is cumulative per replica process; each figure is a before/after difference taken around the measured phase, never an absolute reading.",
+    "Latency is measured by the lab client (time to the complete response on loopback) and uses nearest-rank percentiles over the observed samples.",
+    "Database-side evidence is the difference of pg_stat_user_tables seq_scan + idx_scan of group_events; PostgreSQL statistics are flushed with a delay, so that figure is read until stable and compared with a small tolerance for background scrapes.",
+    "k6 runs in a container on the same machine and reaches the replica container directly (not through the edge), so the figures isolate the read path from nginx and Keycloak.",
+    "The uncached configuration is a lab-only strategy switch; it also loads the seat count on every read (two statements per request).",
+    "Both replicas run during the benchmark; only replica-1 receives the load, replica-2 only polls the outbox (a few statements per second).",
+    "docker stats reports container CPU as a percentage of one core (it can exceed 100 %); samples are taken every few seconds, so peaks can be missed.",
+    "Trials are short (seconds) and few; the spread between trials is reported, and no figure is extrapolated to production."
+  ],
+  "measurementGaps": [],
+  "summary": "median 596 req/s multi-layer vs 592 uncached; database load reduction 99.9 % (measured)",
+  "log": [
+    {
+      "t": 361,
+      "level": "info",
+      "message": "run 20261130-204640-c09-d4b5 (C09 Hot-key benchmark); replicas reachable: replica-1, replica-2"
+    },
+    {
+      "t": 878,
+      "level": "info",
+      "message": "event \"C09 hot key\" created (capacity 50)"
+    },
+    {
+      "t": 948,
+      "level": "info",
+      "message": "k6 warm-up uncached started (600 req/s for 8 s)"
+    },
+    {
+      "t": 9758,
+      "level": "info",
+      "message": "k6 warm-up multilayer started (600 req/s for 8 s)"
+    },
+    {
+      "t": 23238,
+      "level": "info",
+      "message": "k6 trial 1 uncached started (600 req/s for 15 s)"
+    },
+    {
+      "t": 42583,
+      "level": "info",
+      "message": "phase \"trial 1 · uncached\": 9039 logical reads, 9039 metadata loads, 17568 group_events table scans"
+    },
+    {
+      "t": 42583,
+      "level": "info",
+      "message": "trial 1 uncached: 9039 requests, 592 req/s, p95 2.4 ms, 9039 metadata loads"
+    },
+    {
+      "t": 56272,
+      "level": "info",
+      "message": "k6 trial 1 multilayer started (600 req/s for 15 s)"
+    },
+    {
+      "t": 76108,
+      "level": "info",
+      "message": "phase \"trial 1 · multilayer\": 8925 logical reads, 0 metadata loads, 29 group_events table scans"
+    },
+    {
+      "t": 76108,
+      "level": "info",
+      "message": "trial 1 multilayer: 8925 requests, 595 req/s, p95 25.3 ms, 0 metadata loads"
+    },
+    {
+      "t": 89832,
+      "level": "info",
+      "message": "k6 trial 2 multilayer started (600 req/s for 15 s)"
+    },
+    {
+      "t": 109436,
+      "level": "info",
+      "message": "phase \"trial 2 · multilayer\": 9000 logical reads, 0 metadata loads, 29 group_events table scans"
+    },
+    {
+      "t": 109436,
+      "level": "info",
+      "message": "trial 2 multilayer: 9000 requests, 600 req/s, p95 16.8 ms, 0 metadata loads"
+    },
+    {
+      "t": 111569,
+      "level": "info",
+      "message": "k6 trial 2 uncached started (600 req/s for 15 s)"
+    },
+    {
+      "t": 130794,
+      "level": "info",
+      "message": "phase \"trial 2 · uncached\": 8747 logical reads, 8747 metadata loads, 16673 group_events table scans"
+    },
+    {
+      "t": 130794,
+      "level": "info",
+      "message": "trial 2 uncached: 8747 requests, 583 req/s, p95 22.0 ms, 8747 metadata loads"
+    },
+    {
+      "t": 133403,
+      "level": "info",
+      "message": "k6 trial 3 uncached started (600 req/s for 15 s)"
+    },
+    {
+      "t": 153075,
+      "level": "info",
+      "message": "phase \"trial 3 · uncached\": 8915 logical reads, 8915 metadata loads, 17818 group_events table scans"
+    },
+    {
+      "t": 153075,
+      "level": "info",
+      "message": "trial 3 uncached: 8915 requests, 593 req/s, p95 67.7 ms, 8915 metadata loads"
+    },
+    {
+      "t": 167058,
+      "level": "info",
+      "message": "k6 trial 3 multilayer started (600 req/s for 15 s)"
+    },
+    {
+      "t": 186450,
+      "level": "info",
+      "message": "phase \"trial 3 · multilayer\": 8945 logical reads, 0 metadata loads, 29 group_events table scans"
+    },
+    {
+      "t": 186450,
+      "level": "info",
+      "message": "trial 3 multilayer: 8945 requests, 596 req/s, p95 109.2 ms, 0 metadata loads"
+    }
+  ]
+}

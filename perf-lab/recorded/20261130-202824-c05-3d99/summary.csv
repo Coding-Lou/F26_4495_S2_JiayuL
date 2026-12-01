@@ -1,0 +1,26 @@
+section,name,value,detail
+run,runId,20261130-202824-c05-3d99,
+run,scenario,C05 Multi-instance single-flight,
+run,status,PASS,
+run,startedAt,2026-12-01T04:28:24.576Z,
+run,durationMs,28295,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,200,
+kpi,hitRatioPct,99.5,
+kpi,l0Hits,0,
+kpi,l1Hits,66,
+kpi,l2Hits,1,
+kpi,originLoads,1,
+kpi,singleFlightLeaders,2,
+kpi,distributedLeaders,1,
+kpi,coalescedRequests,132,
+kpi,lockAcquisitions,1,
+kpi,fenceRejections,0,
+kpi,readP95Ms,57.4,
+kpi,readP99Ms,57.7,
+http.byStatus,200,200,
+invariant,BOTH_REPLICAS_SERVED,PASS,"every replica served reads; sum = 200 | replica-2 100, replica-1 100 (sum 200) | Application counters (per-replica before/after delta)"
+invariant,ONE_ORIGIN_LOAD_ACROSS_REPLICAS,PASS,"1 | 1 metadata load(s) (replica-2: 0, replica-1: 1); acquired 1, contention 1 | Application counters (per-replica before/after delta)"
+invariant,L1_INDEPENDENT_L2_SHARED,PASS,"2 instance ids; L1 and L2 revision 1 on both | replica-1(d83b82) L1 1 L2 1 / replica-2(718330) L1 1 L2 1 | Replica lab state endpoint (L1, L2, fence)"
+invariant,ALL_ANSWERED_CORRECTLY,PASS,"all 200, identical bodies | 200/200 200, identical | HTTP responses"
+invariant,DB_EVIDENCE,NOT RUN,"group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable) | event 1: 200 readers over 2 replicas: database counted 10 group_events table scans in 14 s (background about 12), the application 3 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated | PostgreSQL statistics (pg_stat_user_tables)"

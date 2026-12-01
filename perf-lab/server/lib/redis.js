@@ -3,7 +3,7 @@
 // (groupevent:{id}:seats|admitted|meta, groupevent:registrations, :dlq, group group-event-registration).
 import { compose, assertUuid } from "./env.js";
 
-const READ_ONLY = new Set(["GET", "SCARD", "XLEN", "XPENDING", "XINFO", "HGETALL", "EXISTS", "PING"]);
+const READ_ONLY = new Set(["GET", "SCARD", "XLEN", "XPENDING", "XINFO", "HGETALL", "EXISTS", "PING", "DBSIZE"]);
 export const STREAM = "groupevent:registrations";
 export const DLQ = "groupevent:registrations:dlq";
 export const GROUP = "group-event-registration";
@@ -47,6 +47,8 @@ export function makeRedis(cfg) {
   }
 
   return {
+    /** Number of keys in the database (read-only); used to show whether unknown ids leave keys behind. */
+    dbsize: async () => num((await batch([["DBSIZE"]], 5000))[0]?.[0]),
     ping: async () => (await batch([["PING"]], 5000))[0]?.[0] === "PONG",
     batch,
 

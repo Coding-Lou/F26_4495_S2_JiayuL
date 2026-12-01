@@ -1,0 +1,25 @@
+section,name,value,detail
+run,runId,20261130-202944-c09-5be0,
+run,scenario,C09 Hot-key benchmark,
+run,status,FAIL,
+run,startedAt,2026-12-01T04:29:44.259Z,
+run,durationMs,216929,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,5989,
+kpi,hitRatioPct,100,
+kpi,l0Hits,0,
+kpi,l1Hits,5984,
+kpi,l2Hits,2,
+kpi,originLoads,0,
+kpi,singleFlightLeaders,2,
+kpi,distributedLeaders,0,
+kpi,coalescedRequests,3,
+kpi,lockAcquisitions,0,
+kpi,fenceRejections,0,
+kpi,readP95Ms,N/A,
+kpi,readP99Ms,N/A,
+invariant,ENOUGH_TRIALS,PASS,">= 3 | uncached 3, multi-layer 3 | HTTP responses"
+invariant,EQUIVALENT_WORKLOAD,FAIL,"6000 requests (+-3 %), 0 dropped iterations | uncached#1: 6000 req, dropped 0; multilayer#1: 6001 req, dropped 0; multilayer#2: 6001 req, dropped 0; uncached#2: 6001 req, dropped 0; uncached#3: 5960 req, dropped 41; multilayer#3: 5989 req, dropped 12 | HTTP responses"
+invariant,NO_FAILED_REQUESTS,PASS,0 in every trial | 0 failed in 6 trial(s) | HTTP responses
+invariant,ORIGIN_LOADS_REDUCED,PASS,"multi-layer metadata loads <= 2 per trial; uncached loads ~ requests | multi-layer per trial: 0, 0, 0; uncached per trial: 6000, 6001, 5960 | Application counters (per-replica before/after delta)"
+invariant,DB_EVIDENCE,PASS,"group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable) | uncached#1: database counted 11694 group_events table scans in 23 s (background about 20), the application 12000 origin loads; difference -326 within +-606 | multilayer#1: database counted 41 group_events table scans in 24 s (background about 21), the application 20 origin loads; difference 0 within +-18 | multilayer#2: database counted 41 group_events table scans in 25 s (background about 22), the application 20 origin loads; difference -1 within +-18 | uncached#2: database counted 11604 group_events table scans in 24 s (background about 21), the application 12002 origin loads; difference -419 within +-606 | uncached#3: database counted 12020 group_events table scans in 24 s (background abo | PostgreSQL statistics (pg_stat_user_tables)"

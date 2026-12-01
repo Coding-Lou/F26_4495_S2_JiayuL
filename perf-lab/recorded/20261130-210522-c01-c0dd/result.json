@@ -1,0 +1,756 @@
+{
+  "schemaVersion": 1,
+  "kind": "cache",
+  "runId": "20261130-210522-c01-c0dd",
+  "scenario": {
+    "id": "C01",
+    "key": "cold-cache",
+    "title": "Cold cache"
+  },
+  "startedAt": "2026-12-01T05:05:22.981Z",
+  "endedAt": "2026-12-01T05:05:57.027Z",
+  "durationMs": 34046,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "85570bddc753",
+    "branch": "Dev_MultiLayer_Cache",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:c1e1ae7c5706",
+        "created": "2026-12-01T05:01:29.504581222Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "events": 10,
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "C01 cold 1",
+      "id": "1a141608-519d-45ab-b19a-9ca93c091ce1",
+      "capacity": 50
+    },
+    {
+      "label": "C01 cold 2",
+      "id": "f6ed2f36-7f9c-4edc-a59b-5f73b28dfa20",
+      "capacity": 50
+    },
+    {
+      "label": "C01 cold 3",
+      "id": "f9723083-af44-421a-a1d8-e41322d7242e",
+      "capacity": 50
+    },
+    {
+      "label": "C01 cold 4",
+      "id": "5e9c1f90-2bbd-4413-b996-a1c9da9eef7d",
+      "capacity": 50
+    },
+    {
+      "label": "C01 cold 5",
+      "id": "1ca6b16e-ee29-42c6-8832-8d8e63c262cc",
+      "capacity": 50
+    },
+    {
+      "label": "C01 cold 6",
+      "id": "7912018c-08ed-4065-83d8-fe21c2665cc6",
+      "capacity": 50
+    },
+    {
+      "label": "C01 cold 7",
+      "id": "f2431113-46f3-41e2-9b28-d52721741074",
+      "capacity": 50
+    },
+    {
+      "label": "C01 cold 8",
+      "id": "4d2c4616-8957-4284-bf75-8c9e7094b1b1",
+      "capacity": 50
+    },
+    {
+      "label": "C01 cold 9",
+      "id": "70c8501e-e74e-47b8-8f11-58fbfe936c86",
+      "capacity": 50
+    },
+    {
+      "label": "C01 cold 10",
+      "id": "dc0c972c-01c0-4fac-bdcc-82f3bc759ebb",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 10,
+    "byStatus": {
+      "200": 10
+    },
+    "infrastructureErrors": 0,
+    "businessRejections": {},
+    "throughputRps": {
+      "avg": 130.3,
+      "peak": null
+    },
+    "observedConcurrency": {
+      "peakInFlight": null,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "readMs": {
+      "p50": 5.4,
+      "p95": 13.9,
+      "p99": 13.9,
+      "max": 13.9
+    }
+  },
+  "invariants": [
+    {
+      "id": "COLD_MISS_EVERY_LAYER",
+      "name": "L0, L1 and L2 all missed",
+      "expected": "10 miss per layer, 0 hits",
+      "observed": "L0 miss 10/hit 0; L1 miss 10/hit 0; L2 miss 10/hit 0",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T05:05:56.798Z"
+    },
+    {
+      "id": "ONE_ORIGIN_LOAD_PER_EVENT",
+      "name": "PostgreSQL loaded once per event",
+      "expected": "10 metadata load(s)",
+      "observed": "metadata 10, seat count 10, revision 0 (10 read(s) sent)",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T05:05:56.798Z"
+    },
+    {
+      "id": "POPULATED_WITH_DB_REVISION",
+      "name": "Every layer holds the database revision",
+      "expected": "L1 revision = L2 revision = fence = PostgreSQL revision (1)",
+      "observed": "L1 1 / L2 1 / fence 1 / PG 1; L1 1 / L2 1 / fence 1 / PG 1; L1 1 / L2 1 / fence 1 / PG 1; ... (10)",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T05:05:56.798Z"
+    },
+    {
+      "id": "POPULATION_ACCEPTED",
+      "name": "The fenced population was accepted",
+      "expected": "accepted 10, rejected 0",
+      "observed": "accepted 10, rejected 0, fence recovery 0",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T05:05:56.798Z"
+    },
+    {
+      "id": "RESPONSE_CORRECT",
+      "name": "The response is the event",
+      "expected": "HTTP 200 with the event id and status OPEN",
+      "observed": "{\"200\":10}; cold 13.9 ms, 6.9 ms, 3.3 ms vs warm 14.8 ms, 5.3 ms, 5.3 ms",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T05:05:56.798Z"
+    },
+    {
+      "id": "DB_EVIDENCE",
+      "name": "Database confirms the origin-load count",
+      "expected": "group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable)",
+      "observed": "cold reads (10): database counted 27 group_events table scans in 14 s (background about 9), the application 20 origin loads; difference -2 within +-18",
+      "result": "PASS",
+      "source": "PostgreSQL statistics (pg_stat_user_tables)",
+      "at": "2026-12-01T05:05:56.798Z"
+    }
+  ],
+  "kpis": {
+    "totalReads": 10,
+    "hitRatioPct": 0,
+    "l0Hits": 0,
+    "l1Hits": 0,
+    "l2Hits": 0,
+    "originLoads": 10,
+    "singleFlightLeaders": 10,
+    "distributedLeaders": 10,
+    "coalescedRequests": 0,
+    "lockAcquisitions": 10,
+    "fenceRejections": 0,
+    "readP95Ms": 13.9,
+    "readP99Ms": 13.9
+  },
+  "cache": {
+    "replicas": [
+      {
+        "name": "replica-1",
+        "url": "http://127.0.0.1:8084",
+        "up": true,
+        "instance": "4fa3d6699b68"
+      },
+      {
+        "name": "replica-2",
+        "url": "http://127.0.0.1:8085",
+        "up": true,
+        "instance": "c98b054e237c"
+      }
+    ],
+    "headline": "cold reads (10)",
+    "phases": [
+      {
+        "label": "cold reads (10)",
+        "strategy": "FULL",
+        "startedAt": "2026-12-01T05:05:39.499Z",
+        "endedAt": "2026-12-01T05:05:39.576Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 0,
+            "l2": 0,
+            "origin": 10,
+            "coalesced": 0,
+            "total": 10
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 10
+            },
+            "l1": {
+              "hit": 0,
+              "miss": 10
+            },
+            "l2": {
+              "hit": 0,
+              "miss": 10,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 10,
+            "seats": 10,
+            "revision": 0,
+            "total": 20
+          },
+          "singleFlight": {
+            "localLeaders": 10,
+            "localFollowers": 0,
+            "distributedLeaders": 10,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 10,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 10,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 10,
+              "coalesced": 0,
+              "total": 10
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 10
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 10
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 10,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 10,
+              "seats": 10,
+              "revision": 0,
+              "total": 20
+            },
+            "singleFlight": {
+              "localLeaders": 10,
+              "localFollowers": 0,
+              "distributedLeaders": 10,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 10,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 10,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 0
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 0
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 0,
+              "revision": 0,
+              "total": 0
+            },
+            "singleFlight": {
+              "localLeaders": 0,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 27,
+        "db": {
+          "result": "PASS",
+          "note": "database counted 27 group_events table scans in 14 s (background about 9), the application 20 origin loads; difference -2 within +-18"
+        },
+        "pkWindowSec": 13.819,
+        "l1Size": {
+          "replica-1": 10,
+          "replica-2": 0
+        },
+        "client": {
+          "requests": 10,
+          "byStatus": {
+            "200": 10
+          },
+          "infrastructureErrors": 0,
+          "latencyMs": {
+            "p50": 5.4,
+            "p95": 13.9,
+            "p99": 13.9,
+            "max": 13.9,
+            "min": 2.6,
+            "mean": 6.4,
+            "count": 10
+          },
+          "throughputRps": 130.3,
+          "wallMs": 76.7633340000175,
+          "peakInFlight": null
+        }
+      }
+    ],
+    "comparison": null,
+    "runs": null,
+    "timeline": [
+      {
+        "at": "2026-12-01T05:05:56.779Z",
+        "tMs": 33798,
+        "label": "first read of 10 event(s) completed; layers inspected"
+      }
+    ],
+    "extra": {
+      "c01": [
+        {
+          "event": "1a141608-519d-45ab-b19a-9ca93c091ce1",
+          "coldMs": 13.9,
+          "warmMs": 14.8,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        },
+        {
+          "event": "f6ed2f36-7f9c-4edc-a59b-5f73b28dfa20",
+          "coldMs": 6.9,
+          "warmMs": 5.3,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        },
+        {
+          "event": "f9723083-af44-421a-a1d8-e41322d7242e",
+          "coldMs": 3.3,
+          "warmMs": 5.3,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        },
+        {
+          "event": "5e9c1f90-2bbd-4413-b996-a1c9da9eef7d",
+          "coldMs": 2.6,
+          "warmMs": 38.1,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        },
+        {
+          "event": "1ca6b16e-ee29-42c6-8832-8d8e63c262cc",
+          "coldMs": 4.7,
+          "warmMs": 6.8,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        },
+        {
+          "event": "7912018c-08ed-4065-83d8-fe21c2665cc6",
+          "coldMs": 3.3,
+          "warmMs": 4.8,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        },
+        {
+          "event": "f2431113-46f3-41e2-9b28-d52721741074",
+          "coldMs": 8.2,
+          "warmMs": 6.9,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        },
+        {
+          "event": "4d2c4616-8957-4284-bf75-8c9e7094b1b1",
+          "coldMs": 8.3,
+          "warmMs": 5.5,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        },
+        {
+          "event": "70c8501e-e74e-47b8-8f11-58fbfe936c86",
+          "coldMs": 5.4,
+          "warmMs": 6.5,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        },
+        {
+          "event": "dc0c972c-01c0-4fac-bdcc-82f3bc759ebb",
+          "coldMs": 6.9,
+          "warmMs": 5.5,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "dbRevision": 1,
+          "status": 200
+        }
+      ]
+    },
+    "notes": []
+  },
+  "observations": [],
+  "samples": [],
+  "grafana": {
+    "from": 1796101517981,
+    "to": 1796101572027
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, both activity-service replicas, PostgreSQL (amd64 emulation on Apple Silicon), Redis and Keycloak share one laptop. Numbers characterise this machine, not production scale.",
+    "The activity-service JVMs run with -Xmx512m, SerialGC and C1-only compilation (-XX:TieredStopAtLevel=1) as configured for the Local Demo; peak throughput is therefore lower than a tuned deployment.",
+    "Every counter is cumulative per replica process; each figure is a before/after difference taken around the measured phase, never an absolute reading.",
+    "Latency is measured by the lab client (time to the complete response on loopback) and uses nearest-rank percentiles over the observed samples.",
+    "Database-side evidence is the difference of pg_stat_user_tables seq_scan + idx_scan of group_events; PostgreSQL statistics are flushed with a delay, so that figure is read until stable and compared with a small tolerance for background scrapes.",
+    "The cold read includes one HTTP request through the replica's own port (not the edge), so its latency is the rebuild plus the request, not a browser-visible time."
+  ],
+  "measurementGaps": [],
+  "summary": "10 reads, 10 metadata load(s), hit ratio 0 %",
+  "log": [
+    {
+      "t": 400,
+      "level": "info",
+      "message": "run 20261130-210522-c01-c0dd (C01 Cold cache); replicas reachable: replica-1, replica-2"
+    },
+    {
+      "t": 812,
+      "level": "info",
+      "message": "event \"C01 cold 1\" created (capacity 50)"
+    },
+    {
+      "t": 1063,
+      "level": "info",
+      "message": "event \"C01 cold 2\" created (capacity 50)"
+    },
+    {
+      "t": 1220,
+      "level": "info",
+      "message": "event \"C01 cold 3\" created (capacity 50)"
+    },
+    {
+      "t": 1420,
+      "level": "info",
+      "message": "event \"C01 cold 4\" created (capacity 50)"
+    },
+    {
+      "t": 1679,
+      "level": "info",
+      "message": "event \"C01 cold 5\" created (capacity 50)"
+    },
+    {
+      "t": 1841,
+      "level": "info",
+      "message": "event \"C01 cold 6\" created (capacity 50)"
+    },
+    {
+      "t": 2086,
+      "level": "info",
+      "message": "event \"C01 cold 7\" created (capacity 50)"
+    },
+    {
+      "t": 2252,
+      "level": "info",
+      "message": "event \"C01 cold 8\" created (capacity 50)"
+    },
+    {
+      "t": 2456,
+      "level": "info",
+      "message": "event \"C01 cold 9\" created (capacity 50)"
+    },
+    {
+      "t": 2664,
+      "level": "info",
+      "message": "event \"C01 cold 10\" created (capacity 50)"
+    },
+    {
+      "t": 30338,
+      "level": "info",
+      "message": "phase \"cold reads (10)\": 10 logical reads, 10 metadata loads, 27 group_events table scans"
+    },
+    {
+      "t": 33798,
+      "level": "info",
+      "message": "first read of 10 event(s) completed; layers inspected"
+    }
+  ]
+}

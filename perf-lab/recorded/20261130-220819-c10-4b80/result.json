@@ -1,0 +1,652 @@
+{
+  "schemaVersion": 1,
+  "kind": "cache",
+  "runId": "20261130-220819-c10-4b80",
+  "scenario": {
+    "id": "C10",
+    "key": "lock-lease-expiry",
+    "title": "Lock lease expiry"
+  },
+  "startedAt": "2026-12-01T06:08:19.873Z",
+  "endedAt": "2026-12-01T06:08:27.778Z",
+  "durationMs": 7905,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "85570bddc753",
+    "branch": "Dev_MultiLayer_Cache",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:ca1f028613a3",
+        "created": "2026-12-01T05:56:16.356196882Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "leaseSeconds": 5,
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "C10 lease expiry",
+      "id": "6df0e86a-3e1c-496b-a330-a65800620a57",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 2,
+    "byStatus": {
+      "200": 2
+    },
+    "infrastructureErrors": 0,
+    "businessRejections": {},
+    "throughputRps": null,
+    "observedConcurrency": {
+      "peakInFlight": null,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "readMs": {
+      "p50": 22.9,
+      "p95": 6578.2,
+      "p99": 6578.2,
+      "max": 6578.2
+    }
+  },
+  "invariants": [
+    {
+      "id": "LEADER_STALLED_HOLDING_LOCK",
+      "name": "The first leader held the lock while paused",
+      "expected": "lock held, L2 not populated",
+      "observed": "lock held true, L2 revision none, loaded revision 1",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T06:08:27.711Z"
+    },
+    {
+      "id": "LEASE_EXPIRED",
+      "name": "The lease expired during the pause",
+      "expected": "lock free after lease + 1.5 s",
+      "observed": "lock held after 6.5 s: false",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T06:08:27.711Z"
+    },
+    {
+      "id": "SUCCESSOR_REBUILT",
+      "name": "Replica 2 rebuilt the entry",
+      "expected": "replica-2 metadata loads = 1; L2 revision 1; HTTP 200",
+      "observed": "replica-2 metadata loads 1, lock acquired 1; L2 revision 1; HTTP 200",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T06:08:27.711Z"
+    },
+    {
+      "id": "OLD_OWNER_REJECTED",
+      "name": "The old leader's population was rejected",
+      "expected": "not_owner +1; accepted 0; lock.ownership.rejected{populate} +1",
+      "observed": "not_owner 1, accepted 0, ownership.rejected populate 1",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T06:08:27.711Z"
+    },
+    {
+      "id": "OLD_OWNER_COULD_NOT_RELEASE",
+      "name": "The old leader could not release the successor's lock",
+      "expected": "ownership.rejected{release} +1 on replica-1",
+      "observed": "ownership.rejected release 1",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T06:08:27.711Z"
+    },
+    {
+      "id": "BOUNDED_DUPLICATE_LOAD",
+      "name": "Duplicate origin read is bounded",
+      "expected": "2 metadata loads in total",
+      "observed": "replica-1 1, replica-2 1 (total 2)",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T06:08:27.711Z"
+    },
+    {
+      "id": "NO_INVALID_STATE",
+      "name": "No invalid cache state was created",
+      "expected": "L2 revision 1; L1 revision 1 on both replicas; lock free",
+      "observed": "L1 1 / L2 1 / lock false | L1 1 / L2 1 / lock false",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T06:08:27.711Z"
+    }
+  ],
+  "kpis": {
+    "totalReads": 2,
+    "hitRatioPct": 50,
+    "l0Hits": 0,
+    "l1Hits": 0,
+    "l2Hits": 1,
+    "originLoads": 2,
+    "singleFlightLeaders": 2,
+    "distributedLeaders": 2,
+    "coalescedRequests": 0,
+    "lockAcquisitions": 2,
+    "fenceRejections": 1,
+    "readP95Ms": 6578.2,
+    "readP99Ms": 6578.2
+  },
+  "cache": {
+    "replicas": [
+      {
+        "name": "replica-1",
+        "url": "http://127.0.0.1:8084",
+        "up": true,
+        "instance": "ba71f5418662"
+      },
+      {
+        "name": "replica-2",
+        "url": "http://127.0.0.1:8085",
+        "up": true,
+        "instance": "de9d8c76bd4f"
+      }
+    ],
+    "headline": "lease expiry",
+    "phases": [
+      {
+        "label": "lease expiry",
+        "event": "6df0e86a-3e1c-496b-a330-a65800620a57",
+        "startedAt": "2026-12-01T06:08:20.797Z",
+        "endedAt": "2026-12-01T06:08:27.680Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 0,
+            "l2": 1,
+            "origin": 1,
+            "coalesced": 0,
+            "total": 2
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 2
+            },
+            "l1": {
+              "hit": 0,
+              "miss": 2
+            },
+            "l2": {
+              "hit": 1,
+              "miss": 2,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 2,
+            "seats": 2,
+            "revision": 0,
+            "total": 4
+          },
+          "singleFlight": {
+            "localLeaders": 2,
+            "localFollowers": 0,
+            "distributedLeaders": 2,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 2,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 1,
+            "ownershipRejectedRelease": 1
+          },
+          "fence": {
+            "accepted": 1,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 1,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 1
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 1,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 1
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 1,
+                "miss": 1,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 1,
+              "seats": 1,
+              "revision": 0,
+              "total": 2
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 1,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 1,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 1,
+              "ownershipRejectedRelease": 1
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 1,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 1
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 0,
+              "origin": 1,
+              "coalesced": 0,
+              "total": 1
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 1,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 1,
+              "seats": 1,
+              "revision": 0,
+              "total": 2
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 1,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 1,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 1,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": null,
+        "db": null,
+        "pkWindowSec": null,
+        "l1Size": {
+          "replica-1": 1,
+          "replica-2": 1
+        },
+        "client": {
+          "requests": 2,
+          "byStatus": {
+            "200": 2
+          },
+          "infrastructureErrors": 0,
+          "latencyMs": {
+            "p50": 22.9,
+            "p95": 6578.2,
+            "p99": 6578.2,
+            "max": 6578.2,
+            "min": 22.9,
+            "mean": 3300.6,
+            "count": 2
+          },
+          "throughputRps": null,
+          "wallMs": 0,
+          "peakInFlight": null
+        }
+      }
+    ],
+    "comparison": null,
+    "runs": null,
+    "timeline": [
+      {
+        "at": "2026-12-01T06:08:20.826Z",
+        "tMs": 953,
+        "label": "leader on replica-1 loaded revision 1 and is paused holding the lock (lock held: true)"
+      },
+      {
+        "at": "2026-12-01T06:08:27.332Z",
+        "tMs": 7459,
+        "label": "lease of 5 s elapsed: lock held = false"
+      },
+      {
+        "at": "2026-12-01T06:08:27.360Z",
+        "tMs": 7487,
+        "label": "replica-2 rebuilt the entry (HTTP 200); L2 revision 1"
+      },
+      {
+        "at": "2026-12-01T06:08:27.364Z",
+        "tMs": 7491,
+        "label": "old leader released from its pause: it now tries to populate and release"
+      }
+    ],
+    "extra": {
+      "c10": {
+        "paused": {
+          "instance": "ba71f5418662",
+          "strategy": "FULL",
+          "redisFaultActive": false,
+          "dropInvalidations": false,
+          "reconcileEnabled": true,
+          "l1": {
+            "present": false,
+            "revision": null,
+            "negative": null,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": null,
+            "fence": 1,
+            "lockHeld": true
+          },
+          "gate": {
+            "armed": true,
+            "reached": true,
+            "loadedRevision": 1,
+            "reachedAt": "2026-12-01T06:08:20.801340342Z"
+          }
+        },
+        "pausedAt": 1796105300826,
+        "afterLease": {
+          "instance": "ba71f5418662",
+          "strategy": "FULL",
+          "redisFaultActive": false,
+          "dropInvalidations": false,
+          "reconcileEnabled": true,
+          "l1": {
+            "present": false,
+            "revision": null,
+            "negative": null,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": null,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "gate": {
+            "armed": true,
+            "reached": true,
+            "loadedRevision": 1,
+            "reachedAt": "2026-12-01T06:08:20.801340342Z"
+          }
+        },
+        "successor": {
+          "status": 200,
+          "body": "OPEN",
+          "ms": 22.9
+        },
+        "afterSuccessor": {
+          "instance": "de9d8c76bd4f",
+          "strategy": "FULL",
+          "redisFaultActive": false,
+          "dropInvalidations": false,
+          "reconcileEnabled": true,
+          "l1": {
+            "present": true,
+            "revision": 1,
+            "negative": false,
+            "watermark": 1
+          },
+          "l2": {
+            "dataRevision": 1,
+            "fence": 1,
+            "lockHeld": false
+          },
+          "gate": {
+            "armed": false,
+            "reached": false,
+            "loadedRevision": null,
+            "reachedAt": null
+          }
+        },
+        "oldLeader": {
+          "status": 200,
+          "body": "OPEN"
+        },
+        "final": [
+          {
+            "instance": "ba71f5418662",
+            "strategy": "FULL",
+            "redisFaultActive": false,
+            "dropInvalidations": false,
+            "reconcileEnabled": true,
+            "l1": {
+              "present": true,
+              "revision": 1,
+              "negative": false,
+              "watermark": 1
+            },
+            "l2": {
+              "dataRevision": 1,
+              "fence": 1,
+              "lockHeld": false
+            },
+            "gate": {
+              "armed": false,
+              "reached": false,
+              "loadedRevision": null,
+              "reachedAt": null
+            }
+          },
+          {
+            "instance": "de9d8c76bd4f",
+            "strategy": "FULL",
+            "redisFaultActive": false,
+            "dropInvalidations": false,
+            "reconcileEnabled": true,
+            "l1": {
+              "present": true,
+              "revision": 1,
+              "negative": false,
+              "watermark": 1
+            },
+            "l2": {
+              "dataRevision": 1,
+              "fence": 1,
+              "lockHeld": false
+            },
+            "gate": {
+              "armed": false,
+              "reached": false,
+              "loadedRevision": null,
+              "reachedAt": null
+            }
+          }
+        ]
+      }
+    },
+    "notes": []
+  },
+  "observations": [],
+  "samples": [],
+  "grafana": {
+    "from": 1796105294873,
+    "to": 1796105322778
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, both activity-service replicas, PostgreSQL (amd64 emulation on Apple Silicon), Redis and Keycloak share one laptop. Numbers characterise this machine, not production scale.",
+    "The activity-service JVMs run with -Xmx512m, SerialGC and C1-only compilation (-XX:TieredStopAtLevel=1) as configured for the Local Demo; peak throughput is therefore lower than a tuned deployment.",
+    "Every counter is cumulative per replica process; each figure is a before/after difference taken around the measured phase, never an absolute reading.",
+    "Latency is measured by the lab client (time to the complete response on loopback) and uses nearest-rank percentiles over the observed samples.",
+    "Database-side evidence is the difference of pg_stat_user_tables seq_scan + idx_scan of group_events; PostgreSQL statistics are flushed with a delay, so that figure is read until stable and compared with a small tolerance for background scrapes.",
+    "CONTROLLED FAILURE: the stall is the lab-only rebuild gate; a real stall (GC pause, partition) is not reproduced. The lease length is the backend default (5 s) and is declared, not read from the replica.",
+    "Duplicate origin loads under failure are expected and bounded; this scenario shows the SAFETY of the population, not an exactly-once guarantee."
+  ],
+  "measurementGaps": [],
+  "summary": "2 reads, 2 metadata load(s), hit ratio 50 %",
+  "log": [
+    {
+      "t": 578,
+      "level": "info",
+      "message": "run 20261130-220819-c10-4b80 (C10 Lock lease expiry); replicas reachable: replica-1, replica-2"
+    },
+    {
+      "t": 779,
+      "level": "info",
+      "message": "event \"C10 lease expiry\" created (capacity 50)"
+    },
+    {
+      "t": 953,
+      "level": "info",
+      "message": "leader on replica-1 loaded revision 1 and is paused holding the lock (lock held: true)"
+    },
+    {
+      "t": 7459,
+      "level": "info",
+      "message": "lease of 5 s elapsed: lock held = false"
+    },
+    {
+      "t": 7487,
+      "level": "info",
+      "message": "replica-2 rebuilt the entry (HTTP 200); L2 revision 1"
+    },
+    {
+      "t": 7491,
+      "level": "info",
+      "message": "old leader released from its pause: it now tries to populate and release"
+    },
+    {
+      "t": 7813,
+      "level": "info",
+      "message": "phase \"lease expiry\": 2 logical reads, 2 metadata loads"
+    }
+  ]
+}

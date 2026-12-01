@@ -1,0 +1,27 @@
+section,name,value,detail
+run,runId,20261130-201749-c02-3551,
+run,scenario,C02 Warm cache,
+run,status,PASS,
+run,startedAt,2026-12-01T04:17:49.933Z,
+run,durationMs,29102,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,3000,
+kpi,hitRatioPct,100,
+kpi,l0Hits,0,
+kpi,l1Hits,3000,
+kpi,l2Hits,0,
+kpi,originLoads,0,
+kpi,singleFlightLeaders,0,
+kpi,distributedLeaders,0,
+kpi,coalescedRequests,0,
+kpi,lockAcquisitions,0,
+kpi,fenceRejections,0,
+kpi,readP95Ms,10.9,
+kpi,readP99Ms,20.1,
+http.byStatus,200,3000,
+invariant,WARM_NO_METADATA_LOAD,PASS,0 metadata origin loads | 0 metadata loads for 3000 reads in 0.3 s | Application counters (per-replica before/after delta)
+invariant,WARM_SERVED_BY_CACHE,PASS,"L1 + L2 + coalesced = 3000 successful reads | L1 3000, L2 0, coalesced 0, origin 0 | Application counters (per-replica before/after delta)"
+invariant,PAYLOAD_IDENTICAL,PASS,all bodies of one event identical | 3000 bodies identical | HTTP responses
+invariant,SEAT_LOADS_BOUNDED,PASS,<= 3 | 1 seat loads | Application counters (per-replica before/after delta)
+invariant,NO_ERRORS,PASS,0 | 0 of 3000 | HTTP responses
+invariant,DB_EVIDENCE,NOT RUN,"group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable) | 3000 warm reads: database counted 15 group_events table scans in 14 s (background about 12), the application 1 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated | PostgreSQL statistics (pg_stat_user_tables)"

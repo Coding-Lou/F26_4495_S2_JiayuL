@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "kind": "cache",
+  "runId": "20261130-201851-c03-b3b4",
+  "scenario": {
+    "id": "C03",
+    "key": "request-scope",
+    "title": "Request scope (L0)"
+  },
+  "startedAt": "2026-12-01T04:18:51.564Z",
+  "endedAt": "2026-12-01T04:18:54.156Z",
+  "durationMs": 2592,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "85570bddc753",
+    "branch": "Dev_MultiLayer_Cache",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:5b32c05763bb",
+        "created": "2026-12-01T03:46:05.929959336Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "stopRequested": false
+  },
+  "events": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0,
+    "businessRejections": {},
+    "throughputRps": null,
+    "observedConcurrency": {
+      "peakInFlight": null,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "readMs": null
+  },
+  "invariants": [
+    {
+      "id": "L0_DEDUP_WITHIN_REQUEST",
+      "name": "Two reads of one key in one request load once",
+      "expected": "one downstream lookup; other keys independent",
+      "observed": "twoReadsOfOneKeyInOneRequestRunTheLoaderOnce: PASS; differentKeysAreIndependent: PASS",
+      "result": "PASS",
+      "source": "Maven surefire report (focused test)",
+      "at": "2026-12-01T04:18:54.156Z"
+    },
+    {
+      "id": "L0_NO_LEAK_ACROSS_REQUESTS",
+      "name": "Request-local state does not leak across requests or users",
+      "expected": "a second request or another user loads again",
+      "observed": "differentRequestsNeverShareState: PASS; oneUsersRequestLocalValueIsNeverSeenByAnotherUser: PASS; outsideARequestThereIsNoMemoization: PASS",
+      "result": "PASS",
+      "source": "Maven surefire report (focused test)",
+      "at": "2026-12-01T04:18:54.156Z"
+    },
+    {
+      "id": "L0_ERRORS_NOT_POISONING",
+      "name": "Errors do not poison the request or later ones",
+      "expected": "an exception is not remembered; an absent result is",
+      "observed": "anErrorIsPropagatedAndDoesNotPoisonTheRestOfTheRequest: PASS; anAbsentResultIsRemembered: PASS",
+      "result": "PASS",
+      "source": "Maven surefire report (focused test)",
+      "at": "2026-12-01T04:18:54.156Z"
+    },
+    {
+      "id": "L0_RELEASED",
+      "name": "Request-local state is released when the request completes",
+      "expected": "map cleared by the completion callback",
+      "observed": "stateIsReleasedWhenTheRequestCompletes: PASS",
+      "result": "PASS",
+      "source": "Maven surefire report (focused test)",
+      "at": "2026-12-01T04:18:54.156Z"
+    },
+    {
+      "id": "L0_BOUNDED",
+      "name": "State per request is bounded",
+      "expected": "at most 64 entries",
+      "observed": "theNumberOfEntriesPerRequestIsBounded: PASS",
+      "result": "PASS",
+      "source": "Maven surefire report (focused test)",
+      "at": "2026-12-01T04:18:54.156Z"
+    }
+  ],
+  "kpis": {},
+  "cache": {
+    "replicas": [],
+    "headline": null,
+    "phases": [],
+    "comparison": null,
+    "runs": null,
+    "timeline": [
+      {
+        "at": "2026-12-01T04:18:51.959Z",
+        "tMs": 394,
+        "label": "running the focused test class (fixed command, offline Maven)"
+      },
+      {
+        "at": "2026-12-01T04:18:54.156Z",
+        "tMs": 2591,
+        "label": "maven exit 0; 9 test case(s) parsed"
+      }
+    ],
+    "extra": {
+      "maven": "/Users/jay/.m2/wrapper/dists/apache-maven-3.9.16/56ba1f9f/bin/mvn",
+      "c03": {
+        "exit": 0,
+        "timedOut": false,
+        "reportFresh": true,
+        "cases": [
+          {
+            "name": "stateIsReleasedWhenTheRequestCompletes",
+            "result": "PASS"
+          },
+          {
+            "name": "anErrorIsPropagatedAndDoesNotPoisonTheRestOfTheRequest",
+            "result": "PASS"
+          },
+          {
+            "name": "outsideARequestThereIsNoMemoization",
+            "result": "PASS"
+          },
+          {
+            "name": "oneUsersRequestLocalValueIsNeverSeenByAnotherUser",
+            "result": "PASS"
+          },
+          {
+            "name": "differentRequestsNeverShareState",
+            "result": "PASS"
+          },
+          {
+            "name": "anAbsentResultIsRemembered",
+            "result": "PASS"
+          },
+          {
+            "name": "differentKeysAreIndependent",
+            "result": "PASS"
+          },
+          {
+            "name": "twoReadsOfOneKeyInOneRequestRunTheLoaderOnce",
+            "result": "PASS"
+          },
+          {
+            "name": "theNumberOfEntriesPerRequestIsBounded",
+            "result": "PASS"
+          }
+        ],
+        "tail": "[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.083 s -- in com.jay.outdoor.activity.readcache.RequestScopedCacheTests | [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0 | [INFO] BUILD SUCCESS"
+      }
+    },
+    "notes": []
+  },
+  "observations": [],
+  "samples": [],
+  "grafana": {
+    "from": 1796098726564,
+    "to": 1796098749156
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, both activity-service replicas, PostgreSQL (amd64 emulation on Apple Silicon), Redis and Keycloak share one laptop. Numbers characterise this machine, not production scale.",
+    "FOCUSED TEST, NOT A PRODUCTION PATH: no production endpoint reads the same resource twice inside one request, so L0 is demonstrated by its unit tests (Spring's request attributes, MockHttpServletRequest). This scenario only runs the fixed command `mvn -o -pl activity-service test -Dtest=RequestScopedCacheTests` and parses the surefire XML; it measures nothing on the running stack."
+  ],
+  "measurementGaps": [],
+  "summary": "9/9 focused tests passed (not a production path)",
+  "log": [
+    {
+      "t": 392,
+      "level": "info",
+      "message": "run 20261130-201851-c03-b3b4 (C03 Request scope (L0)); no replica needed"
+    },
+    {
+      "t": 394,
+      "level": "info",
+      "message": "running the focused test class (fixed command, offline Maven)"
+    },
+    {
+      "t": 2591,
+      "level": "info",
+      "message": "maven exit 0; 9 test case(s) parsed"
+    }
+  ]
+}

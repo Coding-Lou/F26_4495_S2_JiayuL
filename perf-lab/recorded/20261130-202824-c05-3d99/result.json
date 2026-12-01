@@ -1,0 +1,508 @@
+{
+  "schemaVersion": 1,
+  "kind": "cache",
+  "runId": "20261130-202824-c05-3d99",
+  "scenario": {
+    "id": "C05",
+    "key": "multi-instance",
+    "title": "Multi-instance single-flight"
+  },
+  "startedAt": "2026-12-01T04:28:24.576Z",
+  "endedAt": "2026-12-01T04:28:52.871Z",
+  "durationMs": 28295,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "85570bddc753",
+    "branch": "Dev_MultiLayer_Cache",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:5b32c05763bb",
+        "created": "2026-12-01T03:46:05.929959336Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "readers": 200,
+    "events": 1,
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "C05 multi-instance 1",
+      "id": "34a4db23-8fd1-46c3-abb4-31b030dcddf1",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 200,
+    "byStatus": {
+      "200": 200
+    },
+    "infrastructureErrors": 0,
+    "businessRejections": {},
+    "throughputRps": {
+      "avg": 3442.3,
+      "peak": null
+    },
+    "observedConcurrency": {
+      "peakInFlight": 200,
+      "burstSpreadMs": 0.7
+    }
+  },
+  "latency": {
+    "readMs": {
+      "p50": 31.9,
+      "p95": 57.4,
+      "p99": 57.7,
+      "max": 58
+    }
+  },
+  "invariants": [
+    {
+      "id": "BOTH_REPLICAS_SERVED",
+      "name": "Requests reached both replicas",
+      "expected": "every replica served reads; sum = 200",
+      "observed": "replica-2 100, replica-1 100 (sum 200)",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T04:28:52.774Z"
+    },
+    {
+      "id": "ONE_ORIGIN_LOAD_ACROSS_REPLICAS",
+      "name": "One metadata load per event across both replicas",
+      "expected": "1",
+      "observed": "1 metadata load(s) (replica-2: 0, replica-1: 1); acquired 1, contention 1",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T04:28:52.774Z"
+    },
+    {
+      "id": "L1_INDEPENDENT_L2_SHARED",
+      "name": "L1 is per replica, L2 is shared",
+      "expected": "2 instance ids; L1 and L2 revision 1 on both",
+      "observed": "replica-1(d83b82) L1 1 L2 1 / replica-2(718330) L1 1 L2 1",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T04:28:52.774Z"
+    },
+    {
+      "id": "ALL_ANSWERED_CORRECTLY",
+      "name": "Every reader got the event",
+      "expected": "all 200, identical bodies",
+      "observed": "200/200 200, identical",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T04:28:52.774Z"
+    },
+    {
+      "id": "DB_EVIDENCE",
+      "name": "Database confirms the origin-load count",
+      "expected": "group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable)",
+      "observed": "event 1: 200 readers over 2 replicas: database counted 10 group_events table scans in 14 s (background about 12), the application 3 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated",
+      "result": "NOT RUN",
+      "source": "PostgreSQL statistics (pg_stat_user_tables)",
+      "at": "2026-12-01T04:28:52.774Z"
+    }
+  ],
+  "kpis": {
+    "totalReads": 200,
+    "hitRatioPct": 99.5,
+    "l0Hits": 0,
+    "l1Hits": 66,
+    "l2Hits": 1,
+    "originLoads": 1,
+    "singleFlightLeaders": 2,
+    "distributedLeaders": 1,
+    "coalescedRequests": 132,
+    "lockAcquisitions": 1,
+    "fenceRejections": 0,
+    "readP95Ms": 57.4,
+    "readP99Ms": 57.7
+  },
+  "cache": {
+    "replicas": [
+      {
+        "name": "replica-1",
+        "url": "http://127.0.0.1:8084",
+        "up": true,
+        "instance": "d83b82853714"
+      },
+      {
+        "name": "replica-2",
+        "url": "http://127.0.0.1:8085",
+        "up": true,
+        "instance": "718330211c59"
+      }
+    ],
+    "headline": "event 1: 200 readers over 2 replicas",
+    "phases": [
+      {
+        "label": "event 1: 200 readers over 2 replicas",
+        "event": "34a4db23-8fd1-46c3-abb4-31b030dcddf1",
+        "readers": 200,
+        "startedAt": "2026-12-01T04:28:38.963Z",
+        "endedAt": "2026-12-01T04:28:39.039Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 66,
+            "l2": 1,
+            "origin": 1,
+            "coalesced": 132,
+            "total": 200
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 200
+            },
+            "l1": {
+              "hit": 66,
+              "miss": 134
+            },
+            "l2": {
+              "hit": 0,
+              "miss": 2,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 1,
+            "seats": 2,
+            "revision": 0,
+            "total": 3
+          },
+          "singleFlight": {
+            "localLeaders": 2,
+            "localFollowers": 132,
+            "distributedLeaders": 1,
+            "distributedFollowers": 1,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 1,
+            "contention": 1,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 1,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 0,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 0
+          },
+          "invalidation": {
+            "published": 0,
+            "processedRelay": 0,
+            "processedPubsub": 0,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 1,
+              "origin": 0,
+              "coalesced": 99,
+              "total": 100
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 100
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 100
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 1,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 1,
+              "revision": 0,
+              "total": 1
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 99,
+              "distributedLeaders": 0,
+              "distributedFollowers": 1,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 1,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 66,
+              "l2": 0,
+              "origin": 1,
+              "coalesced": 33,
+              "total": 100
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 100
+              },
+              "l1": {
+                "hit": 66,
+                "miss": 34
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 1,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 1,
+              "seats": 1,
+              "revision": 0,
+              "total": 2
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 33,
+              "distributedLeaders": 1,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 1,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 1,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 0,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": 10,
+        "db": {
+          "result": "NOT RUN",
+          "note": "database counted 10 group_events table scans in 14 s (background about 12), the application 3 origin loads: fewer than 20 loads cannot be separated from the background, not evaluated"
+        },
+        "pkWindowSec": 13.795,
+        "l1Size": {
+          "replica-2": 1,
+          "replica-1": 1
+        },
+        "client": {
+          "requests": 200,
+          "byStatus": {
+            "200": 200
+          },
+          "infrastructureErrors": 0,
+          "latencyMs": {
+            "p50": 31.9,
+            "p95": 57.4,
+            "p99": 57.7,
+            "max": 58,
+            "min": 23.3,
+            "mean": 41.1,
+            "count": 200
+          },
+          "throughputRps": 3442.3,
+          "wallMs": 58.1,
+          "peakInFlight": 200
+        },
+        "burstSpreadMs": 0.7
+      }
+    ],
+    "comparison": null,
+    "runs": null,
+    "timeline": [
+      {
+        "at": "2026-12-01T04:28:52.759Z",
+        "tMs": 28183,
+        "label": "bursts completed on 2 replicas"
+      }
+    ],
+    "extra": {
+      "c05": [
+        {
+          "event": "34a4db23-8fd1-46c3-abb4-31b030dcddf1",
+          "ph": "event 1: 200 readers over 2 replicas",
+          "states": [
+            {
+              "replica": "replica-1",
+              "instance": "d83b82853714",
+              "l1Revision": 1,
+              "l2Revision": 1
+            },
+            {
+              "replica": "replica-2",
+              "instance": "718330211c59",
+              "l1Revision": 1,
+              "l2Revision": 1
+            }
+          ],
+          "bodies": {
+            "n": 200,
+            "identical": true
+          },
+          "ok200": 200,
+          "perReplicaReads": {
+            "replica-2": 100,
+            "replica-1": 100
+          }
+        }
+      ]
+    },
+    "notes": []
+  },
+  "observations": [],
+  "samples": [],
+  "grafana": {
+    "from": 1796099299576,
+    "to": 1796099347871
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, both activity-service replicas, PostgreSQL (amd64 emulation on Apple Silicon), Redis and Keycloak share one laptop. Numbers characterise this machine, not production scale.",
+    "The activity-service JVMs run with -Xmx512m, SerialGC and C1-only compilation (-XX:TieredStopAtLevel=1) as configured for the Local Demo; peak throughput is therefore lower than a tuned deployment.",
+    "Every counter is cumulative per replica process; each figure is a before/after difference taken around the measured phase, never an absolute reading.",
+    "Latency is measured by the lab client (time to the complete response on loopback) and uses nearest-rank percentiles over the observed samples.",
+    "Database-side evidence is the difference of pg_stat_user_tables seq_scan + idx_scan of group_events; PostgreSQL statistics are flushed with a delay, so that figure is read until stable and compared with a small tolerance for background scrapes.",
+    "Both replicas run on the same host and read the same Docker network; the lock latency is therefore a best case. Requests go to each replica's loopback port, not through the edge, to control the split exactly.",
+    "Duplicate origin reads are possible under failure (lease expiry, Redis errors); this healthy-system run does not exercise them (see C10)."
+  ],
+  "measurementGaps": [],
+  "summary": "200 reads, 1 metadata load(s), hit ratio 99.5 %",
+  "log": [
+    {
+      "t": 377,
+      "level": "info",
+      "message": "run 20261130-202824-c05-3d99 (C05 Multi-instance single-flight); replicas reachable: replica-1, replica-2"
+    },
+    {
+      "t": 745,
+      "level": "info",
+      "message": "event \"C05 multi-instance 1\" created (capacity 50)"
+    },
+    {
+      "t": 28183,
+      "level": "info",
+      "message": "phase \"event 1: 200 readers over 2 replicas\": 200 logical reads, 1 metadata loads, 10 group_events table scans"
+    },
+    {
+      "t": 28183,
+      "level": "info",
+      "message": "bursts completed on 2 replicas"
+    }
+  ]
+}

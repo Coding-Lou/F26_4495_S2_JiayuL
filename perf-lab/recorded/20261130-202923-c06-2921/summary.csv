@@ -1,0 +1,28 @@
+section,name,value,detail
+run,runId,20261130-202923-c06-2921,
+run,scenario,C06 Stale rebuild race (version fencing),
+run,status,PASS,
+run,startedAt,2026-12-01T04:29:23.183Z,
+run,durationMs,2067,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,3,
+kpi,hitRatioPct,66.67,
+kpi,l0Hits,0,
+kpi,l1Hits,1,
+kpi,l2Hits,1,
+kpi,originLoads,2,
+kpi,singleFlightLeaders,2,
+kpi,distributedLeaders,2,
+kpi,coalescedRequests,0,
+kpi,lockAcquisitions,2,
+kpi,fenceRejections,1,
+kpi,readP95Ms,446.7,
+kpi,readP99Ms,446.7,
+http.byStatus,200,3,
+invariant,A_LOADED_V1,PASS,"gate reached with loaded revision 1 | gate reached: true, loaded revision 1; while paused L1 present: false, L2 revision: none | Replica lab state endpoint (L1, L2, fence)"
+invariant,B_COMMITTED_V2,PASS,"PostgreSQL revision 2, status CANCELLED | cancel HTTP 204; PostgreSQL revision 2, status CANCELLED | PostgreSQL (read-only query)"
+invariant,FENCE_ADVANCED,PASS,"L2 fence 2 and L1 watermark 2 | L2 fence 2, L1 watermark 2 after 409 ms | Replica lab state endpoint (L1, L2, fence)"
+invariant,STALE_POPULATION_REJECTED,PASS,"fence.rejected{stale_version} +1 on replica-1, no accepted population of revision 1 | rejected stale 1, rejected total 1; accepted 1 | Application counters (per-replica before/after delta)"
+invariant,OBSOLETE_NEVER_CACHED,PASS,"no sample showed revision 1 (~15 ms sampling) | revisions observed: L1:2, L2:2 | Replica lab state endpoint (L1, L2, fence)"
+invariant,NEXT_READ_V2,PASS,"CANCELLED on every replica; L1 and L2 revision 2 | reader A: CANCELLED; next read: replica-1 CANCELLED, replica-2 CANCELLED; replica-1 L1 revision 2, L2 revision 2 | HTTP responses"
+invariant,ADMISSION_AUTHORITATIVE,PASS,409 CANCELLED | join answered HTTP 409 CANCELLED | Registration API (admission)

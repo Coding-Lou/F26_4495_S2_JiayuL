@@ -1,0 +1,25 @@
+section,name,value,detail
+run,runId,20261130-204957-c09-be59,
+run,scenario,C09 Hot-key benchmark,
+run,status,INCONCLUSIVE,
+run,startedAt,2026-12-01T04:49:57.615Z,
+run,durationMs,253242,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,6001,
+kpi,hitRatioPct,100,
+kpi,l0Hits,0,
+kpi,l1Hits,5998,
+kpi,l2Hits,2,
+kpi,originLoads,0,
+kpi,singleFlightLeaders,2,
+kpi,distributedLeaders,0,
+kpi,coalescedRequests,1,
+kpi,lockAcquisitions,0,
+kpi,fenceRejections,0,
+kpi,readP95Ms,N/A,
+kpi,readP99Ms,N/A,
+invariant,ENOUGH_TRIALS,PASS,">= 3 | uncached 3, multi-layer 3 | HTTP responses"
+invariant,EQUIVALENT_WORKLOAD,INCONCLUSIVE,"6000 requests (+-3 %), dropped iterations <= 0.5 % (30) | uncached#1: 6001 req, dropped 0; multilayer#1: 5972 req, dropped 29; multilayer#2: 6001 req, dropped 0; uncached#2: 5973 req, dropped 28; uncached#3: 5896 req, dropped 105; multilayer#3: 6001 req, dropped 0 | HTTP responses"
+invariant,NO_FAILED_REQUESTS,PASS,0 in every trial | 0 failed in 6 trial(s) | HTTP responses
+invariant,ORIGIN_LOADS_REDUCED,PASS,"multi-layer metadata loads <= 2 per trial; uncached loads ~ requests | multi-layer per trial: 0, 0, 0; uncached per trial: 6001, 5973, 5896 | Application counters (per-replica before/after delta)"
+invariant,DB_EVIDENCE,PASS,"group_events table scans = application origin loads + measured background (needs >= 20 loads to be resolvable) | uncached#1: database counted 11810 group_events table scans in 24 s (background about 15), the application 12002 origin loads; difference -207 within +-606 | multilayer#1: database counted 41 group_events table scans in 25 s (background about 16), the application 20 origin loads; difference 5 within +-18 | multilayer#2: database counted 41 group_events table scans in 23 s (background about 15), the application 20 origin loads; difference 6 within +-18 | uncached#2: database counted 11667 group_events table scans in 24 s (background about 15), the application 11946 origin loads; difference -294 within +-603 | uncached#3: database counted 11840 group_events table scans in 24 s (background abou | PostgreSQL statistics (pg_stat_user_tables)"

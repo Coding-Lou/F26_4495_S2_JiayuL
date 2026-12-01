@@ -1,0 +1,26 @@
+section,name,value,detail
+run,runId,20261130-203331-c11-fdc4,
+run,scenario,C11 Missed invalidation,
+run,status,PASS,
+run,startedAt,2026-12-01T04:33:31.381Z,
+run,durationMs,18346,
+run,gitCommit,85570bddc753,dirty
+kpi,totalReads,12,
+kpi,hitRatioPct,91.67,
+kpi,l0Hits,0,
+kpi,l1Hits,10,
+kpi,l2Hits,1,
+kpi,originLoads,1,
+kpi,singleFlightLeaders,2,
+kpi,distributedLeaders,1,
+kpi,coalescedRequests,0,
+kpi,lockAcquisitions,1,
+kpi,fenceRejections,0,
+kpi,readP95Ms,8,
+kpi,readP99Ms,8,
+http.byStatus,200,156,
+invariant,NOTIFICATION_MISSED,PASS,"pub/sub processed 0, dropped >= 1 | sweep ON: processed 0, dropped 1; sweep OFF: processed 0, dropped 1 | Application counters (per-replica before/after delta)"
+invariant,STALE_THEN_FRESH_SWEEP_ON,PASS,fresh within 3 s sweep + margin (6 s) | replica-2 fresh after 836 ms with 8 stale read(s); reconcile processed 1 | HTTP responses
+invariant,FRESH_BY_TTL_SWEEP_OFF,PASS,"fresh at the latest 15 s after the entry was written (+ 2 s margin); reconcile processed 0 | replica-2 fresh after 14992 ms (cancel came 72 ms after the write, so the TTL ends ~14928 ms after the cancel); reconcile processed 0 | HTTP responses"
+invariant,HEALTHY_REPLICA_FAST,PASS,"replica-1 fresh within 2000 ms | sweep ON 215 ms, sweep OFF 105 ms | HTTP responses"
+invariant,STALENESS_NOT_ZERO,PASS,"stale reads > 0 on replica-2 | sweep ON 8, sweep OFF 141 stale read(s) | HTTP responses"

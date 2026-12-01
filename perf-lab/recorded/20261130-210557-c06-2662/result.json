@@ -1,0 +1,698 @@
+{
+  "schemaVersion": 1,
+  "kind": "cache",
+  "runId": "20261130-210557-c06-2662",
+  "scenario": {
+    "id": "C06",
+    "key": "stale-rebuild-race",
+    "title": "Stale rebuild race (version fencing)"
+  },
+  "startedAt": "2026-12-01T05:05:57.549Z",
+  "endedAt": "2026-12-01T05:05:59.719Z",
+  "durationMs": 2170,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "85570bddc753",
+    "branch": "Dev_MultiLayer_Cache",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:c1e1ae7c5706",
+        "created": "2026-12-01T05:01:29.504581222Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "stopRequested": false
+  },
+  "events": [
+    {
+      "label": "C06 race",
+      "id": "f5b64e63-3198-4701-896f-cedae13d8c2c",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 3,
+    "byStatus": {
+      "200": 3
+    },
+    "infrastructureErrors": 0,
+    "businessRejections": {},
+    "throughputRps": {
+      "avg": 2.5,
+      "peak": null
+    },
+    "observedConcurrency": {
+      "peakInFlight": null,
+      "burstSpreadMs": null
+    }
+  },
+  "latency": {
+    "readMs": {
+      "p50": 68.3,
+      "p95": 395.6,
+      "p99": 395.6,
+      "max": 395.6
+    }
+  },
+  "invariants": [
+    {
+      "id": "A_LOADED_V1",
+      "name": "Reader A loaded version 1 and was paused",
+      "expected": "gate reached with loaded revision 1",
+      "observed": "gate reached: true, loaded revision 1; while paused L1 present: false, L2 revision: none",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T05:05:59.674Z"
+    },
+    {
+      "id": "B_COMMITTED_V2",
+      "name": "Writer B committed version 2",
+      "expected": "PostgreSQL revision 2, status CANCELLED",
+      "observed": "cancel HTTP 204; PostgreSQL revision 2, status CANCELLED",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only query)",
+      "at": "2026-12-01T05:05:59.674Z"
+    },
+    {
+      "id": "FENCE_ADVANCED",
+      "name": "The fence advanced to 2 before A resumed",
+      "expected": "L2 fence 2 and L1 watermark 2",
+      "observed": "L2 fence 2, L1 watermark 2 after 357 ms",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T05:05:59.674Z"
+    },
+    {
+      "id": "STALE_POPULATION_REJECTED",
+      "name": "The population of version 1 was rejected",
+      "expected": "fence.rejected{stale_version} +1 on replica-1, no accepted population of revision 1",
+      "observed": "rejected stale 1, rejected total 1; accepted 1",
+      "result": "PASS",
+      "source": "Application counters (per-replica before/after delta)",
+      "at": "2026-12-01T05:05:59.674Z"
+    },
+    {
+      "id": "OBSOLETE_NEVER_CACHED",
+      "name": "Version 1 was never held by L1 or L2",
+      "expected": "no sample showed revision 1 (~15 ms sampling)",
+      "observed": "revisions observed: L1:2, L2:2",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T05:05:59.674Z"
+    },
+    {
+      "id": "NEXT_READ_V2",
+      "name": "The next read returns version 2",
+      "expected": "CANCELLED on every replica; L1 and L2 revision 2",
+      "observed": "reader A: CANCELLED; next read: replica-1 CANCELLED, replica-2 CANCELLED; replica-1 L1 revision 2, L2 revision 2",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T05:05:59.674Z"
+    },
+    {
+      "id": "ADMISSION_AUTHORITATIVE",
+      "name": "Admission refuses the cancelled event on its own authority",
+      "expected": "409 CANCELLED",
+      "observed": "join answered HTTP 409 CANCELLED",
+      "result": "PASS",
+      "source": "Registration API (admission)",
+      "at": "2026-12-01T05:05:59.674Z"
+    }
+  ],
+  "kpis": {
+    "totalReads": 3,
+    "hitRatioPct": 66.67,
+    "l0Hits": 0,
+    "l1Hits": 1,
+    "l2Hits": 1,
+    "originLoads": 2,
+    "singleFlightLeaders": 2,
+    "distributedLeaders": 2,
+    "coalescedRequests": 0,
+    "lockAcquisitions": 2,
+    "fenceRejections": 1,
+    "readP95Ms": 395.6,
+    "readP99Ms": 395.6
+  },
+  "cache": {
+    "replicas": [
+      {
+        "name": "replica-1",
+        "url": "http://127.0.0.1:8084",
+        "up": true,
+        "instance": "4fa3d6699b68"
+      },
+      {
+        "name": "replica-2",
+        "url": "http://127.0.0.1:8085",
+        "up": true,
+        "instance": "c98b054e237c"
+      }
+    ],
+    "headline": "stale rebuild race",
+    "phases": [
+      {
+        "label": "stale rebuild race",
+        "event": "f5b64e63-3198-4701-896f-cedae13d8c2c",
+        "startedAt": "2026-12-01T05:05:58.440Z",
+        "endedAt": "2026-12-01T05:05:59.638Z",
+        "delta": {
+          "reads": {
+            "l0": 0,
+            "l1": 1,
+            "l2": 1,
+            "origin": 1,
+            "coalesced": 0,
+            "total": 3
+          },
+          "layers": {
+            "l0": {
+              "hit": 0,
+              "miss": 3
+            },
+            "l1": {
+              "hit": 1,
+              "miss": 2
+            },
+            "l2": {
+              "hit": 1,
+              "miss": 2,
+              "error": 0
+            }
+          },
+          "origin": {
+            "detail": 2,
+            "seats": 2,
+            "revision": 0,
+            "total": 4
+          },
+          "singleFlight": {
+            "localLeaders": 2,
+            "localFollowers": 0,
+            "distributedLeaders": 2,
+            "distributedFollowers": 0,
+            "failures": 0
+          },
+          "lock": {
+            "acquired": 2,
+            "contention": 0,
+            "timeout": 0,
+            "ownershipRejectedPopulate": 0,
+            "ownershipRejectedRelease": 0
+          },
+          "fence": {
+            "accepted": 1,
+            "advanced": 0,
+            "recovery": 0,
+            "rejectedStale": 1,
+            "rejectedNotOwner": 0,
+            "rejectedSuperseded": 0,
+            "rejectedTotal": 1
+          },
+          "invalidation": {
+            "published": 1,
+            "processedRelay": 1,
+            "processedPubsub": 2,
+            "processedReconcile": 0,
+            "failed": 0,
+            "droppedByLab": 0
+          },
+          "fallback": {
+            "redisUnavailable": 0,
+            "lockTimeout": 0,
+            "localWaitTimeout": 0,
+            "rejected": 0
+          },
+          "redisErrors": 0,
+          "negativeHits": 0
+        },
+        "perReplica": {
+          "replica-1": {
+            "reads": {
+              "l0": 0,
+              "l1": 1,
+              "l2": 0,
+              "origin": 1,
+              "coalesced": 0,
+              "total": 2
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 2
+              },
+              "l1": {
+                "hit": 1,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 0,
+                "miss": 2,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 2,
+              "seats": 1,
+              "revision": 0,
+              "total": 3
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 2,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 2,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 1,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 1,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 1
+            },
+            "invalidation": {
+              "published": 0,
+              "processedRelay": 0,
+              "processedPubsub": 1,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          },
+          "replica-2": {
+            "reads": {
+              "l0": 0,
+              "l1": 0,
+              "l2": 1,
+              "origin": 0,
+              "coalesced": 0,
+              "total": 1
+            },
+            "layers": {
+              "l0": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l1": {
+                "hit": 0,
+                "miss": 1
+              },
+              "l2": {
+                "hit": 1,
+                "miss": 0,
+                "error": 0
+              }
+            },
+            "origin": {
+              "detail": 0,
+              "seats": 1,
+              "revision": 0,
+              "total": 1
+            },
+            "singleFlight": {
+              "localLeaders": 1,
+              "localFollowers": 0,
+              "distributedLeaders": 0,
+              "distributedFollowers": 0,
+              "failures": 0
+            },
+            "lock": {
+              "acquired": 0,
+              "contention": 0,
+              "timeout": 0,
+              "ownershipRejectedPopulate": 0,
+              "ownershipRejectedRelease": 0
+            },
+            "fence": {
+              "accepted": 0,
+              "advanced": 0,
+              "recovery": 0,
+              "rejectedStale": 0,
+              "rejectedNotOwner": 0,
+              "rejectedSuperseded": 0,
+              "rejectedTotal": 0
+            },
+            "invalidation": {
+              "published": 1,
+              "processedRelay": 1,
+              "processedPubsub": 1,
+              "processedReconcile": 0,
+              "failed": 0,
+              "droppedByLab": 0
+            },
+            "fallback": {
+              "redisUnavailable": 0,
+              "lockTimeout": 0,
+              "localWaitTimeout": 0,
+              "rejected": 0
+            },
+            "redisErrors": 0,
+            "negativeHits": 0
+          }
+        },
+        "dbScans": null,
+        "db": null,
+        "pkWindowSec": null,
+        "l1Size": {
+          "replica-1": 1,
+          "replica-2": 1
+        },
+        "client": {
+          "requests": 3,
+          "byStatus": {
+            "200": 3
+          },
+          "infrastructureErrors": 0,
+          "latencyMs": {
+            "p50": 68.3,
+            "p95": 395.6,
+            "p99": 395.6,
+            "max": 395.6,
+            "min": 2.2,
+            "mean": 155.4,
+            "count": 3
+          },
+          "throughputRps": 2.5,
+          "wallMs": 1194,
+          "peakInFlight": null
+        }
+      }
+    ],
+    "comparison": null,
+    "runs": null,
+    "timeline": [
+      {
+        "at": "2026-12-01T05:05:58.444Z",
+        "tMs": 895,
+        "label": "gate armed on replica-1: the next rebuild of the event pauses before it populates"
+      },
+      {
+        "at": "2026-12-01T05:05:58.476Z",
+        "tMs": 927,
+        "label": "reader A loaded revision 1 from PostgreSQL and is paused (gate reached)"
+      },
+      {
+        "at": "2026-12-01T05:05:58.830Z",
+        "tMs": 1281,
+        "label": "writer B committed: cancel answered HTTP 204; PostgreSQL revision 2, status CANCELLED"
+      },
+      {
+        "at": "2026-12-01T05:05:58.833Z",
+        "tMs": 1284,
+        "label": "fence advanced: L2 fence 2, replica-1 L1 watermark 2 (357 ms after the commit)"
+      },
+      {
+        "at": "2026-12-01T05:05:58.835Z",
+        "tMs": 1286,
+        "label": "gate released: reader A resumes and attempts to populate revision 1"
+      },
+      {
+        "at": "2026-12-01T05:05:58.839Z",
+        "tMs": 1290,
+        "label": "reader A answered HTTP 200 with status CANCELLED"
+      },
+      {
+        "at": "2026-12-01T05:05:59.166Z",
+        "tMs": 1617,
+        "label": "next read returned CANCELLED; L1 revision 2, L2 revision 2"
+      }
+    ],
+    "extra": {
+      "c06": {
+        "seen": [
+          "L1:2",
+          "L2:2"
+        ],
+        "stages": {
+          "paused": {
+            "instance": "4fa3d6699b68",
+            "strategy": "FULL",
+            "redisFaultActive": false,
+            "dropInvalidations": false,
+            "reconcileEnabled": true,
+            "l1": {
+              "present": false,
+              "revision": null,
+              "negative": null,
+              "watermark": 1
+            },
+            "l2": {
+              "dataRevision": null,
+              "fence": 1,
+              "lockHeld": true
+            },
+            "gate": {
+              "armed": true,
+              "reached": true,
+              "loadedRevision": 1,
+              "reachedAt": "2026-12-01T05:05:58.445933721Z"
+            }
+          }
+        },
+        "loadedRevision": 1,
+        "pausedL1": false,
+        "pausedL2": null,
+        "cancelStatus": 204,
+        "pg": {
+          "revision": 2,
+          "status": "CANCELLED"
+        },
+        "fenceMs": 357,
+        "beforeRelease": {
+          "instance": "4fa3d6699b68",
+          "strategy": "FULL",
+          "redisFaultActive": false,
+          "dropInvalidations": false,
+          "reconcileEnabled": true,
+          "l1": {
+            "present": false,
+            "revision": null,
+            "negative": null,
+            "watermark": 2
+          },
+          "l2": {
+            "dataRevision": null,
+            "fence": 2,
+            "lockHeld": true
+          },
+          "gate": {
+            "armed": true,
+            "reached": true,
+            "loadedRevision": 1,
+            "reachedAt": "2026-12-01T05:05:58.445933721Z"
+          }
+        },
+        "readerA": {
+          "status": 200,
+          "body": {
+            "status": "CANCELLED",
+            "id": "f5b64e63-3198-4701-896f-cedae13d8c2c"
+          },
+          "totalMs": 395
+        },
+        "afterResume": {
+          "instance": "4fa3d6699b68",
+          "strategy": "FULL",
+          "redisFaultActive": false,
+          "dropInvalidations": false,
+          "reconcileEnabled": true,
+          "l1": {
+            "present": true,
+            "revision": 2,
+            "negative": false,
+            "watermark": 2
+          },
+          "l2": {
+            "dataRevision": 2,
+            "fence": 2,
+            "lockHeld": false
+          },
+          "gate": {
+            "armed": false,
+            "reached": false,
+            "loadedRevision": null,
+            "reachedAt": null
+          }
+        },
+        "next": {
+          "replica1": "CANCELLED",
+          "replica2": "CANCELLED"
+        },
+        "final": {
+          "instance": "4fa3d6699b68",
+          "strategy": "FULL",
+          "redisFaultActive": false,
+          "dropInvalidations": false,
+          "reconcileEnabled": true,
+          "l1": {
+            "present": true,
+            "revision": 2,
+            "negative": false,
+            "watermark": 2
+          },
+          "l2": {
+            "dataRevision": 2,
+            "fence": 2,
+            "lockHeld": false
+          },
+          "gate": {
+            "armed": false,
+            "reached": false,
+            "loadedRevision": null,
+            "reachedAt": null
+          }
+        },
+        "join": {
+          "status": 409,
+          "json": {
+            "detail": "Event was cancelled",
+            "instance": "/api/group-events/f5b64e63-3198-4701-896f-cedae13d8c2c/registrations",
+            "status": 409,
+            "title": "Conflict",
+            "code": "CANCELLED"
+          },
+          "ms": 20.2,
+          "code": "CANCELLED",
+          "error": null,
+          "sentAt": 464734.251416,
+          "retryAfter": null,
+          "outcome": null,
+          "kind": "rejection"
+        }
+      }
+    },
+    "notes": []
+  },
+  "observations": [],
+  "samples": [],
+  "grafana": {
+    "from": 1796101552549,
+    "to": 1796101574719
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, both activity-service replicas, PostgreSQL (amd64 emulation on Apple Silicon), Redis and Keycloak share one laptop. Numbers characterise this machine, not production scale.",
+    "The activity-service JVMs run with -Xmx512m, SerialGC and C1-only compilation (-XX:TieredStopAtLevel=1) as configured for the Local Demo; peak throughput is therefore lower than a tuned deployment.",
+    "Every counter is cumulative per replica process; each figure is a before/after difference taken around the measured phase, never an absolute reading.",
+    "Latency is measured by the lab client (time to the complete response on loopback) and uses nearest-rank percentiles over the observed samples.",
+    "Database-side evidence is the difference of pg_stat_user_tables seq_scan + idx_scan of group_events; PostgreSQL statistics are flushed with a delay, so that figure is read until stable and compared with a small tolerance for background scrapes.",
+    "CONTROLLED RACE: the pause is a lab-only gate (CacheLabControls.arm) between the origin load and the population; it exists only while the lab overlay is active and is released by this scenario.",
+    "'L1 and L2 never held version 1' is established by sampling the replica's state every ~15 ms from the pause until the end; a state shorter than the sampling interval could be missed. The authoritative check is the rejection counter, the Lua script's atomic refusal and its unit test.",
+    "Reader A's retry (origin.max-attempts = 2) returns version 2; the brief variant 'A answers with version 1, uncached' is covered by the integration test with max-attempts = 1."
+  ],
+  "measurementGaps": [],
+  "summary": "3 reads, 2 metadata load(s), hit ratio 66.67 %",
+  "log": [
+    {
+      "t": 472,
+      "level": "info",
+      "message": "run 20261130-210557-c06-2662 (C06 Stale rebuild race (version fencing)); replicas reachable: replica-1, replica-2"
+    },
+    {
+      "t": 653,
+      "level": "info",
+      "message": "event \"C06 race\" created (capacity 50)"
+    },
+    {
+      "t": 895,
+      "level": "info",
+      "message": "gate armed on replica-1: the next rebuild of the event pauses before it populates"
+    },
+    {
+      "t": 927,
+      "level": "info",
+      "message": "reader A loaded revision 1 from PostgreSQL and is paused (gate reached)"
+    },
+    {
+      "t": 1281,
+      "level": "info",
+      "message": "writer B committed: cancel answered HTTP 204; PostgreSQL revision 2, status CANCELLED"
+    },
+    {
+      "t": 1284,
+      "level": "info",
+      "message": "fence advanced: L2 fence 2, replica-1 L1 watermark 2 (357 ms after the commit)"
+    },
+    {
+      "t": 1286,
+      "level": "info",
+      "message": "gate released: reader A resumes and attempts to populate revision 1"
+    },
+    {
+      "t": 1290,
+      "level": "info",
+      "message": "reader A answered HTTP 200 with status CANCELLED"
+    },
+    {
+      "t": 1618,
+      "level": "info",
+      "message": "next read returned CANCELLED; L1 revision 2, L2 revision 2"
+    },
+    {
+      "t": 1993,
+      "level": "info",
+      "message": "users: 0 created, 1 reused"
+    },
+    {
+      "t": 2093,
+      "level": "info",
+      "message": "phase \"stale rebuild race\": 3 logical reads, 2 metadata loads"
+    }
+  ]
+}

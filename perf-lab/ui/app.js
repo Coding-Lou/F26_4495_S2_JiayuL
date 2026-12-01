@@ -27,7 +27,7 @@
   function metaOf(id) { return S.byId[id] || null; }
   function titleOf(id) {
     var m = metaOf(id); if (m && m.title) return m.title;
-    var s = PL.content.SIDEBAR.filter(function (x) { return x[0] === id; })[0]; return s ? s[1] : id;
+    var s = PL.content.SIDEBAR.concat(PL.content.SIDEBAR_CACHE).filter(function (x) { return x[0] === id; })[0]; return s ? s[1] : id;
   }
   function shortCommit(c) { return c ? String(c).slice(0, 8) : u.NA; }
 
@@ -94,6 +94,9 @@
       return h("li", null, a);
     }
     PL.content.SIDEBAR.forEach(function (s) { nav.appendChild(item("#/scenario/" + s[0], s[1], s[0])); });
+    nav.appendChild(h("li", { class: "nav-sep", role: "separator" }));
+    nav.appendChild(h("li", { class: "nav-group", role: "presentation", text: "Cache Performance and Consistency" }));
+    PL.content.SIDEBAR_CACHE.forEach(function (s) { nav.appendChild(item("#/scenario/" + s[0], s[1], s[0])); });
     nav.appendChild(h("li", { class: "nav-sep", role: "separator" }));
     nav.appendChild(item("#/history", "Test History"));
     nav.appendChild(item("#/architecture", "Architecture"));
@@ -611,7 +614,7 @@
       var rows = S.history.filter(function (r) { return !filter || scnId(r.scenario) === filter; });
       var f = h("div", { class: "panel btn-row" });
       var sel = h("select", { "aria-label": "Filter by scenario", onchange: function () { filter = sel.value; draw(); } }, h("option", { value: "", text: "All scenarios" }));
-      PL.content.SIDEBAR.forEach(function (s) { sel.appendChild(h("option", { value: s[0], text: s[0] + " " + s[1] })); }); sel.value = filter;
+      PL.content.SIDEBAR.concat(PL.content.SIDEBAR_CACHE).forEach(function (s) { sel.appendChild(h("option", { value: s[0], text: s[0] + " " + s[1] })); }); sel.value = filter;
       var cmp = h("button", { class: "btn btn-primary", type: "button", disabled: "", onclick: function () { var k = Object.keys(checked).filter(function (x) { return checked[x]; }); location.hash = "#/compare/" + encodeURIComponent(k[0]) + "/" + encodeURIComponent(k[1]); } }, "Compare selected (2)");
       var reload = h("button", { class: "btn btn-secondary", type: "button", onclick: function () { loadHistory().then(draw); } }, "Refresh");
       f.appendChild(h("label", null, "Scenario ", sel)); f.appendChild(cmp); f.appendChild(reload); f.appendChild(fileOpener()); box.appendChild(f);

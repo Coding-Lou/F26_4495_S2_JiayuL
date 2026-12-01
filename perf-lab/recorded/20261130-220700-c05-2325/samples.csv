@@ -1,0 +1,1 @@
+seq,tMs,httpTotal,httpErrors,seats,admitted,streamLen,streamPending,streamLag,dlqLen,pgConfirmed,pgFailed,pgActive,admissionP50Ms,admissionP95Ms,admissionP99Ms
