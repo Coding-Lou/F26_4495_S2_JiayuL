@@ -106,3 +106,11 @@ released seat; the waiting user is admitted and CONFIRMED (remaining 0); repeate
 change; races end in valid outcomes (cancel 204; join 202/200 or 409 FULL) and never oversell.
 **Documented, unchanged**: cancelling a registration that is still QUEUED is a no-op in the product; S08 cancels
 CONFIRMED registrations only.
+
+
+# Cache experiments (C01-C12)
+
+The specifications of C01-C12 (what each measures, the lab-only controls, the replica requirement, the database cross-check
+and the result schema) are in [SPEC section 5b](SPEC.md); their invariants and evidence are listed in each scenario
+definition (`perf-lab/server/scenarios/cache-a.js`, `cache-b.js`) and shown by the lab's UI. Design background:
+`docs/MULTI_LAYER_CACHE_DESIGN.md`.

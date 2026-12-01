@@ -24,6 +24,7 @@
 7. **模块 7 Frontend and API integration**：前端 state machine 如何"不撒谎"。
 8. **模块 8 Testing**：每条保证由哪个测试证明。
 9. **模块 9 Deployment and operations**：怎么跑起来、怎么观测、怎么出问题。
+10. **Module 10: Multi-layer read cache** (branch `Dev_MultiLayer_Cache`): the four-layer read path, single-flight, version fencing and outbox invalidation. Full write-up in `docs/MULTI_LAYER_CACHE_DESIGN.md`.
 
 如果只有一天：读模块 4、5、6 和 `docs/features/015-registration-technical-design.md` 第 1 到 4 节，其余用图记住。
 
@@ -1052,3 +1053,38 @@ Redis 的连接与命令超时（`application.yaml`，默认 1s 与 2s）决定�
 3. 在 `.env.demo` 把 `DEMO_WEB_PORT` 改成 3001（先 `--reset`），看哪些 URL 需要同步（redirect URI 来自 realm 导入）。
 4. 阅读 `Project/k8s/activity-route.yaml`，对照 `nginx.conf`，写出两者在路由前缀上的差异（k8s 只有 `/activity` 与 `/api/group-events`）。
 5. 设计一个 Redis counter 修复流程（只写文档不写代码）：如何检测"counter 比 `capacity - seats_taken - 在途`少"，如何用 guarded release 修复，为什么不能直接 `SET`（提示：决策 D8）。
+
+---
+
+## Module 10: Multi-layer read cache (`GET /api/group-events/{id}`)
+
+> Branch `Dev_MultiLayer_Cache`. This module does **not** change the write path of modules 4 to 6: admission is still decided only by Redis Lua and the guarded PostgreSQL UPDATE, and the read cache never takes part in it. The full design, diagrams, decision records, interview questions and exercises are in `docs/MULTI_LAYER_CACHE_DESIGN.md`.
+
+### 10.1 Core concepts
+
+- Four layers: **L0** request scope, **L1** Caffeine, **L2** Redis, **L3** PostgreSQL (authoritative).
+- **Cache-aside + single-flight**: when an entry is missing, only one leader per JVM goes to the origin (`LocalSingleFlight`); several instances coordinate through a Redis lock (`SET NX PX` + ownership token).
+- **Version fencing**: `group_events.revision` (maintained by a trigger) + the Redis `fence` key + the Lua script `rc-populate.lua`. A rebuild result of an older version can neither overwrite a newer one nor enter Caffeine.
+- **Transactional outbox**: a trigger writes `cache_invalidation_outbox` in the same transaction as the change; the relay delivers at least once, and duplicates and reordering are harmless because the operation is monotonic.
+- **Bounded staleness**, not strong consistency: the bounds are in section 13 of the design document.
+
+### 10.2 Where the code is
+
+`activity/readcache/` (`EventDetailCache`, `CaffeineEventCache`, `RedisReadCache`, `EventOriginLoader`, `LocalSingleFlight`, `CacheInvalidationRelay`, `CacheInvalidationSubscriber`, `L1Reconciler`, `SeatCountCache`, `EventListCache`), `resources/redis/readcache/*.lua`, `resources/db/migration/V4__event_revision_and_cache_outbox.sql`, and the integration point `activity/service/GroupEventQueryService.get / list`.
+
+### 10.3 Related tests (the test names are the table of contents)
+
+`LocalSingleFlightTests`, `CaffeineEventCacheTests`, `RedisReadCacheIntegrationTests` (real Redis), `EventDetailCacheIntegrationTests` (including `aStaleRebuildIsRejectedByRedisAndNeverReachesCaffeine`), `CacheInvalidationIntegrationTests`, `EventRevisionTriggerTests`, `EventListCacheIntegrationTests`, `ReadCacheApiAndAdmissionTests`.
+
+### 10.4 Interview questions (5)
+
+1. Why can a lease lock alone not guarantee that "only one writer fills the cache"? What does the revision do?
+2. Why is an outbox more reliable than `AFTER_COMMIT`?
+3. Why is L1 invalidation sent over pub/sub rather than a Redis Streams consumer group? What happens when a message is lost?
+4. Why is `registeredCount` separated from the metadata cache? What is the upper bound of its freshness?
+5. When the cache says `status=OPEN` and admission says `CANCELLED`, which one wins? Which test proves it?
+
+### 10.5 Hands-on exercises (break it)
+
+See section 21 of the design document (shorten the lease, remove the fence check, reverse the order of the watermark update and the delete).
+

@@ -104,6 +104,10 @@ python3 deploy/perf-lab/grafana/check_panels.py --range 5m   # 每个面板的�
 scripts/perf-lab-down.sh                           # 只停实验室，并还原 activity-service
 ```
 
+## 8b. Multi-layer cache experiments (C01-C12)
+
+The read path (L0 request scope -> L1 Caffeine -> L2 Redis -> L3 PostgreSQL) is explained in `docs/MULTI_LAYER_CACHE_DESIGN.md`. The experiments themselves (`perf-lab/server/scenarios/cache-a.js`, `cache-b.js`), the specification (`docs/performance-lab/SPEC.md`, section 5b) and the metrics (`otc_cache_*` in `METRICS.md`) live here. Key points: counters are cumulative since process start, so every number in a result is the **difference** between a before and an after snapshot; C05, C07, C10 and C11 need two replicas (`scripts/perf-lab-up.sh --instances 2`); every fault is simulated at the cache boundary (no process is killed and no network is cut).
+
 ## 9. 答辩时要主动说的局限
 
 - 单台笔记本，不代表生产规模。

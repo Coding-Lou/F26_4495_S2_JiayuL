@@ -88,6 +88,33 @@ Each scenario: create/identify isolated `Perf-Lab` events through the real admin
 
 Common limits: max users 1000 (confirmation dialog above 500), max duration 300 s, one run at a time. Cleanup: admin-cancel the run's events at the end (idempotent); leave users; always restore the fault mode.
 
+## 5b. Cache Performance and Consistency (C01-C12)
+
+Experiments for the four-layer Group Event read path (L0 request scope, L1 Caffeine, L2 Redis, L3 PostgreSQL; design in `docs/MULTI_LAYER_CACHE_DESIGN.md`). They run through the same orchestrator, state machine, event stream, artifacts, replay and export as S01-S08, but the verifier compares **per-replica counter deltas** (a snapshot before and after each measured phase), the replicas' own state, PostgreSQL and the HTTP answers instead of registration inventory. Scenarios of kind `cache` are listed by `GET /api/scenarios` with `kind: "cache"`, `group: "cache"` and `needReplicas`.
+
+Lab-only controls (activity-service, `/internal/perf-lab/cache/**`, header `X-Perf-Lab-Key`, loopback, exist only with `ACTIVITY_PERF_LAB_ENABLED=true`): read state of one event (L1 revision and watermark, L2 data revision and fence, lock held, gate), evict only one event's read-cache entries, switch the read strategy (`FULL`, `LOCAL_SINGLE_FLIGHT`, `UNCOALESCED`, `UNCACHED`), fail the READ-CACHE Redis client of one replica (never Redis itself), drop pub/sub invalidations of one replica, switch its anti-entropy sweep, arm/release a one-shot pause between origin load and population, read the replica's `otc.cache.*` counters. Every switch is returned to neutral in `finally`.
+
+Replicas: `scripts/perf-lab-up.sh --instances 2` starts a second replica of the same service on `127.0.0.1:8085` (the first stays on 8084). Scenarios that need it end `BLOCKED` with that instruction when it is missing.
+
+| Id | Question | Key evidence |
+|---|---|---|
+| C01 | Cold read: every layer misses, one origin load, all layers hold the DB revision | L0/L1/L2 miss counters, origin loads, L1/L2/fence/PostgreSQL revision |
+| C02 | Warm reads load nothing from PostgreSQL | origin loads = 0, L1 hits = reads, identical bodies, latency percentiles |
+| C03 | L0 memoizes within ONE request only | focused unit-test class run by an allowlisted Maven command (no production endpoint reads twice) |
+| C04 | Stampede: N readers on one cold key, 4 configurations | origin loads per configuration (application and database), leaders, coalesced, P50/P95/P99 |
+| C05 | Two replicas, one cold key: one origin load | per-replica reads (both served), lock acquired/contention, independent L1, shared L2 |
+| C06 | Stale rebuild race (version 1 vs version 2) | gate state, PostgreSQL revision 2, fence 2, `fence.rejected{stale_version}`, sampled L1/L2 revisions |
+| C07 | Cross-instance invalidation latency | polling both replicas every 10 ms, relay vs pub/sub counters |
+| C08 | Redis failure: L1 serves, cold reads fall back through ONE bounded load, admission unaffected | fallback and bulkhead counters, join 202 then CONFIRMED |
+| C09 | Hot-key benchmark, uncached vs multi-layer (k6, interleaved trials, median and min..max) | throughput, latency, loads, database scans, CPU, memory, Hikari |
+| C10 | Lock lease expiry: old owner cannot release or overwrite | `fence.rejected{not_owner}`, `lock.ownership.rejected{populate,release}`, 2 total loads |
+| C11 | Missed invalidation: bounded staleness, sweep on and off | stale duration of replica 2 (sweep ON about its interval; OFF bounded by the 15 s TTL) |
+| C12 | Cache penetration: unknown ids | 404 contract, one load for repeated reads, Caffeine size, Redis key growth |
+
+Database cross-check: `pg_stat_user_tables` (`seq_scan + idx_scan` of `group_events`) is read after the lab has been quiet for 11.5 s (PostgreSQL flushes idle backends' statistics only every ~10 s) and compared with the application's origin loads plus a **measured background rate** (the postgres exporter scans the table about 0.6 times per second; calibrated once per process in about 25 s). Fewer than 20 loads cannot be separated from that background: the invariant is then **NOT RUN**, never PASS.
+
+Result schema: the S01-S08 envelope plus `kind: "cache"` and a `cache` block (`replicas`, `phases[]` with `delta` {reads, layers, origin, singleFlight, lock, fence, invalidation, fallback}, per-replica deltas, `dbScans`, client latency; `comparison[]`, `runs[]` for trials, `timeline[]` with real timestamps, `extra`). `environment.stack` records Java, Spring Boot, Caffeine, Lettuce, Micrometer, Redis and PostgreSQL versions, the image id and the JVM options.
+
 ## 6. Invariant definitions (use exact SQL/Redis from the code, quiescent vs in-flight)
 
 Quiescent (no QUEUED/PENDING work, stream pending = 0, lag = 0): `seatsRedis + confirmed = capacity`; `seats_taken = confirmed`; `SCARD admitted` = confirmed + (in-flight)=0. While in flight, do not assert conservation; assert only safety (confirmed <= capacity, seats >= 0, no duplicate active). Failed-after-compensation rows hold no seat. A registration CANCELLED is not active.

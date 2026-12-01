@@ -46,3 +46,14 @@
 - Sustained tests are capped by the token lifetime (300 s): S04 ramp plus hold is limited to 240 s.
 - The k6 service mounts `perf-lab/results` read-write because the plan file with test-user tokens is written there (mode 0600,
   deleted after the run). Test users are synthetic.
+
+## About the cache experiments (C01-C12)
+- **Controlled faults are simulated at the cache boundary.** The Redis failure (C08) makes the READ-CACHE client of one replica throw; Redis, the admission connection and the other replica stay up. The missed invalidation (C11) is a subscriber that ignores messages. The stalled leader (C06, C10) is a one-shot pause between the origin load and the population. A real `docker pause` of Redis is covered only by an integration test, never by the lab. None of these is a crash of a process, a network partition or a real GC pause.
+- **The baselines exist only in the lab.** `UNCACHED`, `UNCOALESCED` and `LOCAL_SINGLE_FLIGHT` are strategy switches that are inert in a normal run.
+- **L0 has no production path to measure.** The event detail endpoint reads one event once per request, so C03 runs the focused unit-test class and says so.
+- **Database cross-check has a floor.** PostgreSQL's scan counters include about 0.6 scans/s of background (exporter) and are flushed to other sessions only every ~10 s; fewer than 20 loads cannot be resolved, so those checks are reported NOT RUN. The measured background rate is subtracted; it is an estimate.
+- **JVM configuration.** The Local Demo runs the service with `-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1`; absolute throughput and latency would differ in a tuned deployment.
+- **Two replicas on one host.** Lock and pub/sub latencies are best cases (no real network). Both replicas also poll the outbox, so the relay that delivers an invalidation is chosen by a race (C11 discards attempts where the replica that was supposed to miss the message delivered it itself).
+- **Benchmarks are short.** C09 trials last seconds, three per configuration, interleaved; medians and ranges are reported, no extrapolation. Container CPU from `docker stats` is sampled every few seconds.
+- **Staleness is bounded, not zero.** C07 and C11 measure the bound; they do not claim strong consistency across PostgreSQL, Redis and several JVMs.
+- **Unknown ids and Redis growth.** See the C12 result: whether distinct unknown ids leave permanent Redis keys is measured, and a FAIL there is a finding about the implementation, not a lab artefact.

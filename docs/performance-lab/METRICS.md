@@ -28,6 +28,35 @@ Scope: **application-wide** = cumulative since the JVM started, across all event
 
 Gauge caching and failure behaviour: the three new stream gauges are evaluated on scrape; a read happens only if the cached value is older than 1 s, so any scrape rate costs at most one Redis round trip set per second, never per request. A Redis failure keeps the previous value (debug log only). Before the first successful read a gauge is `NaN`, which Prometheus stores as a stale-looking sample rather than 0.
 
+## Read cache (`otc_cache_*`, Group Event detail)
+
+Micrometer meters of `activity-service` (`ReadCacheMetrics`), exported with dots turned into underscores and `_total` on counters, for example `otc_cache_reads_total{resource="event_detail",source="l1"}`. All labels are bounded (resource, layer, outcome, source, scope, reason, op, stage, where); no event, user or URL label. Scope: cumulative per replica since its start; the lab always reports before/after deltas **per replica** (`GET /internal/perf-lab/cache/counters` returns the same meters as JSON, lab only).
+
+| Name | Type | Labels | Meaning |
+|---|---|---|---|
+| `otc_cache_requests_total` | counter | `resource`, `layer` (l0, l1, l2), `outcome` (hit, miss, error) | One lookup in one layer. Per-layer conditional hit ratio = hit / (hit + miss). |
+| `otc_cache_reads_total` | counter | `resource`, `source` (l0, l1, l2, origin, coalesced) | One logical read by the layer that finally served it. End-to-end effectiveness = 1 - origin / sum. |
+| `otc_cache_negative_hits_total` | counter | `layer` | Reads answered by a negative ("no such event") entry. |
+| `otc_cache_origin_loads_total` | counter | `resource` (event_detail, event_seats, event_revision) | Statements actually sent to PostgreSQL for the cache (not a cache miss: a statement). |
+| `otc_cache_origin_load_duration_seconds` | histogram | `resource` | Duration of an origin load. |
+| `otc_cache_read_duration_seconds` | histogram | `resource`, `source` | Duration of a cached read inside the application. |
+| `otc_cache_rebuild_leaders_total`, `_followers_total`, `_failures_total` | counter | `scope` (local, distributed) | Single-flight roles. |
+| `otc_cache_rebuild_inflight` | gauge | none | Local rebuilds running now. |
+| `otc_cache_rebuild_duration_seconds`, `otc_cache_rebuild_wait_duration_seconds` | histogram | `scope` | Leader's rebuild time; follower wait. |
+| `otc_cache_lock_acquired_total`, `_contention_total`, `_timeout_total` | counter | none | Redis rebuild lock. |
+| `otc_cache_lock_wait_duration_seconds` | histogram | none | Time spent waiting for another leader. |
+| `otc_cache_lock_ownership_rejected_total` | counter | `where` (populate, release) | A holder found it no longer owns the lock. |
+| `otc_cache_fence_accepted_total`, `_advanced_total`, `_recovery_total` | counter | none | Populations accepted; fence raised by a population; fence re-initialised from PostgreSQL. |
+| `otc_cache_fence_rejected_total` | counter | `reason` (stale_version, superseded, not_owner, fence_missing) | Populations refused by the Lua script. |
+| `otc_cache_invalidation_published_total`, `_processed_total`, `_failed_total` | counter | `source` (relay, pubsub, reconcile) / `stage` | Outbox rows published; invalidations applied to this JVM's L1; failures (`dropped_by_lab` is the lab's simulated loss). |
+| `otc_cache_invalidation_lag_seconds` | histogram | none | Database commit to invalidation applied (same host clock). |
+| `otc_cache_invalidation_outbox_pending` | gauge | none | Rows seen unpublished at the last relay tick. |
+| `otc_cache_redis_errors_total` | counter | `op` | Read-cache Redis failures (`circuit_open`, `simulated_fault` included). |
+| `otc_cache_redis_latency_seconds` | histogram | `op` | Latency of a read-cache Redis call. |
+| `otc_cache_fallback_origin_total` | counter | `reason` (redis_unavailable, lock_timeout, local_wait_timeout) | An origin load made because Redis could not serve or coordinate. |
+| `otc_cache_fallback_rejected_total` | counter | none | A load refused by the origin bulkhead (HTTP 503 with Retry-After). |
+| `cache_size`, `cache_gets_total{result}`, `cache_evictions_total` | gauge / counter | `cache` (otc_event_detail_l1, otc_event_seats_l1) | Caffeine's own statistics (Micrometer binder). |
+
 ## Pre-existing, unchanged
 
 | Prometheus name | Type | Notes |
