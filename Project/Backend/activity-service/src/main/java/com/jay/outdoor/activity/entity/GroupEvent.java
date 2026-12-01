@@ -59,6 +59,13 @@ public class GroupEvent {
     @Column(name = "registration_closes_at", nullable = false)
     private Instant registrationClosesAt;
 
+    /**
+     * Monotonic revision of the cacheable metadata, maintained by a database trigger (V4). Never
+     * written by the application; read by the read cache through its own projection query.
+     */
+    @Column(name = "revision", nullable = false, insertable = false, updatable = false)
+    private long revision = 1;
+
     protected GroupEvent() {
         // Required by JPA.
     }
@@ -159,6 +166,10 @@ public class GroupEvent {
 
     public Instant getRegistrationClosesAt() {
         return registrationClosesAt;
+    }
+
+    public long getRevision() {
+        return revision;
     }
 
 }
