@@ -1,6 +1,7 @@
 package com.jay.outdoor.activity.controller;
 
 import com.jay.outdoor.activity.exception.TrailNotFoundException;
+import com.jay.outdoor.activity.readcache.CacheOriginSaturatedException;
 import com.jay.outdoor.activity.exception.TrailServiceUnavailableException;
 import com.jay.outdoor.activity.service.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -121,6 +122,14 @@ public class GroupEventExceptionHandler {
             problem.setProperty("outcome", ex.getOutcome().name());
         }
         return unavailable(problem);
+    }
+
+    /** The read-cache origin bulkhead is full: the database is protected, the client retries. */
+    @ExceptionHandler(CacheOriginSaturatedException.class)
+    ResponseEntity<ProblemDetail> handleReadCacheSaturated(
+            CacheOriginSaturatedException ex, HttpServletRequest request) {
+        return unavailable(problem(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(),
+                "EVENT_READ_UNAVAILABLE", request));
     }
 
     private static ResponseEntity<ProblemDetail> unavailable(ProblemDetail problem) {

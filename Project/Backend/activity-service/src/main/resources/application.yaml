@@ -8,6 +8,12 @@ logging:
 spring:
   application:
     name: activity-service
+  task:
+    scheduling:
+      # Spring Boot's default is ONE scheduler thread, shared by the registration poller, the cache
+      # invalidation relay and the L1 reconciler. A slow relay batch must never delay registrations.
+      pool:
+        size: 4
   datasource:
     url: ${ACTIVITY_DB_URL:jdbc:postgresql://localhost:5432/activity_db}
     username: ${ACTIVITY_DB_USERNAME:${POSTGRES_USER:}}
@@ -86,3 +92,38 @@ activity:
     key: ${ACTIVITY_PERF_LAB_KEY:}
     # A fault reverts to NONE by itself after this long.
     auto-reset: ${ACTIVITY_PERF_LAB_AUTO_RESET:300s}
+  # Group Event read cache: L0 request scope, L1 Caffeine, L2 Redis, L3 PostgreSQL (docs/MULTI_LAYER_CACHE_DESIGN.md).
+  # Every value is an initial experimental default, not a production assumption. Relaxed binding applies:
+  # ACTIVITY_READ_CACHE_L1_TTL=30s, ACTIVITY_READ_CACHE_LOCK_LEASE=10s, ...
+  # Registration admission never reads this cache.
+  read-cache:
+    enabled: ${ACTIVITY_READ_CACHE_ENABLED:true}
+    # Redis key namespace; the version in it is the cache schema version (a new schema uses v2).
+    namespace: ${ACTIVITY_READ_CACHE_NAMESPACE:otc:read-cache:v1}
+    l1:
+      max-size: ${ACTIVITY_READ_CACHE_L1_MAX_SIZE:5000}
+      ttl: ${ACTIVITY_READ_CACHE_L1_TTL:15s}
+      negative-ttl: ${ACTIVITY_READ_CACHE_L1_NEGATIVE_TTL:3s}
+    l2:
+      ttl: ${ACTIVITY_READ_CACHE_L2_TTL:180s}
+      ttl-jitter: ${ACTIVITY_READ_CACHE_L2_TTL_JITTER:0.2}
+      negative-ttl: ${ACTIVITY_READ_CACHE_L2_NEGATIVE_TTL:10s}
+      command-timeout: ${ACTIVITY_READ_CACHE_L2_COMMAND_TIMEOUT:300ms}
+    lock:
+      lease: ${ACTIVITY_READ_CACHE_LOCK_LEASE:5s}
+      follower-wait: ${ACTIVITY_READ_CACHE_LOCK_FOLLOWER_WAIT:2s}
+    origin:
+      # Concurrent PostgreSQL origin loads per JVM; keep it below the connection pool size (10).
+      max-concurrent: ${ACTIVITY_READ_CACHE_ORIGIN_MAX_CONCURRENT:8}
+    seats:
+      ttl: ${ACTIVITY_READ_CACHE_SEATS_TTL:1s}
+    list:
+      max-size: ${ACTIVITY_READ_CACHE_LIST_MAX_SIZE:200}
+      ttl: ${ACTIVITY_READ_CACHE_LIST_TTL:5s}
+      max-page: ${ACTIVITY_READ_CACHE_LIST_MAX_PAGE:9}
+    relay:
+      poll-enabled: ${ACTIVITY_READ_CACHE_RELAY_ENABLED:true}
+      delay-ms: ${ACTIVITY_READ_CACHE_RELAY_DELAY_MS:200}
+    reconcile:
+      enabled: ${ACTIVITY_READ_CACHE_RECONCILE_ENABLED:true}
+      interval-ms: ${ACTIVITY_READ_CACHE_RECONCILE_INTERVAL_MS:3000}
