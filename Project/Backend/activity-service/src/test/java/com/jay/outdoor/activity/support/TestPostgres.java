@@ -9,7 +9,9 @@ public final class TestPostgres {
             new PostgreSQLContainer("postgres:17-alpine")
                     .withDatabaseName("activity_db")
                     .withUsername("test_user")
-                    .withPassword("test_password");
+                    .withPassword("test_password")
+                    // Every cached Spring context holds its own connection pool; the suite keeps many contexts alive.
+                    .withCommand("postgres", "-c", "max_connections=400");
 
     static {
         INSTANCE.start();
