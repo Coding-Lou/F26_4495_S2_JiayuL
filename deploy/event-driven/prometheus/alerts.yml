@@ -1,0 +1,162 @@
+# Event-driven lab: Prometheus alert rules (group otc-event-driven).
+#
+# THESE THRESHOLDS ARE LAB DEFAULTS FOR A DEVELOPER LAPTOP, NOT PRODUCTION SLOs. They are chosen so that the
+# deliberate faults of the Performance Lab (stopping Kafka Connect, pausing a consumer, injecting poison
+# records) trip them within a minute or two while an idle stack stays quiet. Change a number in this file and
+# reload Prometheus (docker kill -s HUP <prometheus container>, or recreate the service; the directory is
+# mounted read-only at /etc/prometheus/rules.d, see deploy/event-driven/docker-compose.events.yml).
+#
+# Conventions: every rule carries component="event-driven" (the Grafana "Alerts (lab defaults)" panels select on
+# it), a severity label, and summary/description annotations that repeat the lab-default statement.
+#
+# Metric names are the REAL exported ones (verified against the running stack, see
+# docs/performance-lab/DASHBOARDS.md). Kafka-side lag comes from the broker (kafka-exporter), the replication
+# slot figures from PostgreSQL (postgres-exporter), the processing figures from the applications.
+groups:
+  - name: otc-event-driven
+    interval: 15s
+    rules:
+      # ---- Kafka Connect / Debezium -------------------------------------------------------------------------
+      # The absent() terms are ignored during the first 2 minutes after Prometheus starts: right after a restart the
+      # scrape of kafka-connect has not happened yet (observed on a loaded laptop) and absent() would fire spuriously.
+      - alert: KafkaConnectorDown
+        expr: |
+          (sum by (connector) (kafka_connect_connector_status{status!="running"}) > 0)
+          or (sum by (connector) (kafka_connect_task_status{status!="running"}) > 0)
+          or (absent(kafka_connect_connector_status{connector="otc-cache-cdc", status="running"}) and on() (time() - process_start_time_seconds{job="prometheus"} > 120))
+          or (absent(kafka_connect_connector_status{connector="otc-domain-outbox", status="running"}) and on() (time() - process_start_time_seconds{job="prometheus"} > 120))
+          or (absent(kafka_connect_task_status{connector="otc-cache-cdc", task="0", status="running"}) and on() (time() - process_start_time_seconds{job="prometheus"} > 120))
+          or (absent(kafka_connect_task_status{connector="otc-domain-outbox", task="0", status="running"}) and on() (time() - process_start_time_seconds{job="prometheus"} > 120))
+        for: 30s
+        labels:
+          severity: critical
+          component: event-driven
+          lab_default: "true"
+        annotations:
+          summary: "Kafka Connect connector or task not running ({{ $labels.connector }})"
+          description: >-
+            A Debezium connector (otc-cache-cdc or otc-domain-outbox) or one of its tasks has not been in the
+            running state for 30 s, or its status series is absent (Connect itself may be down). While it is
+            down no change is captured and its replication slot retains WAL. Lab default: 30 s, not a production SLO.
+
+      # ---- Consumers -----------------------------------------------------------------------------------------
+      - alert: KafkaConsumerLagSustained
+        expr: sum by (consumergroup, topic) (kafka_consumergroup_lag_sum{consumergroup=~"cache-invalidation|notification-service"}) > 1000
+        for: 2m
+        labels:
+          severity: warning
+          component: event-driven
+          lab_default: "true"
+        annotations:
+          summary: "Consumer group {{ $labels.consumergroup }} is more than 1000 records behind on {{ $labels.topic }}"
+          description: >-
+            Broker-side lag (records produced but not yet committed by the group) has stayed above 1000 for 2 minutes.
+            This is a backlog, not a latency: it does not say how long one record takes to process. Lab default:
+            1000 records for 2 minutes, not a production SLO.
+
+      - alert: ConsumerProcessingFailuresElevated
+        expr: |
+          (label_replace(sum(rate(otc_consumer_events_total{outcome="failed"}[2m])), "consumer", "notification-service", "", "") > 0.05)
+          or (label_replace(sum(rate(otc_cdc_failures_total[2m])), "consumer", "cache-invalidation", "", "") > 0.05)
+        for: 2m
+        labels:
+          severity: warning
+          component: event-driven
+          lab_default: "true"
+        annotations:
+          summary: "Consumer {{ $labels.consumer }} is failing more than 3 processing attempts per minute"
+          description: >-
+            Failed processing attempts (notification-service: outcome=failed, one per attempt; cache-invalidation:
+            otc_cdc_failures by stage) exceeded 0.05/s for 2 minutes. Retries and the dead-letter topic follow.
+            Lab default: 0.05 attempts/s for 2 minutes, not a production SLO.
+
+      - alert: DeadLetterRecordsObserved
+        expr: |
+          (label_replace(sum(increase(otc_consumer_events_total{outcome="dlt"}[5m])), "consumer", "notification-service", "", "") > 0)
+          or (label_replace(sum(increase(otc_cdc_dlt_total[5m])), "consumer", "cache-invalidation", "", "") > 0)
+          or (label_replace(sum(otc_cdc_dlt_total > 0 unless otc_cdc_dlt_total offset 5m), "consumer", "cache-invalidation", "", "") > 0)
+        labels:
+          severity: warning
+          component: event-driven
+          lab_default: "true"
+        annotations:
+          summary: "Records were dead-lettered by {{ $labels.consumer }} in the last 5 minutes"
+          description: >-
+            At least one record was published to a dead-letter topic (events.Registration.DLT or
+            otc.public.group_events.DLT) within 5 minutes. Any dead letter needs a human decision. The last term
+            catches the first-ever increment of otc_cdc_dlt_total, which a plain increase() cannot see because the
+            series does not exist before it. Lab default: any record, not a production SLO.
+
+      - alert: CdcConsumerNotRunning
+        expr: otc_cdc_consumer_running == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: event-driven
+          lab_default: "true"
+        annotations:
+          summary: "CDC cache-invalidation consumer not running on {{ $labels.instance }}"
+          description: >-
+            The CDC listener container of this activity-service replica is stopped (otc_cdc_consumer_running = 0)
+            for 1 minute. The series exists only when CDC invalidation is enabled (mode CDC or BOTH). Lab default:
+            1 minute, not a production SLO.
+
+      # ---- PostgreSQL replication slots ----------------------------------------------------------------------
+      - alert: ReplicationSlotLagHigh
+        expr: pg_cdc_slot_lag_bytes > 33554432
+        for: 2m
+        labels:
+          severity: warning
+          component: event-driven
+          lab_default: "true"
+        annotations:
+          summary: "Replication slot {{ $labels.slot_name }} is more than 32 MiB behind"
+          description: >-
+            WAL between the current write position and the slot's confirmed flush position (pg_cdc_slot_lag_bytes)
+            has been above 32 MiB for 2 minutes. This is the database-to-Debezium distance in bytes; it is NOT the
+            application consumers' Kafka lag. Lab default: 32 MiB for 2 minutes, not a production SLO.
+
+      - alert: RetainedWalGrowthHigh
+        expr: |
+          pg_cdc_slot_retained_bytes / scalar(max(pg_settings_max_slot_wal_keep_size_bytes)) >= 0.25
+          and pg_cdc_slot_retained_bytes / scalar(max(pg_settings_max_slot_wal_keep_size_bytes)) < 0.5
+        for: 1m
+        labels:
+          severity: warning
+          component: event-driven
+          lab_default: "true"
+        annotations:
+          summary: "Slot {{ $labels.slot_name }} retains at least 25 % of the max_slot_wal_keep_size safety cap"
+          description: >-
+            WAL retained for this slot (pg_cdc_slot_retained_bytes) is between 25 % and 50 % of
+            max_slot_wal_keep_size (2 GB in this lab). Past the cap PostgreSQL invalidates the slot and the connector
+            position is lost. Lab default: 25 % warning, not a production SLO.
+
+      - alert: RetainedWalGrowthHigh
+        expr: pg_cdc_slot_retained_bytes / scalar(max(pg_settings_max_slot_wal_keep_size_bytes)) >= 0.5
+        for: 1m
+        labels:
+          severity: critical
+          component: event-driven
+          lab_default: "true"
+        annotations:
+          summary: "Slot {{ $labels.slot_name }} retains at least 50 % of the max_slot_wal_keep_size safety cap"
+          description: >-
+            WAL retained for this slot is at least 50 % of max_slot_wal_keep_size (2 GB in this lab). Restore the
+            connector now: beyond the cap the slot is invalidated and the connector needs a new snapshot. Never drop
+            the slot as a shortcut. Lab default: 50 % critical, not a production SLO.
+
+      # ---- Cache invalidation ---------------------------------------------------------------------------------
+      - alert: CacheInvalidationLatencyHigh
+        expr: histogram_quantile(0.95, sum by (le) (rate(otc_cdc_latency_commit_to_fence_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+          component: event-driven
+          lab_default: "true"
+        annotations:
+          summary: "CDC cache invalidation p95 (database commit to Redis fence) above 1 s"
+          description: >-
+            The 95th percentile of otc_cdc_latency_commit_to_fence_seconds over a 5 minute window has been above 1 s
+            for 5 minutes. This measures invalidation freshness, not API latency. The two clocks (database/connector
+            and application) are not corrected for skew. Lab default: 1 s, not a production SLO.

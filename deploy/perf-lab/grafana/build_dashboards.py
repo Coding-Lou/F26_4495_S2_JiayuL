@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the six Performance Lab Grafana dashboards (Python standard library only).
+"""Generates the Performance Lab Grafana dashboards (01-06 here, 07-10 in event_dashboards.py) (Python standard library only).
 
     python3 deploy/perf-lab/grafana/build_dashboards.py
 
@@ -74,11 +74,13 @@ class Board:
 
     # ----- panel builders -------------------------------------------------------------------
     def stat(self, title, expr, unit="short", desc="", thresholds=None, w=4, h=4, decimals=None,
-             legend="", color_mode="background", instant=True, mappings=None, calc="lastNotNull"):
+             legend="", color_mode="background", instant=True, mappings=None, calc="lastNotNull", no_value=None):
         d = {"unit": unit, "thresholds": thresholds or steps((None, BLUE)),
              "color": {"mode": "thresholds"}, "mappings": mappings or []}
         if decimals is not None:
             d["decimals"] = decimals
+        if no_value is not None:
+            d["noValue"] = no_value
         self.add({
             "type": "stat", "title": title, "description": desc, "datasource": DS,
             "targets": [{"refId": "A", "expr": expr, "legendFormat": legend, "instant": instant,
@@ -89,13 +91,15 @@ class Board:
         }, w, h)
 
     def ts(self, title, targets, unit="short", desc="", w=12, h=8, thresholds=None, stack=False,
-           minimum=None, maximum=None, draw="line", fill=10, overrides=None):
+           minimum=None, maximum=None, draw="line", fill=10, overrides=None, no_value=None):
         d = {"unit": unit, "color": {"mode": "palette-classic"},
              "custom": {"drawStyle": draw, "lineWidth": 1, "fillOpacity": fill, "showPoints": "never",
                         "spanNulls": False, "stacking": {"mode": "normal" if stack else "none", "group": "A"},
                         "thresholdsStyle": {"mode": "line" if thresholds else "off"}}}
         if thresholds:
             d["thresholds"] = thresholds
+        if no_value is not None:
+            d["noValue"] = no_value
         if minimum is not None:
             d["min"] = minimum
         if maximum is not None:
@@ -112,11 +116,14 @@ class Board:
                         "tooltip": {"mode": "multi", "sort": "desc"}},
         }, w, h)
 
-    def table(self, title, expr, desc="", w=12, h=8, unit="short", organize=None):
+    def table(self, title, expr, desc="", w=12, h=8, unit="short", organize=None, no_value=None):
+        defaults = {"unit": unit}
+        if no_value is not None:
+            defaults["noValue"] = no_value
         self.add({
             "type": "table", "title": title, "description": desc, "datasource": DS,
             "targets": [{"refId": "A", "expr": expr, "format": "table", "instant": True, "datasource": DS}],
-            "fieldConfig": {"defaults": {"unit": unit}, "overrides": []},
+            "fieldConfig": {"defaults": defaults, "overrides": []},
             "options": {"showHeader": True},
             "transformations": organize or [],
         }, w, h)
@@ -145,7 +152,9 @@ class Board:
             "links": [{"type": "dashboards", "title": "Performance Lab", "tags": ["performance-lab"],
                        "asDropdown": True, "includeVars": False, "keepTime": True}]
                      + ([{"type": "dashboards", "title": "Cache dashboards (same time range)", "tags": ["cache"],
-                          "asDropdown": True, "includeVars": True, "keepTime": True}] if "cache" in self.tags else []),
+                          "asDropdown": True, "includeVars": True, "keepTime": True}] if "cache" in self.tags else [])
+                     + ([{"type": "dashboards", "title": "Event-driven dashboards (same time range)", "tags": ["event-driven"],
+                          "asDropdown": True, "includeVars": False, "keepTime": True}] if "event-driven" in self.tags else []),
             "panels": self.panels,
         }
 
@@ -845,6 +854,13 @@ BOARDS = [("01-group-event-business-correctness.json", business), ("02-load-test
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, fn in BOARDS:
+        with open(os.path.join(OUT, name), "w") as f:
+            json.dump(fn(), f, indent=2, sort_keys=False)
+            f.write("\n")
+        print("wrote", name)
+    # Event-driven dashboards 07-10 live in event_dashboards.py (they import this module).
+    import event_dashboards
+    for name, fn in event_dashboards.BOARDS:
         with open(os.path.join(OUT, name), "w") as f:
             json.dump(fn(), f, indent=2, sort_keys=False)
             f.write("\n")

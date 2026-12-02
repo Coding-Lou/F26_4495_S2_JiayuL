@@ -2,7 +2,7 @@
 """Runs every panel query of the Performance Lab dashboards against Prometheus and reports
 which panels return data (stdlib only).
 
-    python3 deploy/perf-lab/grafana/check_panels.py [--prometheus http://127.0.0.1:9091] [--range 15m]
+    python3 deploy/perf-lab/grafana/check_panels.py [--prometheus http://127.0.0.1:9091] [--range 15m] [--only 07]
 
 Variables are replaced the way a default dashboard load does: $scope=perf_lab, $run=.*, $instance=.*,
 $__rate_interval=1m, $__range=<range>. Output: one line per panel, DATA / EMPTY / ERROR, and a
@@ -20,6 +20,7 @@ import urllib.request
 here = os.path.dirname(os.path.abspath(__file__))
 prom = "http://127.0.0.1:9091"
 rng = "15m"
+only = ""
 args = sys.argv[1:]
 while args:
     a = args.pop(0)
@@ -27,6 +28,8 @@ while args:
         prom = args.pop(0).rstrip("/")
     elif a == "--range":
         rng = args.pop(0)
+    elif a == "--only":
+        only = args.pop(0)  # file name prefix filter, for example 07 or 0[7-9]
 
 
 def subst(expr):
@@ -37,7 +40,7 @@ def subst(expr):
 def query(expr):
     url = prom + "/api/v1/query?" + urllib.parse.urlencode({"query": subst(expr)})
     try:
-        with urllib.request.urlopen(url, timeout=20) as r:
+        with urllib.request.urlopen(url, timeout=60) as r:
             body = json.load(r)
     except urllib.error.HTTPError as e:
         return "ERROR", e.read().decode()[:200]
@@ -50,7 +53,7 @@ def query(expr):
 
 
 errors = 0
-for path in sorted(glob.glob(os.path.join(here, "dashboards", "*.json"))):
+for path in sorted(glob.glob(os.path.join(here, "dashboards", (only or "") + "*.json"))):
     dash = json.load(open(path))
     print(f"\n== {dash['title']} ({os.path.basename(path)})")
     total = with_data = 0
