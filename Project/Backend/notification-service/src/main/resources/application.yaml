@@ -1,0 +1,118 @@
+server:
+  port: ${SERVER_PORT:8087}
+
+spring:
+  application:
+    name: notification-service
+  task:
+    scheduling:
+      pool:
+        size: 2
+  datasource:
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5432/notification_db}
+    username: ${NOTIFICATION_DB_USERNAME:${POSTGRES_USER:}}
+    password: ${NOTIFICATION_DB_PASSWORD:${POSTGRES_PASSWORD:}}
+    hikari:
+      # A database outage must surface quickly as a retryable failure, not block the consumer thread
+      # for the 30 s Hikari default.
+      connection-timeout: ${NOTIFICATION_DB_CONNECTION_TIMEOUT_MS:5000}
+      maximum-pool-size: ${NOTIFICATION_DB_POOL_SIZE:10}
+      data-source-properties:
+        # Keep key values (participant references) out of exception messages.
+        logServerErrorDetail: false
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    admin:
+      # Kafka being down must never stop the service from starting (ADR-8): do not fail fast.
+      fail-fast: false
+    consumer:
+      group-id: ${notification.kafka.group-id}
+      # Offsets are acknowledged by the listener only after the database transaction committed.
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      max-poll-records: ${NOTIFICATION_KAFKA_MAX_POLL_RECORDS:50}
+      properties:
+        # The consumer must never create the topic implicitly (it would get the broker's 1-partition default).
+        allow.auto.create.topics: false
+        # After an abrupt process death the group waits this long before redelivering the dead member's
+        # partitions; 10 s instead of the 45 s default keeps recovery (and the lab experiments) quick.
+        session.timeout.ms: ${NOTIFICATION_KAFKA_SESSION_TIMEOUT_MS:10000}
+        heartbeat.interval.ms: 3000
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Bytes, so a record that is not valid UTF-8 or JSON still reaches the dead-letter topic intact.
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    listener:
+      # MANUAL_IMMEDIATE: the offset is committed synchronously when the listener calls acknowledge(),
+      # i.e. exactly after the database commit (MANUAL would defer the commit to the end of the poll batch).
+      ack-mode: manual_immediate
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+
+server.shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        # Readiness reflects the database only. Kafka being unavailable must not make the service
+        # unready (ADR-8): the consumer simply waits and retries.
+        readiness:
+          include: readinessState, db
+        liveness:
+          include: livenessState
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        otc.consumer.processing.duration: true
+        otc.consumer.lag.commit_to_effect: true
+      minimum-expected-value:
+        otc.consumer.processing.duration: 1ms
+        otc.consumer.lag.commit_to_effect: 1ms
+      maximum-expected-value:
+        otc.consumer.processing.duration: 30s
+        otc.consumer.lag.commit_to_effect: 10m
+
+notification:
+  kafka:
+    topic: ${NOTIFICATION_KAFKA_TOPIC:events.Registration}
+    dlt-suffix: .DLT
+    group-id: ${NOTIFICATION_KAFKA_GROUP_ID:notification-service}
+    create-topics: ${NOTIFICATION_KAFKA_CREATE_TOPICS:false}
+    topic-partitions: 3
+    dlt-partitions: 1
+  consumer:
+    # INBOX (default). UNSAFE_NO_INBOX is accepted only when notification.perf-lab.enabled=true.
+    mode: ${NOTIFICATION_CONSUMER_MODE:INBOX}
+    concurrency: ${NOTIFICATION_CONSUMER_CONCURRENCY:1}
+    auto-startup: ${NOTIFICATION_CONSUMER_AUTO_STARTUP:true}
+  retry:
+    initial-interval: ${NOTIFICATION_RETRY_INITIAL_INTERVAL:200ms}
+    multiplier: 2.0
+    max-interval: ${NOTIFICATION_RETRY_MAX_INTERVAL:10s}
+    max-retries: ${NOTIFICATION_RETRY_MAX_RETRIES:6}
+    permanent-error-retries: ${NOTIFICATION_RETRY_PERMANENT_ERROR_RETRIES:0}
+  inbox:
+    # Deleting an inbox row re-opens the duplicate window for events older than this. Keep it at
+    # least as long as the Kafka topic retention.
+    retention: ${NOTIFICATION_INBOX_RETENTION:7d}
+    cleanup-interval: ${NOTIFICATION_INBOX_CLEANUP_INTERVAL:5m}
+    cleanup-batch-size: 1000
+    cleanup-max-batches-per-run: 20
+    metrics-refresh-interval: ${NOTIFICATION_INBOX_METRICS_REFRESH_INTERVAL:15s}
+  perf-lab:
+    enabled: ${NOTIFICATION_PERF_LAB_ENABLED:false}
+    # Shared secret of the lab endpoints. Supplied by the environment only; no value lives in the repository.
+    key: ${NOTIFICATION_PERF_LAB_KEY:}
