@@ -161,7 +161,7 @@ public class ReadCacheMetrics {
         registry.counter("otc.cache.invalidation.published").increment();
     }
 
-    /** source: relay, pubsub or reconcile. */
+    /** source: relay, pubsub, reconcile or cdc (the CDC consumer, see {@code CdcCacheInvalidationConsumer}). */
     public void invalidationProcessed(String source) {
         registry.counter("otc.cache.invalidation.processed", "source", source).increment();
     }

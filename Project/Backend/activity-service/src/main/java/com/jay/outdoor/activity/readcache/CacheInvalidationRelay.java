@@ -39,6 +39,9 @@ public class CacheInvalidationRelay {
 
     private static final Logger log = LoggerFactory.getLogger(CacheInvalidationRelay.class);
     private static final Duration CLEANUP_EVERY = Duration.ofSeconds(60);
+    /** CDC-mode trim: rows deleted per statement, and statements per trim run (a backlog drains over several runs). */
+    static final int TRIM_BATCH_SIZE = 1_000;
+    static final int TRIM_MAX_BATCHES_PER_RUN = 50;
 
     private record Row(long id, UUID resourceId, long revision, Instant createdAt) {
     }
@@ -55,6 +58,8 @@ public class CacheInvalidationRelay {
     private final ReadCacheMetrics metrics;
     private final ReadCacheProperties properties;
     private final AtomicLong lastCleanupNanos = new AtomicLong(System.nanoTime());
+    /** Separate from {@link #lastCleanupNanos}: the first CDC trim is due at once, relay-mode cleanup is unchanged. */
+    private final AtomicLong lastTrimNanos = new AtomicLong(System.nanoTime() - CLEANUP_EVERY.toNanos() - 1);
 
     @Autowired
     public CacheInvalidationRelay(DataSource dataSource, PlatformTransactionManager transactionManager,
@@ -70,6 +75,15 @@ public class CacheInvalidationRelay {
 
     @Scheduled(fixedDelayString = "${activity.read-cache.relay.delay-ms:200}")
     void poll() {
+        if (!properties.invalidation().mode().relayEnabled()) {
+            // CDC mode: Debezium delivers the change, so this relay does not poll. The trigger still
+            // writes cache_invalidation_outbox and nothing would ever mark those rows published, so
+            // the table is only trimmed here (rows older than the retention, published or not). This
+            // runs whatever relay.pollEnabled says: that switch is about delivering, not about keeping
+            // the table from growing without bound.
+            trimUnconsumedOutbox();
+            return;
+        }
         if (!properties.relay().pollEnabled()) {
             return;
         }
@@ -123,6 +137,53 @@ public class CacheInvalidationRelay {
             return done.size();
         });
         return published == null ? 0 : published;
+    }
+
+    /**
+     * CDC mode only: deletes rows older than the retention whether or not they were published, at the
+     * cleanup cadence. Without it the outbox would grow forever because the relay that marks rows
+     * published is switched off. Switching back to the relay later loses at most the retention window
+     * of pending invalidations, which the L1 TTL and the L2 TTL bound anyway.
+     */
+    void trimUnconsumedOutbox() {
+        long now = System.nanoTime();
+        long last = lastTrimNanos.get();
+        if (now - last < CLEANUP_EVERY.toNanos() || !lastTrimNanos.compareAndSet(last, now)) {
+            return;
+        }
+        try {
+            trimNow();
+        } catch (RuntimeException e) {
+            metrics.invalidationFailed("outbox_trim");
+            log.warn("Could not trim the cache invalidation outbox in CDC mode ({})", e.getClass().getSimpleName());
+        }
+    }
+
+    /** The trim itself, without the cadence guard (tests); returns the number of rows deleted. */
+    int trimNow() {
+        return trimNow(TRIM_BATCH_SIZE, TRIM_MAX_BATCHES_PER_RUN);
+    }
+
+    /**
+     * Deletes in batches of {@code batchSize} (primary-key ordered, {@code SKIP LOCKED}), each batch its
+     * own short statement, so a large backlog never holds one long delete or a long lock. Stops when a
+     * batch comes back short or after {@code maxBatches}; the next run continues.
+     */
+    int trimNow(int batchSize, int maxBatches) {
+        int total = 0;
+        for (int i = 0; i < maxBatches; i++) {
+            int deleted = jdbc.update("""
+                    DELETE FROM cache_invalidation_outbox WHERE id IN (
+                      SELECT id FROM cache_invalidation_outbox
+                      WHERE created_at < clock_timestamp() - make_interval(secs => ?)
+                      ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED)""",
+                    (double) properties.relay().retention().toSeconds(), batchSize);
+            total += deleted;
+            if (deleted < batchSize) {
+                break;
+            }
+        }
+        return total;
     }
 
     /** Deletes published rows older than the retention, so the table stays small. */
