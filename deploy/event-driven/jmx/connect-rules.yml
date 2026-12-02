@@ -1,0 +1,45 @@
+# Prometheus JMX exporter rules for Kafka Connect and Debezium (javaagent 1.0.1, port 9404).
+#
+# Only three MBean families are exported, to keep the series count small (about 300 instead of 3000):
+#   debezium.postgres:*        Debezium connector metrics (snapshot and streaming contexts), named by the
+#                              default rule: debezium_postgres_connector_metrics_<attribute>{context,server}
+#   kafka.connect:*            Connect worker, connector, task, source-task and task-error metrics, plus the
+#                              two string statuses below turned into 0/1 gauges
+#   kafka.producer:*           the producer Connect uses to write to Kafka (record error / retry / send rate)
+# JVM metrics (jvm_*, process_*) are always exported by the agent itself.
+#
+# The real metric names observed on a running connector are listed in docs/performance-lab/DASHBOARDS.md (Event-driven dashboards) and docs/EVENT_DRIVEN_ARCHITECTURE_DESIGN.md (appendix C).
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+whitelistObjectNames:
+  - "debezium.postgres:*"
+  - "kafka.connect:*"
+  - "kafka.producer:type=producer-metrics,*"
+
+blacklistObjectNames:
+  - "kafka.connect:type=connect-metrics,*"
+  - "kafka.connect:type=connect-node-metrics,*"
+  - "kafka.connect:type=app-info,*"
+  - "kafka.connect:type=kafka-metrics-count,*"
+
+rules:
+  # Status of a connector ("RUNNING", "PAUSED", "FAILED", ...): kafka_connect_connector_status{connector,status} 1
+  - pattern: 'kafka.connect<type=connector-metrics, connector=(.+)><>status: (.+)'
+    name: kafka_connect_connector_status
+    value: 1
+    type: GAUGE
+    labels:
+      connector: "$1"
+      status: "$2"
+  # Status of a task: kafka_connect_task_status{connector,task,status} 1
+  - pattern: 'kafka.connect<type=connector-task-metrics, connector=(.+), task=(.+)><>status: (.+)'
+    name: kafka_connect_task_status
+    value: 1
+    type: GAUGE
+    labels:
+      connector: "$1"
+      task: "$2"
+      status: "$3"
+  # Everything else: the exporter's default naming (see the runbook notes for the resulting names).
+  - pattern: ".*"

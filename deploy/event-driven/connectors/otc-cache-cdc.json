@@ -1,0 +1,40 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+
+  "database.hostname": "${DEBEZIUM_DB_HOST}",
+  "database.port": "5432",
+  "database.user": "debezium",
+  "database.password": "${DEBEZIUM_DB_PASSWORD}",
+  "database.dbname": "activity_db",
+
+  "plugin.name": "pgoutput",
+  "slot.name": "dbz_cache_slot",
+  "slot.drop.on.stop": "false",
+  "publication.name": "dbz_cache_pub",
+  "publication.autocreate.mode": "disabled",
+
+  "topic.prefix": "otc",
+  "table.include.list": "public.group_events",
+  "column.include.list": "public.group_events.id,public.group_events.revision,public.group_events.status,public.group_events.seats_taken,public.group_events.capacity,public.group_events.updated_at",
+
+  "snapshot.mode": "initial",
+  "snapshot.locking.mode": "none",
+  "tombstones.on.delete": "true",
+  "skipped.operations": "t",
+  "provide.transaction.metadata": "false",
+  "include.schema.changes": "false",
+  "message.prefix.exclude.list": ".*",
+
+  "heartbeat.interval.ms": "10000",
+  "heartbeat.action.query": "SELECT pg_logical_emit_message(false, 'dbz-heartbeat', now()::text)",
+  "poll.interval.ms": "100",
+  "status.update.interval.ms": "5000",
+  "retriable.restart.connector.wait.ms": "10000",
+  "errors.max.retries": "-1",
+
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false"
+}
