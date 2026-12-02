@@ -1,0 +1,28 @@
+section,name,value,detail
+run,runId,20261201-144116-e16-94af,
+run,scenario,E16 Sustained throughput,
+run,status,INCONCLUSIVE,
+run,startedAt,2026-12-01T22:41:16.194Z,
+run,durationMs,513028,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,httpAccepted,150,
+kpi,confirmedRegistrations,150,
+kpi,expectedLogicalEvents,150,
+kpi,committedOutboxRows,150,
+kpi,physicalKafkaRecords,150,
+kpi,uniqueLogicalEvents,150,
+kpi,inboxRows,150,
+kpi,businessEffects,150,
+kpi,duplicateDeliveries,0,
+kpi,missingEvents,0,
+kpi,dltRecords,0,
+kpi,peakConsumerLag,5,
+kpi,cdcCapturedEvents,0,
+kpi,fenceAdvancements,0,
+http.byStatus,202,150,
+invariant,BACKLOG_DRAINED_NO_LOSS,INCONCLUSIVE,registration: accepted = confirmed = outbox = inbox; metadata: every revision in Kafka and the fence at the database revision | registration@5#1 acc 150/conf 150/outbox 150/inbox 150 | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)
+invariant,NO_DUPLICATE_EFFECT,INCONCLUSIVE,"intents = distinct intents = confirmations; no duplicate active registration; no invalid or dead-lettered CDC record | registration@5#1 intents 150/150 distinct, duplicate active 0 | PostgreSQL notification_db (read-only role perf_ro); activity-service lab state and application meters (per-replica before/after delta)"
+invariant,LAG_RETURNED,INCONCLUSIVE,"both consumer groups at lag 0 and both slots below 1 MiB and active | registration@5#1 cache 0, notif 0, slot lag 272/5456 B in 72 s | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL (read-only role perf_ro)"
+invariant,OFFERED_LOAD_DELIVERED,PASS,"0 dropped iterations, at most 2 % late starts, 0 errors | registration@5#1 dropped 0, late 0/150, max late 2.9 ms, errors 0 | lab open-loop generator"
+invariant,SAFETY_LIMITS_RESPECTED,INCONCLUSIVE,"host load <= 14 and retained WAL <= 256 MiB in every unit | registration@5#1 peak load 15.63, retained 1355 KiB | lab guard (uptime load, pg_replication_slots)"
+invariant,FENCE_MONOTONIC,NOT RUN,"fence = revision for every updated event | no metadata unit ran | Replica lab state endpoint (L1, L2, fence)"

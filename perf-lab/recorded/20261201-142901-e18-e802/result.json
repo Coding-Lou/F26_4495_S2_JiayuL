@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-142901-e18-e802",
+  "scenario": {
+    "id": "E18",
+    "key": "trigger-overhead",
+    "title": "Trigger overhead and amplification"
+  },
+  "startedAt": "2026-12-01T22:29:01.420Z",
+  "endedAt": "2026-12-01T22:29:05.468Z",
+  "durationMs": 4048,
+  "status": "INCONCLUSIVE",
+  "verdict": "INCONCLUSIVE",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:ac83268a3934",
+        "created": "2026-12-01T21:36:51.883328918Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        8.09,
+        11.97,
+        13.54
+      ],
+      "atEnd": [
+        11.13,
+        12.47,
+        13.7
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "registrations": 100,
+    "ratePerSec": 5,
+    "metadataUpdates": 40,
+    "scratchTx": 200,
+    "rounds": 4,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E18",
+    "pipelines": [
+      "cdc-cache",
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency was measured in this experiment"
+    },
+    "trace": [],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:29:01.495Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:29:01.495Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:29:04.909Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          },
+          {
+            "at": "2026-12-01T22:29:04.909Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:29:04.909Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 8.09, 11.97, 13.54; at the end: 11.13, 12.47, 13.7.",
+      "Clock offset between the lab host and the activity-service JVM: -4 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [],
+  "kpis": {},
+  "timeline": [],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 8.09, 11.97, 13.54; at the end: 11.13, 12.47, 13.7.",
+    "Clock offset between the lab host and the activity-service JVM: -4 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796164136420,
+    "to": 1796164160468
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "Part B is a lab-only reproduction: the same statements as RegistrationFulfillmentService (insert PENDING, reserve a seat, confirm, insert the domain outbox row) run as separate transactions on scratch copies in the schema perflab_e18, through the activity-service's own connection pool. Latency is measured in that JVM around each transaction (database-side cost plus the JDBC round trips on the Docker network, without HTTP, Redis or the stream) and is labelled so; it is not the registration latency a user sees.",
+    "The trigger bodies and trigger definitions of the scratch tables are read from the LIVE database catalog (pg_get_*def) and recreated in the scratch schema, so they cannot drift from the migrations; the scratch table has no foreign keys and a single hot event row (the same row every registration updates in production).",
+    "WAL per transaction is the difference of pg_current_wal_insert_lsn() around each transaction. A transaction that is the first to touch a page after a checkpoint also writes a full-page image (8 KB); the medians are robust to that, the means are not, both are reported, and 50 warm-up transactions per call are discarded.",
+    "Part A WAL per registration is the whole PostgreSQL INSTANCE's WAL growth during the run minus an idle baseline measured twice (before and after): it therefore includes the downstream consumer's writes to notification_db (inbox, projection, intent) and any full-page images written because a checkpoint fell inside the window, so it is an upper bound of the activity-service's own share. Part B isolates that share (activity transaction only).",
+    "pg_stat_statements is not installed; 'statements' are counted from the application's SQL (4 per registration transaction, 1 per metadata update) plus the trigger-internal statements the scratch run observes (rows written to the outboxes), not from a statement-level profiler.",
+    "REPLICA IDENTITY is switched only on the scratch copy. The WAL cost of FULL on the real group_events table is therefore inferred from the scratch difference (TRIGGERS to FULL), not from toggling production.",
+    "No optimisation of the product was made or needed on the evidence of this run (see the result's findings)."
+  ],
+  "measurementGaps": [
+    "run error: Keycloak admin login failed (HTTP 500)"
+  ],
+  "summary": "INCONCLUSIVE: the run ended with an error before its evidence was complete (Keycloak admin login failed (HTTP 500))",
+  "log": [
+    {
+      "t": 75,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 14 ms)"
+    },
+    {
+      "t": 75,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 71 ms)"
+    },
+    {
+      "t": 75,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 75,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 3489,
+      "level": "info",
+      "message": "streaming preflight (cache-cdc, outbox-cdc): streaming (attempt 1)"
+    },
+    {
+      "t": 3622,
+      "level": "info",
+      "message": "run 20261201-142901-e18-e802 (E18 Trigger overhead and amplification); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -4 ms (+-1)"
+    },
+    {
+      "t": 3899,
+      "level": "warn",
+      "message": "measurement gap: run error: Keycloak admin login failed (HTTP 500)"
+    },
+    {
+      "t": 3899,
+      "level": "error",
+      "message": "run error: Keycloak admin login failed (HTTP 500)"
+    }
+  ],
+  "error": "Keycloak admin login failed (HTTP 500)"
+}

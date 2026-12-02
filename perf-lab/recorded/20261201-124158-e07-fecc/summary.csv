@@ -1,0 +1,24 @@
+section,name,value,detail
+run,runId,20261201-124158-e07-fecc,
+run,scenario,E07 Consumer outage and backlog drain,
+run,status,PASS,
+run,startedAt,2026-12-01T20:41:58.953Z,
+run,durationMs,540229,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,expectedLogicalEvents,2000,
+kpi,committedOutboxRows,20,
+kpi,physicalKafkaRecords,2000,
+kpi,uniqueLogicalEvents,2000,
+kpi,inboxRows,2000,
+kpi,businessEffects,2000,
+kpi,duplicateDeliveries,0,
+kpi,missingEvents,0,
+kpi,peakConsumerLag,2000,
+kpi,recoverySeconds,186.1,
+http.byStatus,202,20,
+invariant,CONSUMER_STOPPED,PASS,"container not running and lab endpoint unreachable | container exited (exit 143), 745 ms after the stop call | docker inspect, lab endpoint"
+invariant,BACKLOG_GREW,PASS,peak group lag >= 2000 | peak 2000 (before 0) | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); Prometheus kafka-exporter
+invariant,NO_DOWNSTREAM_EFFECT_WHILE_DOWN,PASS,0 inbox rows for the N event ids just before the restart | 0 row(s) after a 20 s hold | PostgreSQL notification_db (read-only role perf_ro)
+invariant,BACKLOG_DRAINED_NO_LOSS,PASS,"inbox 2000, intents 2000, projection effects present, lag 0 | inbox 2000 (2000 distinct), intents 2000, lag 0, Kafka unique ids 2000 | PostgreSQL notification_db (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,NO_DUPLICATE_EFFECT,PASS,"intents = distinct intents = 2000 | intents 2000, distinct 2000; duplicate deliveries absorbed by the inbox: 0 | PostgreSQL notification_db (read-only role perf_ro)"
+invariant,DRAIN_MEASURED,PASS,"numbers | peak 2000 records; drain window 120.6 s; 16.6 events/s | inbox timestamps, group lag"

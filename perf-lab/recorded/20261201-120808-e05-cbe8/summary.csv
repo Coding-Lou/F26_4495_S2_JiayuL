@@ -1,0 +1,16 @@
+section,name,value,detail
+run,runId,20261201-120808-e05-cbe8,
+run,scenario,E05 Consumer crash before commit,
+run,status,FAIL,
+run,startedAt,2026-12-01T20:08:08.380Z,
+run,durationMs,7846,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,expectedLogicalEvents,2,
+kpi,inboxRows,0,
+kpi,businessEffects,0,
+invariant,CONSUMER_CRASHED,FAIL,"exit code 137 observed (docker events die or inspect) and the restart count +1 | die events []; inspect at detection: n/a exit n/a; restart count 0 -> undefined | Docker daemon (docker events, docker inspect), notification-service lab endpoint"
+invariant,NO_EFFECT_BEFORE_REDELIVERY,INCONCLUSIVE,"inbox 0, intents 0, projections 0 in every read taken while the consumer was down | no read taken while the consumer was down | PostgreSQL notification_db (read-only role perf_ro)"
+invariant,EVENT_RECOVERABLE,INCONCLUSIVE,consumer group lag >= 1 while the consumer was down (the offset was not committed) | lag while down n/a (read ? s after the crash was observed) | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)
+invariant,EXACTLY_ONE_EFFECT_AFTER_RESTART,INCONCLUSIVE,"inbox 1, intent 1, projection 1 (CONFIRMED v1); the restarted process counted processed 1 and duplicate 0 | inbox undefined, intents undefined (undefined distinct), projections undefined; counters null | PostgreSQL notification_db (read-only role perf_ro); notification-service lab endpoint (own counters)"
+invariant,RECOVERY_TIME_MEASURED,INCONCLUSIVE,"a number from two Docker-VM-clock sources | not measured | inbox_events.processed_at, docker events"
+invariant,PROCESSING_CONTINUES,FAIL,"the next valid event gets exactly one inbox row and one intent | inbox row missing, intents undefined | PostgreSQL notification_db (read-only role perf_ro)"

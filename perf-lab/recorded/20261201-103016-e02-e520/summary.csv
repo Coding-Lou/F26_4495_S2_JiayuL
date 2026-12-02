@@ -1,0 +1,7 @@
+section,name,value,detail
+run,runId,20261201-103016-e02-e520,
+run,scenario,E02 Rolled-back transaction publishes nothing,
+run,status,BLOCKED,
+run,startedAt,2026-12-01T18:30:16.179Z,
+run,durationMs,10068,
+run,gitCommit,9d4b42cb3d32,dirty

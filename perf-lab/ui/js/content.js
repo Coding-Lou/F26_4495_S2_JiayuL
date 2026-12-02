@@ -225,8 +225,12 @@
       streams: { uid: "perf-redis-streams", title: "3 - Redis Streams and Reliability" },
       infra: { uid: "perf-infra", title: "4 - Application and Infrastructure" },
       cache: { uid: "otc-cache-performance", title: "5 - Multi-Layer Cache Performance" },
-      cacheRel: { uid: "otc-cache-reliability", title: "6 - Cache Reliability and Consistency" }
+      cacheRel: { uid: "otc-cache-reliability", title: "6 - Cache Reliability and Consistency" },
+      kafka: { uid: "otc-kafka-pipeline", title: "7 - Kafka Pipeline" },
+      cdc: { uid: "otc-cdc-wal", title: "8 - CDC and WAL" },
+      outbox: { uid: "otc-outbox-inbox", title: "9 - Outbox and Inbox" },
+      cachecdc: { uid: "otc-cdc-cache-consistency", title: "10 - CDC Cache Consistency" }
     },
-    DASHBOARD_FOR: { S01: "business", S02: "business", S03: "business", S04: "load", S05: "streams", S06: "streams", S07: "business", S08: "business", C01: "cache", C02: "cache", C03: "cache", C04: "cache", C05: "cacheRel", C06: "cacheRel", C07: "cacheRel", C08: "cacheRel", C09: "cache", C10: "cacheRel", C11: "cacheRel", C12: "cache" }
+    DASHBOARD_FOR: { S01: "business", S02: "business", S03: "business", S04: "load", S05: "streams", S06: "streams", S07: "business", S08: "business", C01: "cache", C02: "cache", C03: "cache", C04: "cache", C05: "cacheRel", C06: "cacheRel", C07: "cacheRel", C08: "cacheRel", C09: "cache", C10: "cacheRel", C11: "cacheRel", C12: "cache" , E01: "cachecdc", E02: "outbox", E03: "outbox", E04: "outbox", E05: "outbox", E06: "outbox", E07: "kafka", E08: "cdc", E09: "cachecdc", E10: "cachecdc", E11: "cachecdc", E12: "kafka", E13: "outbox", E14: "outbox", E15: "cachecdc", E16: "kafka", E17: "outbox", E18: "cachecdc"}
   };
 })();

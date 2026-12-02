@@ -1,0 +1,15 @@
+section,name,value,detail
+run,runId,20261201-113826-e11-40d1,
+run,scenario,E11 Cross-instance invalidation,
+run,status,PASS,
+run,startedAt,2026-12-01T19:38:26.893Z,
+run,durationMs,7108,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,cdcCapturedEvents,3,
+kpi,fenceAdvancements,3,
+invariant,ONE_CONSUMER_APPLIES,PASS,"applied delta 3 on one replica, 0 on the other | {""replica-1"":0,""replica-2"":3} | activity-service lab state and application meters (per-replica before/after delta)"
+invariant,BOTH_L1_INVALIDATED,PASS,"every change observed on both replicas | 3/3 changes on 2 replicas | Replica lab state endpoint (L1, L2, fence)"
+invariant,PUBSUB_REACHED_BOTH,PASS,"pubsub processed delta >= 3 on each replica | {""replica-1"":3,""replica-2"":3} | activity-service lab state and application meters (per-replica before/after delta)"
+invariant,DROPPED_MESSAGE_MISSED,PASS,"dropped-by-lab >= 1 on the victim | replica-1: dropped by lab 1, pubsub processed 0 | activity-service lab state and application meters (per-replica before/after delta)"
+invariant,SWEEP_HEALS,PASS,"victim L1 invalidated within 12 s; reconcile processed >= 1 | healed after 2631 ms; reconcile processed 1 | Replica lab state endpoint (L1, L2, fence); activity-service lab state and application meters (per-replica before/after delta)"
+invariant,STALENESS_OBSERVED,PASS,"stale entry observed, then healed | stale observed at 2525 ms; healed 2631 ms | Replica lab state endpoint (L1, L2, fence)"

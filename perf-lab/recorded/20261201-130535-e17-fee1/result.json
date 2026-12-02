@@ -1,0 +1,480 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-130535-e17-fee1",
+  "scenario": {
+    "id": "E17",
+    "key": "registration-correctness-under-messaging-outage",
+    "title": "Registration correctness under a messaging outage"
+  },
+  "startedAt": "2026-12-01T21:05:35.220Z",
+  "endedAt": "2026-12-01T21:07:31.694Z",
+  "durationMs": 116474,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        4.56,
+        11.27,
+        15.39
+      ],
+      "atEnd": [
+        13.77,
+        12.83,
+        15.5
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "outage": "connect",
+    "registrations": 20,
+    "smallCapacity": 10,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E17",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "redis",
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": 30,
+      "redisAdmitted": null,
+      "confirmedRegistrations": 30,
+      "expectedLogicalEvents": 30,
+      "committedOutboxRows": 30,
+      "physicalKafkaRecords": 30,
+      "uniqueLogicalEvents": 30,
+      "inboxRows": 30,
+      "businessEffects": 30,
+      "duplicateDeliveries": 0,
+      "missingEvents": 0,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": 85.5,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no end-to-end latency is claimed (components were stopped on purpose). Registration join latency during the outage (phase A, client-side, edge included) is reported in the expectedVsObserved entry REGISTRATION_LATENCY; catch-up time runs from the start calls of the stopped components to the observation that every outbox event has an inbox row (polled every 1.5 s) and includes their start-up."
+    },
+    "trace": [
+      {
+        "label": "outage",
+        "eventId": null,
+        "notes": "20 registrations + 15 burst on capacity 10",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T21:05:45.901Z",
+            "source": "lab: first registration of phase A sent",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T21:05:50.699Z",
+            "source": "lab: outbox rows read at the end of the outage",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T21:05:50.699Z",
+            "source": "lab: components started again",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T21:07:16.234Z",
+            "source": "lab: inbox complete observed",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T21:07:16.234Z",
+            "source": "lab: inbox complete observed",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T21:05:35.264Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T21:05:35.264Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T21:05:37.227Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          },
+          {
+            "at": "2026-12-01T21:05:45.901Z",
+            "state": "stopped",
+            "observedBy": "Connect REST (127.0.0.1:8183): no answer; docker stop completed"
+          },
+          {
+            "at": "2026-12-01T21:07:11.665Z",
+            "state": "recovered",
+            "observedBy": "Connect REST: both connectors RUNNING with tasks RUNNING"
+          },
+          {
+            "at": "2026-12-01T21:07:30.025Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T21:05:37.227Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "outboxRowsCommitted",
+        "unit": "rows (whole outbox table)",
+        "points": [
+          [
+            "2026-12-01T21:05:46.897Z",
+            433
+          ],
+          [
+            "2026-12-01T21:05:50.699Z",
+            443
+          ]
+        ],
+        "source": "registration_domain_outbox row count after phase A and after phase B (the table also holds other rows; the growth between the two points is the experiment's)"
+      },
+      {
+        "name": "retainedWalBytes.dbz_outbox_slot",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T21:05:50.699Z",
+            5104280
+          ]
+        ],
+        "source": "pg_replication_slots (read-only role), one reading at the end of the outage (baseline 4849192 bytes before, 5288384 bytes after the recovery)"
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "PHASE_A",
+        "expected": "20 accepted, 20 confirmed, 20 outbox rows",
+        "observed": "accepted 20, confirmed 20 (seats_taken 20), outbox 20, duplicate active 0; all confirmed 1 s after the first request"
+      },
+      {
+        "id": "PHASE_B",
+        "expected": "capacity 10: 10 confirmed, 5 rejected, seats_taken 10",
+        "observed": "accepted 10, rejected 5 (FULL), confirmed 10, seats_taken 10, duplicate active 0"
+      },
+      {
+        "id": "REGISTRATION_LATENCY",
+        "expected": "registrations do not wait for Kafka",
+        "observed": "join latency during the outage (phase A): n 20, p50 3.1 ms, p95 28.3 ms, max 154.1 ms"
+      },
+      {
+        "id": "DURING_OUTAGE",
+        "expected": "no Kafka record, no inbox row for these events",
+        "observed": "Kafka unique ids 0, inbox rows 0, outbox rows 30; outbox table 433 -> 443 rows; slot retained 4985 KiB"
+      },
+      {
+        "id": "CATCH_UP",
+        "expected": "inbox = intents = 30",
+        "observed": "inbox 30 (30 distinct), intents 30, Kafka unique 30; caught up 85.5 s after the start calls (Connect ready 81 s, consumer ready n/a s)"
+      }
+    ],
+    "faultInjection": [
+      {
+        "component": "debezium",
+        "action": "docker stop kafka-connect (both connectors down)",
+        "at": "2026-12-01T21:05:44.175Z",
+        "mechanism": "allowlisted docker stop (SIGTERM, 20 s)",
+        "recoveredAt": "2026-12-01T21:07:11.666Z"
+      }
+    ],
+    "observationWindow": {
+      "seconds": 7,
+      "reason": "the outage of connect: stopped after the preflight, restored in a finally"
+    },
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.56, 11.27, 15.39; at the end: 13.77, 12.83, 15.5.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E17 phase A",
+      "id": "458c6a97-9157-469c-84d9-037c24d96c6e",
+      "capacity": 30
+    },
+    {
+      "label": "E17 oversell",
+      "id": "723f6ddc-0d37-4267-987b-982bcac3125d",
+      "capacity": 10
+    }
+  ],
+  "http": {
+    "total": 35,
+    "byStatus": {
+      "202": 30,
+      "409": 5
+    },
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "REGISTRATION_WORKS_DURING_OUTAGE",
+      "name": "Registrations were accepted and confirmed while the components were down",
+      "expected": "20 accepted and CONFIRMED in PostgreSQL",
+      "observed": "accepted 20, confirmed 20, seats_taken 20; join p95 28.3 ms; all confirmed 1 s after the first request",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); HTTP responses",
+      "at": "2026-12-01T21:07:30.071Z"
+    },
+    {
+      "id": "NO_OVERSELL",
+      "name": "Capacity was never exceeded",
+      "expected": "capacity 10 with 15 users: exactly 10 confirmed, seats_taken 10, 5 rejected",
+      "observed": "confirmed 10, seats_taken 10, accepted 10, rejected 5",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T21:07:30.071Z"
+    },
+    {
+      "id": "NO_DUPLICATE_ACTIVE",
+      "name": "No duplicate active registration",
+      "expected": "0 duplicate active rows in both events",
+      "observed": "phase A 0, phase B 0",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T21:07:30.071Z"
+    },
+    {
+      "id": "OUTBOX_EVENT_FOR_EVERY_COMMIT",
+      "name": "One committed outbox row per confirmation, growing during the outage",
+      "expected": "20 rows after phase A, 30 after phase B, distinct registrations",
+      "observed": "phase A 20, phase B 10; whole table 433 -> 443 rows (growth during phase B 10)",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T21:07:30.071Z"
+    },
+    {
+      "id": "DOWNSTREAM_MISSING_DURING_OUTAGE",
+      "name": "The stopped stages produced nothing",
+      "expected": "no Kafka record and no inbox row for these events during the outage",
+      "observed": "Kafka unique ids 0, inbox rows 0",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T21:07:30.071Z"
+    },
+    {
+      "id": "BACKLOG_DRAINED_NO_LOSS",
+      "name": "After the recovery the downstream caught up",
+      "expected": "outbox ids = Kafka ids = inbox ids (30)",
+      "observed": "outbox 30, Kafka unique 30 (physical 30), inbox 30; caught up 85.5 s after the start calls; slot after: active, reserved",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T21:07:30.071Z"
+    },
+    {
+      "id": "NO_DUPLICATE_EFFECT",
+      "name": "No duplicate effect",
+      "expected": "intents = distinct intents = 30; projections 20 and 10",
+      "observed": "intents 30 (30 distinct), projection rows 20 and 10",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T21:07:30.071Z"
+    }
+  ],
+  "kpis": {
+    "httpAccepted": 30,
+    "confirmedRegistrations": 30,
+    "expectedLogicalEvents": 30,
+    "committedOutboxRows": 30,
+    "physicalKafkaRecords": 30,
+    "uniqueLogicalEvents": 30,
+    "inboxRows": 30,
+    "businessEffects": 30,
+    "duplicateDeliveries": 0,
+    "missingEvents": 0,
+    "recoverySeconds": 85.5
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T21:05:45.901Z",
+      "tMs": 10681,
+      "label": "outage (connect) in place 1726 ms after the stop calls"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.56, 11.27, 15.39; at the end: 13.77, 12.83, 15.5.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796159130220,
+    "to": 1796159266694
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "Phase B starts its C + 5 requests as a synchronised burst on one machine; the Redis admission is the oversell guard (atomic Lua) and PostgreSQL is the final check, but a laptop-scale burst does not prove behaviour at production concurrency.",
+    "The outage is bounded by the experiment: components are stopped after the preflight and always restored in a finally. Stopping Kafka Connect also stops both connectors (cache invalidation CDC included).",
+    "Catch-up time includes the restart of the stopped components (a Connect worker or a Spring Boot service needs tens of seconds on this machine) and is therefore dominated by start-up, not by the drain.",
+    "Kafka offsets and records are read by a CLI in the broker container after the measured interval; 'nothing on Kafka during the outage' is read once, at the end of the outage.",
+    "Fulfilment latency is measured client-side by polling GET .../registrations/me every ~150 ms for up to 100 accepted participants per run; resolution is therefore about the polling interval plus one status request (tens of ms), and the first observation of a terminal state is an upper bound of the true commit time."
+  ],
+  "measurementGaps": [],
+  "summary": "outage connect: phase A 20/20 confirmed (p95 28.3 ms), phase B capacity 10 with 15 users: confirmed 10, rejected 5; outbox rows 30 during the outage, inbox 0, Kafka 0; after recovery inbox 30/30, caught up 85.5 s",
+  "log": [
+    {
+      "t": 44,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 11 ms)"
+    },
+    {
+      "t": 44,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 25 ms)"
+    },
+    {
+      "t": 44,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 44,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 2007,
+      "level": "info",
+      "message": "streaming preflight (outbox-cdc, notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 2069,
+      "level": "info",
+      "message": "run 20261201-130535-e17-fee1 (E17 Registration correctness under a messaging outage); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-0)"
+    },
+    {
+      "t": 3637,
+      "level": "info",
+      "message": "users: 0 created, 20 reused"
+    },
+    {
+      "t": 4623,
+      "level": "info",
+      "message": "event \"E17 phase A\" created (capacity 30)"
+    },
+    {
+      "t": 4661,
+      "level": "info",
+      "message": "event \"E17 oversell\" created (capacity 10)"
+    },
+    {
+      "t": 10681,
+      "level": "info",
+      "message": "outage (connect) in place 1726 ms after the stop calls"
+    }
+  ]
+}

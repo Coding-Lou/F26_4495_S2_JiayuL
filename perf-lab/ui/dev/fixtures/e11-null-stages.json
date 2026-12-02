@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "fixture": true,
+  "runId": "fixture-e11-null-stages",
+  "scenario": {
+    "id": "E11",
+    "key": "pubsub-loss",
+    "title": "Cross-instance invalidation"
+  },
+  "startedAt": "2026-12-01T10:00:00.000Z",
+  "endedAt": "2026-12-01T10:01:00.000Z",
+  "durationMs": 60000,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "0000000fixture",
+    "branch": "fixture",
+    "dirty": false
+  },
+  "app": {
+    "version": "fixture"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-demo",
+    "note": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: invented sample data, nothing was measured."
+  },
+  "config": {
+    "replicas": 2
+  },
+  "kpis": {},
+  "samples": [],
+  "observations": [],
+  "grafana": {
+    "from": 1796119195000,
+    "to": 1796119275000
+  },
+  "limitations": [
+    "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: all numbers, timestamps and verdicts are invented to exercise the UI."
+  ],
+  "measurementGaps": [],
+  "summary": "Replica-2 L1 healed by the anti-entropy sweep.",
+  "log": [
+    {
+      "t": 10,
+      "level": "info",
+      "message": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "FENCE_MONOTONIC",
+      "name": "Fence never decreases",
+      "expected": "monotonic",
+      "observed": "monotonic",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    }
+  ],
+  "events": {
+    "experiment": "E11",
+    "pipelines": [
+      "cdc-cache"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "redis",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 1,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 1,
+      "fenceAdvancements": 1,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": {
+        "n": 1,
+        "p50": 120,
+        "p95": 120,
+        "p99": 120,
+        "max": 120
+      },
+      "endToEnd": null,
+      "semantics": "Each interval is bounded by two observed timestamps: commitToCdc = Debezium source.ts_ms minus the PostgreSQL row timestamp; cdcToKafka = Kafka record timestamp minus source.ts_ms; kafkaToConsumer and consumerToEffect use consumer-side timestamps. All clocks run on one host, so skew is small but not zero; negative values are shown, never clipped."
+    },
+    "trace": [
+      {
+        "label": "event-1",
+        "eventId": "11111111-2222-4333-8444-555555555555",
+        "notes": "only the stages the lab could poll are timed",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T10:00:03.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "cdc_captured",
+            "at": null,
+            "source": "unavailable",
+            "note": "Debezium source.ts_ms not read in this run"
+          },
+          {
+            "stage": "kafka_record",
+            "at": null,
+            "source": "unavailable",
+            "note": "record timestamp not read"
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T10:00:03.120Z",
+            "source": "Redis fence poll",
+            "note": "poll interval 100 ms"
+          },
+          {
+            "stage": "l1_invalidated",
+            "replica": "replica-1",
+            "at": "2026-12-01T10:00:03.135Z",
+            "source": "state endpoint poll",
+            "note": ""
+          },
+          {
+            "stage": "l1_invalidated",
+            "replica": "replica-2",
+            "at": null,
+            "source": "unavailable",
+            "note": "pub/sub message dropped on purpose; healed later by the sweep"
+          }
+        ]
+      }
+    ],
+    "components": [],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "replica-2 healing time is not measured in this fixture"
+    ]
+  }
+}

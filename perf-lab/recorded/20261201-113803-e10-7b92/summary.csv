@@ -1,0 +1,18 @@
+section,name,value,detail
+run,runId,20261201-113803-e10-7b92,
+run,scenario,E10 CDC and version-fencing race,
+run,status,PASS,
+run,startedAt,2026-12-01T19:38:03.672Z,
+run,durationMs,7955,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,cdcCapturedEvents,1,
+kpi,fenceAdvancements,1,
+kpi,staleRejected,1,
+http.byStatus,409,1,
+invariant,A_LOADED_V1,PASS,"gate reached with loaded revision 1; L1 and L2 empty while paused | loaded revision 1; L1 present false; L2 revision none | Replica lab state endpoint (L1, L2, fence)"
+invariant,B_COMMITTED_V2,PASS,"PostgreSQL revision 2, status CANCELLED | cancel HTTP 204; revision 2, status CANCELLED | PostgreSQL (read-only role perf_ro)"
+invariant,FENCE_ADVANCED_BY_CDC,PASS,"fence 2 and watermark 2 observed while A was paused; a Kafka record with revision 2; relay processed 0 | fence observed (L2 2, watermark 2); Kafka revision-2 records 1; relay processed 0; cdc processed counter delta relay 0 | Replica lab state endpoint (L1, L2, fence); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,STALE_POPULATION_REJECTED,PASS,"fence.rejected{stale_version} +1 on the replica where reader A ran | rejected stale 1, total 1; accepted 1 | activity-service lab state and application meters (per-replica before/after delta)"
+invariant,OBSOLETE_NEVER_CACHED,PASS,"no sample showed revision 1 (~15 ms sampling), none after the fence advanced | revisions observed: L1:2, L2:2; revision 1 after the fence: 0 sample(s) | Replica lab state endpoint (L1, L2, fence)"
+invariant,NEXT_READ_V2,PASS,"CANCELLED on every replica; L1 and L2 revision 2 | reader A: CANCELLED; next read: replica-2 CANCELLED, replica-1 CANCELLED; replica-2 L1 revision 2, L2 revision 2 | HTTP responses"
+invariant,ADMISSION_AUTHORITATIVE,PASS,409 CANCELLED | join answered HTTP 409 CANCELLED | Registration API (admission)

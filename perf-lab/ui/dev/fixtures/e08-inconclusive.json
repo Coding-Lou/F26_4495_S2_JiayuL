@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "fixture": true,
+  "runId": "fixture-e08-inconclusive",
+  "scenario": {
+    "id": "E08",
+    "key": "connector-outage",
+    "title": "Connector outage and WAL retention"
+  },
+  "startedAt": "2026-12-01T10:00:00.000Z",
+  "endedAt": "2026-12-01T10:01:00.000Z",
+  "durationMs": 60000,
+  "status": "INCONCLUSIVE",
+  "verdict": "INCONCLUSIVE",
+  "blocked": null,
+  "git": {
+    "commit": "0000000fixture",
+    "branch": "fixture",
+    "dirty": false
+  },
+  "app": {
+    "version": "fixture"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-demo",
+    "note": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: invented sample data, nothing was measured."
+  },
+  "config": {
+    "outageSeconds": 45
+  },
+  "kpis": {},
+  "samples": [],
+  "observations": [],
+  "grafana": {
+    "from": 1796119195000,
+    "to": 1796119275000
+  },
+  "limitations": [
+    "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: all numbers, timestamps and verdicts are invented to exercise the UI."
+  ],
+  "measurementGaps": [
+    "Connect REST status was unreachable between 10:00:41 and 10:00:49, so the connector state in that window is unknown.",
+    "The retained WAL series has no samples after 10:00:55."
+  ],
+  "summary": "Outage injected; recovery not confirmed by a post-recovery sample.",
+  "log": [
+    {
+      "t": 10,
+      "level": "info",
+      "message": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "BACKLOG_DRAINED_NO_LOSS",
+      "name": "Backlog drained, nothing lost",
+      "expected": "0 missing after recovery",
+      "observed": null,
+      "result": "INCONCLUSIVE",
+      "source": "Prometheus + Kafka (partial)",
+      "at": "2026-12-01T10:01:00.000Z"
+    },
+    {
+      "id": "FENCE_MONOTONIC",
+      "name": "Fence never decreases",
+      "expected": "monotonic",
+      "observed": "monotonic over 12 samples",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    }
+  ],
+  "events": {
+    "experiment": "E08",
+    "pipelines": [
+      "cdc-cache"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 60,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": 52,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 52,
+      "fenceAdvancements": 52,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": {
+        "n": 52,
+        "p50": 140,
+        "p95": 900,
+        "p99": 2100,
+        "max": 2400
+      },
+      "endToEnd": null,
+      "semantics": "Each interval is bounded by two observed timestamps: commitToCdc = Debezium source.ts_ms minus the PostgreSQL row timestamp; cdcToKafka = Kafka record timestamp minus source.ts_ms; kafkaToConsumer and consumerToEffect use consumer-side timestamps. All clocks run on one host, so skew is small but not zero; negative values are shown, never clipped."
+    },
+    "trace": [
+      {
+        "label": "event-1",
+        "eventId": "0c4f9a1e-7b2d-4c5a-9d3e-000000005000",
+        "notes": "",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T10:00:05.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T10:00:05.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "cdc_captured",
+            "at": "2026-12-01T10:00:05.038Z",
+            "source": "Debezium source.ts_ms",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T10:00:05.046Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "consumer_received",
+            "at": null,
+            "source": "unavailable",
+            "note": "consumer not instrumented in this run"
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T10:00:05.078Z",
+            "source": "inbox_events.received_at",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T10:00:05.084Z",
+            "source": "inbox_events.processed_at",
+            "note": ""
+          },
+          {
+            "stage": "offset_ack",
+            "at": null,
+            "source": "unavailable",
+            "note": "consumer not instrumented in this run"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T10:00:00.000Z",
+            "state": "running",
+            "observedBy": "Connect REST connector status"
+          },
+          {
+            "at": "2026-12-01T10:00:12.000Z",
+            "state": "paused",
+            "observedBy": "Connect REST connector status"
+          },
+          {
+            "at": "2026-12-01T10:00:41.000Z",
+            "state": "unknown",
+            "observedBy": "Connect REST unreachable"
+          },
+          {
+            "at": "2026-12-01T10:00:49.000Z",
+            "state": "recovered",
+            "observedBy": "Connect REST connector status"
+          }
+        ],
+        "note": "unknown = the lab could not observe the state"
+      },
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T10:00:00.000Z",
+            "state": "running",
+            "observedBy": "pg_isready"
+          },
+          {
+            "at": "2026-12-01T10:00:12.000Z",
+            "state": "degraded",
+            "observedBy": "pg_replication_slots (retained WAL growing)"
+          }
+        ],
+        "note": ""
+      }
+    ],
+    "series": [
+      {
+        "name": "retainedWalBytes",
+        "unit": "bytes",
+        "source": "pg_replication_slots",
+        "points": [
+          [
+            "2026-12-01T10:00:00.000Z",
+            300
+          ],
+          [
+            "2026-12-01T10:00:12.000Z",
+            400
+          ],
+          [
+            "2026-12-01T10:00:24.000Z",
+            2400000
+          ],
+          [
+            "2026-12-01T10:00:36.000Z",
+            5100000
+          ],
+          [
+            "2026-12-01T10:00:48.000Z",
+            7900000
+          ],
+          [
+            "2026-12-01T10:00:55.000Z",
+            80000
+          ]
+        ]
+      },
+      {
+        "name": "consumerLag",
+        "unit": "records",
+        "source": "kafka-consumer-groups",
+        "points": [
+          [
+            "2026-12-01T10:00:00.000Z",
+            0
+          ],
+          [
+            "2026-12-01T10:00:30.000Z",
+            0
+          ],
+          [
+            "2026-12-01T10:00:52.000Z",
+            52
+          ],
+          [
+            "2026-12-01T10:01:00.000Z",
+            14
+          ]
+        ]
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "DRAIN",
+        "expected": "lag 0 within 60 s of resume",
+        "observed": "lag 14 at the last sample (not confirmed)"
+      }
+    ],
+    "faultInjection": [
+      {
+        "component": "debezium",
+        "action": "pause connector",
+        "at": "2026-12-01T10:00:12.000Z",
+        "mechanism": "Connect REST PUT /connectors/otc-cache-cdc/pause",
+        "recoveredAt": "2026-12-01T10:00:49.000Z"
+      }
+    ],
+    "observationWindow": {
+      "seconds": 60,
+      "reason": "bounded wait for drain after resume"
+    },
+    "alerts": [
+      {
+        "name": "KafkaConnectorDown",
+        "firedAt": "2026-12-01T10:00:30.000Z",
+        "resolvedAt": null,
+        "source": "Prometheus /api/v1/alerts"
+      },
+      {
+        "name": "CdcSlotLagHigh",
+        "firedAt": null,
+        "resolvedAt": null,
+        "source": "Prometheus /api/v1/alerts"
+      }
+    ],
+    "notes": []
+  }
+}

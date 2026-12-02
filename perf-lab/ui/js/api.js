@@ -42,6 +42,8 @@
     start: function (scenario, params) { return request("POST", "/api/runs", { scenario: scenario, params: params }); },
     stop: function (id) { return request("POST", "/api/runs/" + encodeURIComponent(id) + "/stop", {}); },
     compare: function (a, b) { return request("GET", "/api/compare?a=" + encodeURIComponent(a) + "&b=" + encodeURIComponent(b)); },
+    /* Optional live instrumentation of the event-driven stack; any failure means "live state unavailable". */
+    eventsLive: function () { return request("GET", "/api/events/live", undefined, { timeout: 6000 }); },
     /* Optional endpoint: absent -> null, never an error for the UI. */
     recorded: function () {
       if (PL.api._noRecorded) return Promise.resolve(null); /* asked once: avoid repeated 404s */

@@ -14,6 +14,10 @@ import { makeArtifacts, RUN_ID_RE } from "./lib/artifacts.js";
 import * as metrics from "./lib/metrics.js";
 import { createRunner } from "./runner.js";
 import { SCENARIOS, describe } from "./scenarios/index.js";
+import { makeConnect } from "./lib/events/connect.js";
+import { makeProm } from "./lib/events/prom.js";
+import { makeNotif } from "./lib/events/notif.js";
+import { collectLive } from "./lib/events/live.js";
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".map": "application/json" };
 
@@ -25,6 +29,16 @@ export function createServer(overrides = {}) {
   // Curated, genuinely recorded runs shipped with the repository (read-only; promoted by hand from results/).
   const recorded = makeArtifacts({ ...cfg, resultsDir: join(cfg.resultsDir, "..", "recorded") }, redactor);
   const runner = createRunner({ cfg, deps: { pg, redis, faults, metrics }, artifacts, redactor });
+
+  // Event-driven components (read-only observation for GET /api/events/live).
+  const edConnect = makeConnect(cfg), edProm = makeProm(cfg, { timeoutMs: 1500 }), edNotif = makeNotif(cfg);
+  let liveCache = null;
+  async function live() {
+    if (liveCache && Date.now() - liveCache.at < 2000) return liveCache.value;
+    const value = await collectLive({ cfg, connect: edConnect, prom: edProm, notif: edNotif });
+    liveCache = { at: Date.now(), value };
+    return value;
+  }
 
   let healthCache = null;
   async function health() {
@@ -124,6 +138,7 @@ export function createServer(overrides = {}) {
       const h = await health();
       return json(res, 200, { ...h, state: runner.stateNow() });
     }
+    if (path === "/api/events/live" && method === "GET") return json(res, 200, await live());
     if (path === "/api/scenarios" && method === "GET") return json(res, 200, Object.values(SCENARIOS).map(describe));
     if (path === "/api/runs" && method === "POST") {
       const body = await readBody(req);

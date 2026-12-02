@@ -1,0 +1,490 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-114118-e03-d46e",
+  "scenario": {
+    "id": "E03",
+    "key": "atomic-outbox-delivery",
+    "title": "Atomic outbox delivery"
+  },
+  "startedAt": "2026-12-01T19:41:18.229Z",
+  "endedAt": "2026-12-01T19:41:34.064Z",
+  "durationMs": 15835,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        4.88,
+        4.56,
+        7.68
+      ],
+      "atEnd": [
+        5.64,
+        4.75,
+        7.69
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "registrations": 20,
+    "paceMs": 60,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E03",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "redis",
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": 20,
+      "redisAdmitted": 20,
+      "confirmedRegistrations": 20,
+      "expectedLogicalEvents": 20,
+      "committedOutboxRows": 20,
+      "physicalKafkaRecords": 20,
+      "uniqueLogicalEvents": 20,
+      "inboxRows": 20,
+      "businessEffects": 20,
+      "duplicateDeliveries": 0,
+      "missingEvents": 0,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": {
+        "n": 20,
+        "p50": 63,
+        "p95": 110,
+        "p99": 169,
+        "max": 169
+      },
+      "kafkaToConsumer": {
+        "n": 20,
+        "p50": 87,
+        "p95": 113,
+        "p99": 115,
+        "max": 115
+      },
+      "consumerToEffect": {
+        "n": 20,
+        "p50": 1,
+        "p95": 2,
+        "p99": 6,
+        "max": 6
+      },
+      "commitToFence": null,
+      "endToEnd": {
+        "n": 20,
+        "p50": 135,
+        "p95": 201,
+        "p99": 280,
+        "max": 280
+      },
+      "semantics": "cdcToKafka = Kafka record timestamp - outbox created_at (database now() of the registration transaction): it spans WAL capture, the Outbox Event Router and the producer, which are not separately observable for the outbox connector; kafkaToConsumer = inbox received_at - Kafka record timestamp (database clock vs Kafka producer time, same Docker VM clock); consumerToEffect = inbox processed_at - received_at; endToEnd = inbox processed_at - outbox created_at. All timestamps are container-side (one VM clock); no lab-host clock is involved."
+    },
+    "trace": [
+      {
+        "label": "registration cb9a3809",
+        "eventId": "3de2db23-6c2d-4f64-9e67-8487875ae814",
+        "notes": "first outbox rows of the run",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T19:41:22.000Z",
+            "source": "outbox created_at (now() of the registration transaction)",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T19:41:22.000Z",
+            "source": "registration_domain_outbox.created_at",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:22.169Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T19:41:22.274Z",
+            "source": "inbox_events.received_at",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T19:41:22.280Z",
+            "source": "inbox_events.processed_at",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "label": "registration 203b529c",
+        "eventId": "c5e6bdc1-5b44-4a76-9dd0-628f3b2d3482",
+        "notes": "first outbox rows of the run",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T19:41:22.107Z",
+            "source": "outbox created_at (now() of the registration transaction)",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T19:41:22.107Z",
+            "source": "registration_domain_outbox.created_at",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:22.170Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T19:41:22.283Z",
+            "source": "inbox_events.received_at",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T19:41:22.284Z",
+            "source": "inbox_events.processed_at",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "label": "registration beac3afb",
+        "eventId": "cc5d02fd-6637-482a-b325-f7796e7fc8db",
+        "notes": "first outbox rows of the run",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T19:41:22.703Z",
+            "source": "outbox created_at (now() of the registration transaction)",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T19:41:22.703Z",
+            "source": "registration_domain_outbox.created_at",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:22.813Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T19:41:22.903Z",
+            "source": "inbox_events.received_at",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T19:41:22.904Z",
+            "source": "inbox_events.processed_at",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:18.253Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:18.253Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:19.724Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:19.724Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "CONFIRMED",
+        "expected": "20",
+        "observed": "20"
+      },
+      {
+        "id": "OUTBOX_ROWS",
+        "expected": "20",
+        "observed": "20"
+      },
+      {
+        "id": "KAFKA_UNIQUE_LOGICAL",
+        "expected": "20",
+        "observed": "20 (physical 20)"
+      },
+      {
+        "id": "INBOX",
+        "expected": "20",
+        "observed": "20"
+      },
+      {
+        "id": "INTENTS",
+        "expected": "20",
+        "observed": "20"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.88, 4.56, 7.68; at the end: 5.64, 4.75, 7.69.",
+      "Clock offset between the lab host and the activity-service JVM: -2 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E03 outbox",
+      "id": "cf30811c-91b9-46b1-84a2-a40b85a0ad99",
+      "capacity": 30
+    }
+  ],
+  "http": {
+    "total": 20,
+    "byStatus": {
+      "202": 20
+    },
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "ALL_CONFIRMED",
+      "name": "Every accepted registration is confirmed",
+      "expected": "20 confirmed",
+      "observed": "accepted 20, confirmed 20",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T19:41:33.993Z"
+    },
+    {
+      "id": "NO_OVERSELL",
+      "name": "Capacity never exceeded",
+      "expected": "confirmed <= 30, 0 duplicate active",
+      "observed": "confirmed 20, seats_taken 20, duplicate active 0",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T19:41:33.993Z"
+    },
+    {
+      "id": "OUTBOX_EVENT_FOR_EVERY_COMMIT",
+      "name": "One committed outbox row per confirmation",
+      "expected": "20 RegistrationConfirmed rows",
+      "observed": "20 confirmed rows (20 rows in total), 20 distinct registrations",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T19:41:33.993Z"
+    },
+    {
+      "id": "KAFKA_UNIQUE_EVENTS",
+      "name": "N unique logical events on Kafka",
+      "expected": "20 unique logical event ids",
+      "observed": "20 unique ids in 20 physical record(s) (0 duplicate deliveries)",
+      "result": "PASS",
+      "source": "Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T19:41:33.993Z"
+    },
+    {
+      "id": "INBOX_AND_EFFECTS",
+      "name": "N inbox rows and N notification intents",
+      "expected": "inbox 20, intents 20, projection 20",
+      "observed": "inbox 20, intents 20 (20 distinct), projection 20",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T19:41:33.993Z"
+    },
+    {
+      "id": "ID_SET_EQUALITY",
+      "name": "The id sets are equal across outbox, Kafka and inbox",
+      "expected": "outbox ids = Kafka ids = inbox ids",
+      "observed": "outbox 20, Kafka 20, inbox 20; 0 id(s) missing from a later hop",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T19:41:33.993Z"
+    }
+  ],
+  "kpis": {
+    "httpAccepted": 20,
+    "redisAdmitted": 20,
+    "confirmedRegistrations": 20,
+    "expectedLogicalEvents": 20,
+    "committedOutboxRows": 20,
+    "physicalKafkaRecords": 20,
+    "uniqueLogicalEvents": 20,
+    "inboxRows": 20,
+    "businessEffects": 20,
+    "duplicateDeliveries": 0,
+    "missingEvents": 0
+  },
+  "timeline": [],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.88, 4.56, 7.68; at the end: 5.64, 4.75, 7.69.",
+    "Clock offset between the lab host and the activity-service JVM: -2 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796154073229,
+    "to": 1796154109064
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "outbox created_at is the database now() of the registration transaction (transaction start), so end-to-end intervals measured from it include the transaction's own duration (milliseconds).",
+    "Kafka records are read from the offsets noted before the first join and filtered by the group event id in the payload, so other traffic on the topic is ignored."
+  ],
+  "measurementGaps": [],
+  "summary": "20/20 confirmed; outbox 20; Kafka unique 20 (physical 20); inbox 20; intents 20; id sets equal",
+  "log": [
+    {
+      "t": 24,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 10 ms)"
+    },
+    {
+      "t": 24,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 22 ms)"
+    },
+    {
+      "t": 24,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 24,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1495,
+      "level": "info",
+      "message": "streaming preflight (outbox-cdc, notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 1517,
+      "level": "info",
+      "message": "run 20261201-114118-e03-d46e (E03 Atomic outbox delivery); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -2 ms (+-0)"
+    },
+    {
+      "t": 1744,
+      "level": "info",
+      "message": "users: 0 created, 20 reused"
+    },
+    {
+      "t": 1924,
+      "level": "info",
+      "message": "event \"E03 outbox\" created (capacity 30)"
+    }
+  ]
+}

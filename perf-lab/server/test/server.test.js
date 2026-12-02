@@ -23,11 +23,12 @@ const req = (method, path, { body, headers } = {}) => new Promise((resolve, reje
   r.on("error", reject); r.end(body ? JSON.stringify(body) : undefined);
 });
 
-test("the scenario catalogue lists S01-S08 and C01-C12 with bounds", async () => {
+test("the scenario catalogue lists S01-S08, C01-C12 and E01-E18 with bounds", async () => {
   const r = await req("GET", "/api/scenarios");
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json.map((s) => s.id), ["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09", "C10", "C11", "C12"]);
+  assert.deepEqual(r.json.map((s) => s.id), ["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09", "C10", "C11", "C12", ...Array.from({ length: 18 }, (_, i) => `E${String(i + 1).padStart(2, "0")}`)]);
   assert.ok(r.json.filter((s) => s.id.startsWith("C")).every((s) => s.group === "cache" && s.kind === "cache"));
+  assert.ok(r.json.filter((s) => s.id.startsWith("E")).every((s) => s.group === "events" && s.kind === "events"));
   assert.ok(r.json.every((s) => s.params.every((p) => p.type !== "number" || (p.min !== undefined && p.max !== undefined))));
 });
 

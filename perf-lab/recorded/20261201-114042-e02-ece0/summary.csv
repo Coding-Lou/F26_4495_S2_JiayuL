@@ -1,0 +1,17 @@
+section,name,value,detail
+run,runId,20261201-114042-e02-ece0,
+run,scenario,E02 Rolled-back transaction publishes nothing,
+run,status,PASS,
+run,startedAt,2026-12-01T19:40:42.182Z,
+run,durationMs,35191,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,committedOutboxRows,0,
+kpi,physicalKafkaRecords,0,
+kpi,inboxRows,0,
+kpi,cdcCapturedEvents,1,
+kpi,fenceAdvancements,1,
+invariant,NOT_VISIBLE_WHILE_OPEN,PASS,"revision 1 and no outbox row while held | while held: revision 1, outbox rows 0 | PostgreSQL (read-only role perf_ro)"
+invariant,NO_EVENT_FOR_ROLLBACK,PASS,"no outbox row, no Kafka record on events.Registration, no downstream intent or projection | outbox rows 0 (group event 0); Kafka records 0; intents 0; projections 0; inside the transaction the outbox had 1 row(s), after the rollback 0 | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,DB_UNCHANGED,PASS,"revision 1 right after the rollback, title without the rollback marker | revision right after rollback 1; title marker absent: true | PostgreSQL (read-only role perf_ro)"
+invariant,NO_CDC_FOR_ROLLBACK,PASS,exactly one revision-2 record (the control) | 1 revision-2 record(s) for this event key | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)
+invariant,PIPELINE_ALIVE,PASS,"the control commit advanced the Redis fence to 2 within the window | control committed revision 2; fence advanced (65 ms); window 20 s | Replica lab state endpoint (L1, L2, fence)"

@@ -1,0 +1,7 @@
+section,name,value,detail
+run,runId,20261201-104047-e09-c197,
+run,scenario,E09 Stale and out-of-order invalidation,
+run,status,BLOCKED,
+run,startedAt,2026-12-01T18:40:47.380Z,
+run,durationMs,71376,
+run,gitCommit,9d4b42cb3d32,dirty

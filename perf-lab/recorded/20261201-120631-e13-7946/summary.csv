@@ -1,0 +1,18 @@
+section,name,value,detail
+run,runId,20261201-120631-e13-7946,
+run,scenario,E13 Event schema compatibility,
+run,status,PASS,
+run,startedAt,2026-12-01T20:06:31.518Z,
+run,durationMs,12356,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,expectedLogicalEvents,10,
+kpi,uniqueLogicalEvents,20,
+kpi,inboxRows,10,
+kpi,businessEffects,10,
+kpi,missingEvents,0,
+kpi,dltRecords,10,
+invariant,V1_CONSUMED,PASS,"5 inbox rows, 5 intents, 5 CONFIRMED projections at version 1 | inbox 5, intents 5, projections 5 | PostgreSQL notification_db (read-only role perf_ro)"
+invariant,V2_ADDITIVE_CONSUMED,PASS,"5 inbox rows, 5 intents, 5 CONFIRMED projections at version 1 | inbox 5, intents 5, projections 5 | PostgreSQL notification_db (read-only role perf_ro)"
+invariant,V99_TO_DLT,PASS,"5 DLT records with UnsupportedSchemaException, original bytes, no inbox row | 5 DLT record(s), classes UnsupportedSchemaException, bytes identical; inbox rows 0 | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)"
+invariant,MISSING_FIELD_TO_DLT,PASS,"5 DLT records with InvalidEventException, original bytes, no inbox row | 5 DLT record(s) of 5 with a key, classes InvalidEventException; inbox rows 0 | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)"
+invariant,COUNTS_OBSERVABLE,PASS,"processed +10, invalid +10, dlt +10, failed +0, group lag 0 | processed +10, invalid +10, dlt +10, failed +0, lag 0 (no per-version counter exists: versions derived from the produced ids, the inbox and the DLT) | notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"

@@ -1,0 +1,528 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-124158-e07-fecc",
+  "scenario": {
+    "id": "E07",
+    "key": "consumer-outage-backlog",
+    "title": "Consumer outage and backlog drain"
+  },
+  "startedAt": "2026-12-01T20:41:58.953Z",
+  "endedAt": "2026-12-01T20:50:59.182Z",
+  "durationMs": 540229,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        5.05,
+        14.26,
+        17.2
+      ],
+      "atEnd": [
+        20.21,
+        28.06,
+        23.22
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "events": 2000,
+    "realRegistrations": 20,
+    "holdSec": 20,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E07",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "debezium",
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 2000,
+      "committedOutboxRows": 20,
+      "physicalKafkaRecords": 2000,
+      "uniqueLogicalEvents": 2000,
+      "inboxRows": 2000,
+      "businessEffects": 2000,
+      "duplicateDeliveries": 0,
+      "missingEvents": 0,
+      "dltRecords": null,
+      "peakConsumerLag": 2000,
+      "recoverySeconds": 186.1,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no per-event latency measured; the drain is characterised by the group lag series, the consumer's processed counter and the inbox timestamps (first received_at to last processed_at, database clock)."
+    },
+    "trace": [
+      {
+        "label": "backlog",
+        "eventId": null,
+        "notes": "2000 events",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T20:42:17.132Z",
+            "source": "lab: last produce call returned (lab-host clock)",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T20:43:43.174Z",
+            "source": "inbox_events.received_at of the first drained event",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T20:45:43.760Z",
+            "source": "inbox_events.processed_at of the last drained event",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:41:58.973Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:41:58.973Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:42:00.739Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:42:00.739Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T20:42:06.542Z",
+            "state": "stopped",
+            "observedBy": "docker inspect: exited (exit 143); lab endpoint /state: connection refused"
+          },
+          {
+            "at": "2026-12-01T20:48:36.288Z",
+            "state": "recovered",
+            "observedBy": "lab endpoint /state answers, listener RUNNING, consumer group member present"
+          },
+          {
+            "at": "2026-12-01T20:50:57.601Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "consumerLag",
+        "unit": "records",
+        "points": [
+          [
+            "2026-12-01T20:42:08.451Z",
+            20
+          ],
+          [
+            "2026-12-01T20:42:12.250Z",
+            520
+          ],
+          [
+            "2026-12-01T20:42:15.946Z",
+            1520
+          ],
+          [
+            "2026-12-01T20:42:19.283Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:42:22.484Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:42:25.898Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:42:29.170Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:42:32.735Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:42:35.942Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:42:40.927Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:46:18.351Z",
+            0
+          ],
+          [
+            "2026-12-01T20:48:38.417Z",
+            0
+          ],
+          [
+            "2026-12-01T20:48:45.371Z",
+            0
+          ]
+        ],
+        "source": "kafka-consumer-groups --describe (sum of the partitions of events.Registration, sampled every ~2 s plus the CLI latency)"
+      },
+      {
+        "name": "consumerLagBrokerGauge",
+        "unit": "records",
+        "points": [
+          [
+            "2026-12-01T20:42:08.474Z",
+            20
+          ],
+          [
+            "2026-12-01T20:42:12.262Z",
+            20
+          ],
+          [
+            "2026-12-01T20:42:15.965Z",
+            1020
+          ],
+          [
+            "2026-12-01T20:42:25.921Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:42:35.958Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:42:40.965Z",
+            2000
+          ],
+          [
+            "2026-12-01T20:48:38.435Z",
+            0
+          ]
+        ],
+        "source": "Prometheus kafka_consumergroup_lag_sum (kafka-exporter, scrape interval 15 s)"
+      },
+      {
+        "name": "recordsProcessedByConsumer",
+        "unit": "records (processed + duplicate)",
+        "points": [
+          [
+            "2026-12-01T20:48:36.391Z",
+            2000
+          ]
+        ],
+        "source": "notification-service lab endpoint /state counters, polled every 500 ms after the restart"
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "PEAK_LAG",
+        "expected": ">= 2000",
+        "observed": "2000 (CLI 2000, broker gauge 2000); before the outage 0"
+      },
+      {
+        "id": "DOWNSTREAM_WHILE_DOWN",
+        "expected": "0 inbox rows for the N ids",
+        "observed": "0"
+      },
+      {
+        "id": "AFTER_DRAIN",
+        "expected": "inbox 2000, intents 2000, lag 0",
+        "observed": "inbox 2000 (2000 distinct), intents 2000 (2000 distinct), lag 0"
+      },
+      {
+        "id": "DRAIN",
+        "expected": "measured",
+        "observed": "drain window 120.6 s (first received_at to last processed_at), 16.6 events/s; container started to last effect 186.1 s; last effect relative to the lab observing readiness -172.5 s (negative: the backlog was already worked off when readiness was observed)"
+      }
+    ],
+    "faultInjection": [
+      {
+        "component": "consumer",
+        "action": "stop notification-service (graceful docker stop, 20 s)",
+        "at": "2026-12-01T20:42:05.797Z",
+        "mechanism": "allowlisted docker stop of the notification-service container",
+        "recoveredAt": "2026-12-01T20:48:36.288Z"
+      }
+    ],
+    "observationWindow": {
+      "seconds": 20,
+      "reason": "the consumer stays down for this long after the last event was produced so that the backlog plateau and the empty downstream are observable"
+    },
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 5.05, 14.26, 17.2; at the end: 20.21, 28.06, 23.22.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E07 backlog",
+      "id": "f9173b8b-5d96-43c4-8b43-1115ec138b2e",
+      "capacity": 30
+    }
+  ],
+  "http": {
+    "total": 20,
+    "byStatus": {
+      "202": 20
+    },
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "CONSUMER_STOPPED",
+      "name": "The consumer was really down",
+      "expected": "container not running and lab endpoint unreachable",
+      "observed": "container exited (exit 143), 745 ms after the stop call",
+      "result": "PASS",
+      "source": "docker inspect, lab endpoint",
+      "at": "2026-12-01T20:50:57.631Z"
+    },
+    {
+      "id": "BACKLOG_GREW",
+      "name": "The backlog grew to at least N while the consumer was down",
+      "expected": "peak group lag >= 2000",
+      "observed": "peak 2000 (before 0)",
+      "result": "PASS",
+      "source": "Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); Prometheus kafka-exporter",
+      "at": "2026-12-01T20:50:57.631Z"
+    },
+    {
+      "id": "NO_DOWNSTREAM_EFFECT_WHILE_DOWN",
+      "name": "No effect for the N events while the consumer was down",
+      "expected": "0 inbox rows for the N event ids just before the restart",
+      "observed": "0 row(s) after a 20 s hold",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:50:57.631Z"
+    },
+    {
+      "id": "BACKLOG_DRAINED_NO_LOSS",
+      "name": "The backlog drained and every effect is present",
+      "expected": "inbox 2000, intents 2000, projection effects present, lag 0",
+      "observed": "inbox 2000 (2000 distinct), intents 2000, lag 0, Kafka unique ids 2000",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:50:57.631Z"
+    },
+    {
+      "id": "NO_DUPLICATE_EFFECT",
+      "name": "No duplicate effect",
+      "expected": "intents = distinct intents = 2000",
+      "observed": "intents 2000, distinct 2000; duplicate deliveries absorbed by the inbox: 0",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:50:57.631Z"
+    },
+    {
+      "id": "DRAIN_MEASURED",
+      "name": "Peak backlog, drain time and throughput were measured",
+      "expected": "numbers",
+      "observed": "peak 2000 records; drain window 120.6 s; 16.6 events/s",
+      "result": "PASS",
+      "source": "inbox timestamps, group lag",
+      "at": "2026-12-01T20:50:57.631Z"
+    }
+  ],
+  "kpis": {
+    "expectedLogicalEvents": 2000,
+    "committedOutboxRows": 20,
+    "physicalKafkaRecords": 2000,
+    "uniqueLogicalEvents": 2000,
+    "inboxRows": 2000,
+    "businessEffects": 2000,
+    "duplicateDeliveries": 0,
+    "missingEvents": 0,
+    "peakConsumerLag": 2000,
+    "recoverySeconds": 186.1
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T20:42:06.542Z",
+      "tMs": 7589,
+      "label": "consumer down (container exited, exit 143) 745 ms after the stop call"
+    },
+    {
+      "at": "2026-12-01T20:42:17.133Z",
+      "tMs": 18180,
+      "label": "20 real + 1980 synthetic events are on Kafka while the consumer is down (2000 logical ids)"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 5.05, 14.26, 17.2; at the end: 20.21, 28.06, 23.22.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796157713953,
+    "to": 1796158274182
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "Only the first `realRegistrations` events travel the real path (registration API, PostgreSQL commit, outbox, Debezium); the others are produced straight to events.Registration by the lab as valid synthetic envelopes (header x-lab-synthetic) because registering hundreds of Keycloak users would measure the Keycloak seeding, not the backlog. Their ids are fresh UUIDs and they use random group event ids.",
+    "Group lag is sampled by a CLI JVM inside the broker container (one sample takes seconds on this machine), so a fast drain is seen in few samples; the processed-event counter of the consumer (polled every 500 ms) and the inbox timestamps are the finer evidence of the drain.",
+    "Drain throughput is measured with concurrency 1 (the consumer's configured concurrency); it characterises this laptop and one consumer thread, not Kafka.",
+    "A graceful stop (SIGTERM, 20 s) commits the offsets of everything already processed; an abrupt crash is E05 and E06."
+  ],
+  "measurementGaps": [],
+  "summary": "2000 events (20 real + 1980 synthetic): peak lag 2000; inbox before restart 0; after drain inbox 2000, intents 2000, lag 0; drain 120.6 s (16.6 events/s); consumer start to last effect 186.1 s",
+  "log": [
+    {
+      "t": 20,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 1 ms)"
+    },
+    {
+      "t": 20,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 10 ms)"
+    },
+    {
+      "t": 20,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 20,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1786,
+      "level": "info",
+      "message": "streaming preflight (outbox-cdc, notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 1813,
+      "level": "info",
+      "message": "run 20261201-124158-e07-fecc (E07 Consumer outage and backlog drain); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-0)"
+    },
+    {
+      "t": 2323,
+      "level": "info",
+      "message": "users: 0 created, 20 reused"
+    },
+    {
+      "t": 2799,
+      "level": "info",
+      "message": "event \"E07 backlog\" created (capacity 30)"
+    },
+    {
+      "t": 7589,
+      "level": "info",
+      "message": "consumer down (container exited, exit 143) 745 ms after the stop call"
+    },
+    {
+      "t": 18180,
+      "level": "info",
+      "message": "20 real + 1980 synthetic events are on Kafka while the consumer is down (2000 logical ids)"
+    }
+  ]
+}

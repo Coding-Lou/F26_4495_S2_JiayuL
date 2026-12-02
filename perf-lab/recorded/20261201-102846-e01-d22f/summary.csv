@@ -1,0 +1,17 @@
+section,name,value,detail
+run,runId,20261201-102846-e01-d22f,
+run,scenario,E01 End-to-end CDC smoke,
+run,status,PASS,
+run,startedAt,2026-12-01T18:28:46.177Z,
+run,durationMs,24654,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,physicalKafkaRecords,5,
+kpi,cdcCapturedEvents,5,
+kpi,fenceAdvancements,5,
+invariant,DB_REVISION_ADVANCED,PASS,revision 6 | revision 6; 5 change(s) committed | PostgreSQL (read-only role perf_ro)
+invariant,DEBEZIUM_OBSERVED,PASS,"one Kafka record per revision 2..6 | revisions on otc.public.group_events: 2, 3, 4, 5, 6; 5 physical record(s); partition 2 (murmur2 of the key) | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,CONSUMED_ONCE,PASS,"sum of applied deltas 5, one replica | applied by replica: replica-1 +0, replica-2 +5 | activity-service lab state and application meters (per-replica before/after delta)"
+invariant,FENCE_ADVANCED,PASS,"L2 fence 6; observed after each change | final fence 6; observed 5/5 | Replica lab state endpoint (L1, L2, fence)"
+invariant,BOTH_L1_INVALIDATED,PASS,"every change observed on both replicas | 5/5 changes observed on 2 replicas | Replica lab state endpoint (L1, L2, fence)"
+invariant,NO_CONSUMER_ERRORS,PASS,0 | 0 dead-lettered or invalid record(s) during the run | activity-service lab state and application meters (per-replica before/after delta)
+invariant,BOUNDED_CONVERGENCE,PASS,"no timeout | 5/5 converged; slowest 275 ms | Replica lab state endpoint (L1, L2, fence)"

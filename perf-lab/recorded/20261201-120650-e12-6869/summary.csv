@@ -1,0 +1,21 @@
+section,name,value,detail
+run,runId,20261201-120650-e12-6869,
+run,scenario,E12 Retry and dead-letter handling,
+run,status,PASS,
+run,startedAt,2026-12-01T20:06:50.575Z,
+run,durationMs,41487,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,expectedLogicalEvents,9,
+kpi,inboxRows,5,
+kpi,businessEffects,5,
+kpi,duplicateDeliveries,1,
+kpi,missingEvents,0,
+kpi,dltRecords,5,
+invariant,TRANSIENT_RETRIED_THEN_SUCCESS,PASS,"failed +3, retries +3, processed +1, dlt +0, one inbox row and one effect | failed +3, retries +3, processed +1, dlt +0; inbox 1, intents 1 | notification-service lab endpoint (own counters); PostgreSQL notification_db (read-only role perf_ro)"
+invariant,RETRIES_BOUNDED,PASS,"failed +7, retries +6, dlt +1, no inbox row, no fault left | failed +7, retries +6, dlt +1; inbox 0; DLT record present (TransientProcessingException); faults left over 0 | notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,PERMANENT_TO_DLT,PASS,"failed +1, retries +0, dlt +1, no inbox row, DLT record with the original bytes | failed +1, retries +0, dlt +1; inbox 0; DLT PermanentBusinessException, bytes identical | notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,MALFORMED_AND_UNSUPPORTED_TO_DLT,PASS,"3 DLT records with the original key and bytes and kafka_dlt-* headers; invalid +3, dlt +3, failed +0 | invalid +3, dlt +3, failed +0; poison InvalidEventException, bytes identical; v99 UnsupportedSchemaException, bytes identical; missing field InvalidEventException, bytes identical | notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,PARTITION_NOT_STALLED,PASS,"an inbox row for a follow-up on each partition of a dead-lettered key; group lag 0 | partitions 0,1,2: p0 processed, p1 processed, p2 processed; lag 0 | PostgreSQL notification_db (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,NOTHING_SILENTLY_LOST,PASS,"produced 9; processed + dlt + duplicate = 9; lag 0 | processed 4, dlt 5, duplicate 0; lag 0; 5 record(s) on the DLT | notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,REPLAY_WORKS_AND_IDEMPOTENT,PASS,"first replay: HTTP 200 and one inbox row / effect; second replay: duplicate +1 and still one effect | first HTTP 200: inbox 1, intents 1; second HTTP 200: duplicate +1, inbox 1, intents 1 | notification-service lab endpoint (own counters); PostgreSQL notification_db (read-only role perf_ro)"
+invariant,REPLAY_REFUSED_WHEN_UNAVAILABLE,PASS,HTTP 422 and nothing published | HTTP 422: No dead-letter record at that offset | notification-service lab endpoint (own counters)

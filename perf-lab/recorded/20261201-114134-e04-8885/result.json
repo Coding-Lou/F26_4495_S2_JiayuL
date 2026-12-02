@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-114134-e04-8885",
+  "scenario": {
+    "id": "E04",
+    "key": "duplicate-delivery",
+    "title": "Duplicate event delivery"
+  },
+  "startedAt": "2026-12-01T19:41:34.751Z",
+  "endedAt": "2026-12-01T19:41:52.503Z",
+  "durationMs": 17752,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        5.64,
+        4.75,
+        7.69
+      ],
+      "atEnd": [
+        5.35,
+        4.74,
+        7.62
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "sequence": "10,100,500",
+    "burstEvents": 20,
+    "burstDuplicates": 200,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E04",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 23,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": 833,
+      "uniqueLogicalEvents": 23,
+      "inboxRows": 23,
+      "businessEffects": 23,
+      "duplicateDeliveries": 810,
+      "missingEvents": null,
+      "dltRecords": 0,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no per-event latency measured; the series records how long the consumer needed to drain each sequence (publish call start to the last counter movement, polled every 500 ms, so +-0.5 s)."
+    },
+    "trace": [
+      {
+        "label": "D=10",
+        "eventId": "f4f3db49-4cf6-4e38-ac2f-79603b9e542c",
+        "notes": "11 physical record(s) published",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:37.412Z",
+            "source": "lab: publish call start (lab-host clock)",
+            "note": "11 physical copies read back from Kafka"
+          },
+          {
+            "stage": "inbox_tx",
+            "at": null,
+            "source": "unavailable",
+            "note": "inbox received_at not read for synthetic events"
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": "2026-12-01T19:41:38.950Z",
+            "source": "counter delta",
+            "note": "10 duplicates rejected"
+          }
+        ]
+      },
+      {
+        "label": "D=100",
+        "eventId": "69bf122b-5697-4956-a1d7-edde21af7562",
+        "notes": "101 physical record(s) published",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:39.544Z",
+            "source": "lab: publish call start (lab-host clock)",
+            "note": "101 physical copies read back from Kafka"
+          },
+          {
+            "stage": "inbox_tx",
+            "at": null,
+            "source": "unavailable",
+            "note": "inbox received_at not read for synthetic events"
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": "2026-12-01T19:41:41.089Z",
+            "source": "counter delta",
+            "note": "100 duplicates rejected"
+          }
+        ]
+      },
+      {
+        "label": "D=500",
+        "eventId": "f6219a4b-c303-42d7-9703-2e198c86b93f",
+        "notes": "501 physical record(s) published",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:41.110Z",
+            "source": "lab: publish call start (lab-host clock)",
+            "note": "501 physical copies read back from Kafka"
+          },
+          {
+            "stage": "inbox_tx",
+            "at": null,
+            "source": "unavailable",
+            "note": "inbox received_at not read for synthetic events"
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": "2026-12-01T19:41:42.671Z",
+            "source": "counter delta",
+            "note": "500 duplicates rejected"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:34.773Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:34.773Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:36.077Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "drainSeconds",
+        "unit": "s",
+        "points": [
+          [
+            "2026-12-01T19:41:37.412Z",
+            1.538
+          ],
+          [
+            "2026-12-01T19:41:39.544Z",
+            1.545
+          ],
+          [
+            "2026-12-01T19:41:41.110Z",
+            1.561
+          ]
+        ],
+        "source": "lab: publish start to counters caught up"
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "INBOX_D10",
+        "expected": "1 row",
+        "observed": "1"
+      },
+      {
+        "id": "DUPLICATES_D10",
+        "expected": "10",
+        "observed": "10 (Kafka copies 11)"
+      },
+      {
+        "id": "INBOX_D100",
+        "expected": "1 row",
+        "observed": "1"
+      },
+      {
+        "id": "DUPLICATES_D100",
+        "expected": "100",
+        "observed": "100 (Kafka copies 101)"
+      },
+      {
+        "id": "INBOX_D500",
+        "expected": "1 row",
+        "observed": "1"
+      },
+      {
+        "id": "DUPLICATES_D500",
+        "expected": "500",
+        "observed": "500 (Kafka copies 501)"
+      },
+      {
+        "id": "BURST",
+        "expected": "20 effects, 200 duplicates",
+        "observed": "inbox 20, intents 20, projections 20, duplicate +200"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 5.64, 4.75, 7.69; at the end: 5.35, 4.74, 7.62.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "ONE_INBOX_ROW_PER_EVENT",
+      "name": "Exactly one inbox row per event",
+      "expected": "1 for each sequential event",
+      "observed": "D=10: 1 row(s); D=100: 1 row(s); D=500: 1 row(s)",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T19:41:52.476Z"
+    },
+    {
+      "id": "ONE_EFFECT_PER_EVENT",
+      "name": "Exactly one projection row and one intent per event",
+      "expected": "1 projection (CONFIRMED, version 1), 1 intent",
+      "observed": "D=10: intents 1, projection rows 1 (CONFIRMED v1); D=100: intents 1, projection rows 1 (CONFIRMED v1); D=500: intents 1, projection rows 1 (CONFIRMED v1)",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T19:41:52.476Z"
+    },
+    {
+      "id": "DUPLICATE_COUNTER_EQUALS_PHYSICAL",
+      "name": "The duplicate counter equals the physical duplicates",
+      "expected": "duplicate delta = D and Kafka copies = D + 1",
+      "observed": "D=10: duplicate +10, processed +1, Kafka copies 11; D=100: duplicate +100, processed +1, Kafka copies 101; D=500: duplicate +500, processed +1, Kafka copies 501",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T19:41:52.476Z"
+    },
+    {
+      "id": "BURST_EXACTLY_ONCE",
+      "name": "A burst of interleaved duplicates is applied once per event",
+      "expected": "inbox = intents = projections = distinct events; duplicate delta = copies",
+      "observed": "20 events, 200 copies: inbox 20 (20 distinct), intents 20, projections 20, duplicate +200, processed +20",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro); notification-service lab endpoint (own counters)",
+      "at": "2026-12-01T19:41:52.476Z"
+    },
+    {
+      "id": "NO_FAILURES",
+      "name": "No failed or dead-lettered record",
+      "expected": "failed and dlt deltas = 0",
+      "observed": "failed +0, dlt +0, invalid +0",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters)",
+      "at": "2026-12-01T19:41:52.476Z"
+    }
+  ],
+  "kpis": {
+    "expectedLogicalEvents": 23,
+    "physicalKafkaRecords": 833,
+    "uniqueLogicalEvents": 23,
+    "inboxRows": 23,
+    "businessEffects": 23,
+    "duplicateDeliveries": 810,
+    "dltRecords": 0
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T19:41:39.534Z",
+      "tMs": 4783,
+      "label": "D=10: published 11 record(s); inbox rows 1; intents 1; processed +1, duplicate +10"
+    },
+    {
+      "at": "2026-12-01T19:41:41.105Z",
+      "tMs": 6354,
+      "label": "D=100: published 101 record(s); inbox rows 1; intents 1; processed +1, duplicate +100"
+    },
+    {
+      "at": "2026-12-01T19:41:42.696Z",
+      "tMs": 7945,
+      "label": "D=500: published 501 record(s); inbox rows 1; intents 1; processed +1, duplicate +500"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 5.64, 4.75, 7.69; at the end: 5.35, 4.74, 7.62.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796154089751,
+    "to": 1796154127503
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "The consumer runs with concurrency 1, so duplicates are processed one after another on a single thread: this experiment shows idempotency under massive redelivery, NOT a race between concurrent transactions. The concurrent insert race (50 threads, one event id) is covered by the notification-service integration tests.",
+    "Duplicates here are synthetic byte-identical records published by the lab endpoint (x-lab-synthetic header); they stand for redelivery by any upstream stage."
+  ],
+  "measurementGaps": [],
+  "summary": "D=10: inbox 1, duplicates +10; D=100: inbox 1, duplicates +100; D=500: inbox 1, duplicates +500; burst 20 events x 200 copies: inbox 20; 810 duplicates in total",
+  "log": [
+    {
+      "t": 22,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 6 ms)"
+    },
+    {
+      "t": 22,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 22 ms)"
+    },
+    {
+      "t": 22,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 22,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1326,
+      "level": "info",
+      "message": "streaming preflight (notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 1347,
+      "level": "info",
+      "message": "run 20261201-114134-e04-8885 (E04 Duplicate event delivery); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-0)"
+    },
+    {
+      "t": 4783,
+      "level": "info",
+      "message": "D=10: published 11 record(s); inbox rows 1; intents 1; processed +1, duplicate +10"
+    },
+    {
+      "t": 6354,
+      "level": "info",
+      "message": "D=100: published 101 record(s); inbox rows 1; intents 1; processed +1, duplicate +100"
+    },
+    {
+      "t": 7945,
+      "level": "info",
+      "message": "D=500: published 501 record(s); inbox rows 1; intents 1; processed +1, duplicate +500"
+    }
+  ]
+}

@@ -1,0 +1,3222 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-152030-e16-302b",
+  "scenario": {
+    "id": "E16",
+    "key": "sustained-throughput",
+    "title": "Sustained throughput"
+  },
+  "startedAt": "2026-12-01T23:20:30.903Z",
+  "endedAt": "2026-12-01T23:24:44.976Z",
+  "durationMs": 254073,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:ac83268a3934",
+        "created": "2026-12-01T21:36:51.883328918Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        2.15,
+        6.07,
+        11.9
+      ],
+      "atEnd": [
+        4.85,
+        5.17,
+        9.97
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "workload": "both",
+    "rates": "5,10,20",
+    "durationSec": 30,
+    "trials": 1,
+    "users": 100,
+    "pool": 16,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E16",
+    "pipelines": [
+      "cdc-cache",
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "redis",
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "inbox",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": 2100,
+      "redisAdmitted": null,
+      "confirmedRegistrations": 1050,
+      "expectedLogicalEvents": 1050,
+      "committedOutboxRows": 1050,
+      "physicalKafkaRecords": 1050,
+      "uniqueLogicalEvents": 1050,
+      "inboxRows": 1050,
+      "businessEffects": 1050,
+      "duplicateDeliveries": 0,
+      "missingEvents": 0,
+      "dltRecords": 0,
+      "peakConsumerLag": 2,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 1077,
+      "fenceAdvancements": 1077,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": {
+        "n": 9,
+        "p50": 122.5,
+        "p95": 204,
+        "p99": 204,
+        "max": 204
+      },
+      "endToEnd": {
+        "n": 600,
+        "p50": 111,
+        "p95": 184,
+        "p99": 203,
+        "max": 219
+      },
+      "semantics": "Per-unit figures are in comparison.units. endToEnd shows the LAST registration unit's outbox created_at -> inbox processed_at (database clocks of one PostgreSQL server); commitToFence shows the LAST metadata unit's probe updates (lab polling of the Redis fence, clock-offset corrected). Every unit's own percentiles, with n, are in the comparison table."
+    },
+    "trace": [],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T23:20:30.909Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T23:20:30.909Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T23:20:32.915Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          },
+          {
+            "at": "2026-12-01T23:20:32.915Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          },
+          {
+            "at": "2026-12-01T23:24:44.779Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          },
+          {
+            "at": "2026-12-01T23:24:44.779Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T23:20:32.915Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T23:20:32.915Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T23:24:44.779Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T23:24:44.779Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "consumerLagNotification.registration@5#1",
+        "unit": "records",
+        "points": [
+          [
+            "2026-12-01T23:20:38.596Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:40.597Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:42.598Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:44.598Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:46.599Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:48.599Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:50.598Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:52.598Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:54.597Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:56.598Z",
+            0
+          ],
+          [
+            "2026-12-01T23:20:58.599Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:00.600Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:02.599Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:04.599Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:06.599Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:08.600Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:10.600Z",
+            0
+          ]
+        ],
+        "source": "Prometheus kafka_consumergroup_lag_sum (sampled every 2 s)"
+      },
+      {
+        "name": "consumerLagCacheInvalidation.metadata@5#1",
+        "unit": "records",
+        "points": [
+          [
+            "2026-12-01T23:21:18.643Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:20.644Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:22.645Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:24.645Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:26.646Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:28.646Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:30.646Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:32.646Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:34.646Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:36.646Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:38.646Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:40.646Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:42.647Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:44.647Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:46.647Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:48.647Z",
+            0
+          ],
+          [
+            "2026-12-01T23:21:50.647Z",
+            0
+          ]
+        ],
+        "source": "Prometheus kafka_consumergroup_lag_sum (sampled every 2 s)"
+      },
+      {
+        "name": "consumerLagNotification.registration@10#1",
+        "unit": "records",
+        "points": [
+          [
+            "2026-12-01T23:22:03.292Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:05.292Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:07.294Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:09.295Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:11.295Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:13.295Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:15.295Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:17.295Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:19.296Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:21.297Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:23.297Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:25.299Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:27.299Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:33.301Z",
+            0
+          ]
+        ],
+        "source": "Prometheus kafka_consumergroup_lag_sum (sampled every 2 s)"
+      },
+      {
+        "name": "consumerLagCacheInvalidation.metadata@10#1",
+        "unit": "records",
+        "points": [
+          [
+            "2026-12-01T23:22:38.370Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:40.370Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:42.371Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:44.371Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:46.372Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:48.372Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:50.372Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:52.372Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:54.373Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:56.373Z",
+            0
+          ],
+          [
+            "2026-12-01T23:22:58.373Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:00.373Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:02.373Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:04.373Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:06.374Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:08.374Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:10.374Z",
+            0
+          ]
+        ],
+        "source": "Prometheus kafka_consumergroup_lag_sum (sampled every 2 s)"
+      },
+      {
+        "name": "consumerLagNotification.registration@20#1",
+        "unit": "records",
+        "points": [
+          [
+            "2026-12-01T23:23:21.506Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:23.507Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:25.508Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:27.509Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:29.509Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:31.510Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:33.510Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:35.511Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:37.511Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:39.511Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:41.511Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:49.512Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:51.512Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:53.513Z",
+            0
+          ],
+          [
+            "2026-12-01T23:23:55.514Z",
+            0
+          ]
+        ],
+        "source": "Prometheus kafka_consumergroup_lag_sum (sampled every 2 s)"
+      },
+      {
+        "name": "consumerLagCacheInvalidation.metadata@20#1",
+        "unit": "records",
+        "points": [
+          [
+            "2026-12-01T23:24:03.703Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:05.704Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:07.705Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:09.706Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:11.706Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:13.706Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:15.705Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:17.706Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:19.705Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:21.706Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:23.706Z",
+            2
+          ],
+          [
+            "2026-12-01T23:24:25.706Z",
+            2
+          ],
+          [
+            "2026-12-01T23:24:27.706Z",
+            2
+          ],
+          [
+            "2026-12-01T23:24:29.706Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:31.706Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:33.709Z",
+            0
+          ],
+          [
+            "2026-12-01T23:24:35.709Z",
+            0
+          ]
+        ],
+        "source": "Prometheus kafka_consumergroup_lag_sum (sampled every 2 s)"
+      },
+      {
+        "name": "slotLagBytes.registration@5#1",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T23:20:38.596Z",
+            302272
+          ],
+          [
+            "2026-12-01T23:20:40.597Z",
+            361160
+          ],
+          [
+            "2026-12-01T23:20:42.598Z",
+            408752
+          ],
+          [
+            "2026-12-01T23:20:44.598Z",
+            35848
+          ],
+          [
+            "2026-12-01T23:20:46.599Z",
+            91888
+          ],
+          [
+            "2026-12-01T23:20:48.599Z",
+            133112
+          ],
+          [
+            "2026-12-01T23:20:50.598Z",
+            46528
+          ],
+          [
+            "2026-12-01T23:20:52.598Z",
+            94168
+          ],
+          [
+            "2026-12-01T23:20:54.597Z",
+            24888
+          ],
+          [
+            "2026-12-01T23:20:56.598Z",
+            70184
+          ],
+          [
+            "2026-12-01T23:20:58.599Z",
+            110544
+          ],
+          [
+            "2026-12-01T23:21:00.600Z",
+            31280
+          ],
+          [
+            "2026-12-01T23:21:02.599Z",
+            78256
+          ],
+          [
+            "2026-12-01T23:21:04.599Z",
+            9480
+          ],
+          [
+            "2026-12-01T23:21:06.599Z",
+            65488
+          ],
+          [
+            "2026-12-01T23:21:08.600Z",
+            117024
+          ],
+          [
+            "2026-12-01T23:21:10.600Z",
+            8216
+          ]
+        ],
+        "source": "pg_replication_slots (read-only role)"
+      },
+      {
+        "name": "slotLagBytes.metadata@5#1",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T23:21:18.643Z",
+            57816
+          ],
+          [
+            "2026-12-01T23:21:20.644Z",
+            9880
+          ],
+          [
+            "2026-12-01T23:21:22.645Z",
+            21960
+          ],
+          [
+            "2026-12-01T23:21:24.645Z",
+            5320
+          ],
+          [
+            "2026-12-01T23:21:26.646Z",
+            60216
+          ],
+          [
+            "2026-12-01T23:21:28.646Z",
+            98944
+          ],
+          [
+            "2026-12-01T23:21:30.646Z",
+            10456
+          ],
+          [
+            "2026-12-01T23:21:32.646Z",
+            21968
+          ],
+          [
+            "2026-12-01T23:21:34.646Z",
+            352712
+          ],
+          [
+            "2026-12-01T23:21:36.646Z",
+            365544
+          ],
+          [
+            "2026-12-01T23:21:38.646Z",
+            377312
+          ],
+          [
+            "2026-12-01T23:21:40.646Z",
+            13232
+          ],
+          [
+            "2026-12-01T23:21:42.647Z",
+            23600
+          ],
+          [
+            "2026-12-01T23:21:44.647Z",
+            3200
+          ],
+          [
+            "2026-12-01T23:21:46.647Z",
+            14616
+          ],
+          [
+            "2026-12-01T23:21:48.647Z",
+            25392
+          ],
+          [
+            "2026-12-01T23:21:50.647Z",
+            5528
+          ]
+        ],
+        "source": "pg_replication_slots (read-only role)"
+      },
+      {
+        "name": "slotLagBytes.registration@10#1",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T23:22:01.290Z",
+            585688
+          ],
+          [
+            "2026-12-01T23:22:03.292Z",
+            1447584
+          ],
+          [
+            "2026-12-01T23:22:05.292Z",
+            364176
+          ],
+          [
+            "2026-12-01T23:22:07.294Z",
+            695616
+          ],
+          [
+            "2026-12-01T23:22:09.295Z",
+            1016312
+          ],
+          [
+            "2026-12-01T23:22:11.295Z",
+            208496
+          ],
+          [
+            "2026-12-01T23:22:13.295Z",
+            325744
+          ],
+          [
+            "2026-12-01T23:22:15.295Z",
+            45504
+          ],
+          [
+            "2026-12-01T23:22:17.295Z",
+            320040
+          ],
+          [
+            "2026-12-01T23:22:19.296Z",
+            419864
+          ],
+          [
+            "2026-12-01T23:22:21.297Z",
+            126968
+          ],
+          [
+            "2026-12-01T23:22:23.297Z",
+            255896
+          ],
+          [
+            "2026-12-01T23:22:25.299Z",
+            63352
+          ],
+          [
+            "2026-12-01T23:22:27.299Z",
+            230968
+          ],
+          [
+            "2026-12-01T23:22:29.300Z",
+            326840
+          ],
+          [
+            "2026-12-01T23:22:31.301Z",
+            104936
+          ],
+          [
+            "2026-12-01T23:22:33.301Z",
+            134760
+          ]
+        ],
+        "source": "pg_replication_slots (read-only role)"
+      },
+      {
+        "name": "slotLagBytes.metadata@10#1",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T23:22:38.370Z",
+            14640
+          ],
+          [
+            "2026-12-01T23:22:40.370Z",
+            23568
+          ],
+          [
+            "2026-12-01T23:22:42.371Z",
+            49408
+          ],
+          [
+            "2026-12-01T23:22:44.371Z",
+            71464
+          ],
+          [
+            "2026-12-01T23:22:46.372Z",
+            24400
+          ],
+          [
+            "2026-12-01T23:22:48.372Z",
+            47448
+          ],
+          [
+            "2026-12-01T23:22:50.372Z",
+            15688
+          ],
+          [
+            "2026-12-01T23:22:52.372Z",
+            35704
+          ],
+          [
+            "2026-12-01T23:22:54.373Z",
+            57760
+          ],
+          [
+            "2026-12-01T23:22:56.373Z",
+            23040
+          ],
+          [
+            "2026-12-01T23:22:58.373Z",
+            45232
+          ],
+          [
+            "2026-12-01T23:23:00.373Z",
+            23128
+          ],
+          [
+            "2026-12-01T23:23:02.373Z",
+            43216
+          ],
+          [
+            "2026-12-01T23:23:04.373Z",
+            65160
+          ],
+          [
+            "2026-12-01T23:23:06.374Z",
+            24736
+          ],
+          [
+            "2026-12-01T23:23:08.374Z",
+            46648
+          ],
+          [
+            "2026-12-01T23:23:10.374Z",
+            320
+          ]
+        ],
+        "source": "pg_replication_slots (read-only role)"
+      },
+      {
+        "name": "slotLagBytes.registration@20#1",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T23:23:21.506Z",
+            361360
+          ],
+          [
+            "2026-12-01T23:23:23.507Z",
+            514816
+          ],
+          [
+            "2026-12-01T23:23:25.508Z",
+            127584
+          ],
+          [
+            "2026-12-01T23:23:27.509Z",
+            345640
+          ],
+          [
+            "2026-12-01T23:23:29.509Z",
+            535456
+          ],
+          [
+            "2026-12-01T23:23:31.510Z",
+            227952
+          ],
+          [
+            "2026-12-01T23:23:33.510Z",
+            342576
+          ],
+          [
+            "2026-12-01T23:23:35.511Z",
+            129072
+          ],
+          [
+            "2026-12-01T23:23:37.511Z",
+            325784
+          ],
+          [
+            "2026-12-01T23:23:39.511Z",
+            518296
+          ],
+          [
+            "2026-12-01T23:23:41.511Z",
+            216368
+          ],
+          [
+            "2026-12-01T23:23:43.511Z",
+            439544
+          ],
+          [
+            "2026-12-01T23:23:45.512Z",
+            136168
+          ],
+          [
+            "2026-12-01T23:23:47.512Z",
+            337880
+          ],
+          [
+            "2026-12-01T23:23:49.512Z",
+            497672
+          ],
+          [
+            "2026-12-01T23:23:51.512Z",
+            245584
+          ],
+          [
+            "2026-12-01T23:23:53.513Z",
+            433888
+          ],
+          [
+            "2026-12-01T23:23:55.514Z",
+            28096
+          ]
+        ],
+        "source": "pg_replication_slots (read-only role)"
+      },
+      {
+        "name": "slotLagBytes.metadata@20#1",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T23:24:03.703Z",
+            168
+          ],
+          [
+            "2026-12-01T23:24:05.704Z",
+            30456
+          ],
+          [
+            "2026-12-01T23:24:07.705Z",
+            73528
+          ],
+          [
+            "2026-12-01T23:24:09.706Z",
+            7392
+          ],
+          [
+            "2026-12-01T23:24:11.706Z",
+            50424
+          ],
+          [
+            "2026-12-01T23:24:13.706Z",
+            92296
+          ],
+          [
+            "2026-12-01T23:24:15.705Z",
+            31448
+          ],
+          [
+            "2026-12-01T23:24:17.706Z",
+            204952
+          ],
+          [
+            "2026-12-01T23:24:19.705Z",
+            8512
+          ],
+          [
+            "2026-12-01T23:24:21.706Z",
+            51456
+          ],
+          [
+            "2026-12-01T23:24:23.706Z",
+            95536
+          ],
+          [
+            "2026-12-01T23:24:25.706Z",
+            105656
+          ],
+          [
+            "2026-12-01T23:24:27.706Z",
+            147808
+          ],
+          [
+            "2026-12-01T23:24:29.706Z",
+            8304
+          ],
+          [
+            "2026-12-01T23:24:31.706Z",
+            52488
+          ],
+          [
+            "2026-12-01T23:24:33.709Z",
+            93408
+          ],
+          [
+            "2026-12-01T23:24:35.709Z",
+            2568
+          ]
+        ],
+        "source": "pg_replication_slots (read-only role)"
+      }
+    ],
+    "comparison": {
+      "title": "Sustained throughput by workload and offered rate (range over trials)",
+      "variants": [
+        {
+          "name": "registration@5",
+          "unsafeBaseline": false,
+          "metrics": {
+            "trials": 1,
+            "offeredPerSec": 5,
+            "producedPerSec": {
+              "min": 5.03,
+              "max": 5.03,
+              "median": 5.03,
+              "trials": 1
+            },
+            "confirmedPerSec": {
+              "min": 5.03,
+              "max": 5.03,
+              "median": 5.03,
+              "trials": 1
+            },
+            "consumedPerSecOverBusyPeriod": {
+              "min": 5.05,
+              "max": 5.05,
+              "median": 5.05,
+              "trials": 1
+            },
+            "e2eOutboxToProcessedP50Ms": {
+              "min": 115,
+              "max": 115,
+              "median": 115,
+              "trials": 1
+            },
+            "e2eP95Ms": {
+              "min": 189,
+              "max": 189,
+              "median": 189,
+              "trials": 1
+            },
+            "e2eP99Ms": {
+              "min": 204,
+              "max": 204,
+              "median": 204,
+              "trials": 1
+            },
+            "e2eMaxMs": {
+              "min": 207,
+              "max": 207,
+              "median": 207,
+              "trials": 1
+            },
+            "joinP95Ms": {
+              "min": 9.3,
+              "max": 9.3,
+              "median": 9.3,
+              "trials": 1
+            },
+            "peakConsumerLagNotification": {
+              "min": 0,
+              "max": 0,
+              "median": 0,
+              "trials": 1
+            },
+            "peakSlotLagOutboxKiB": {
+              "min": 399.17,
+              "max": 399.17,
+              "median": 399.17,
+              "trials": 1
+            },
+            "drainSec": {
+              "min": 1.4,
+              "max": 1.4,
+              "median": 1.4,
+              "trials": 1
+            },
+            "dbCommitsPerSec": {
+              "min": 18.2,
+              "max": 18.2,
+              "median": 18.2,
+              "trials": 1
+            },
+            "walKiBPerSec": {
+              "min": 23.26,
+              "max": 23.26,
+              "median": 23.26,
+              "trials": 1
+            },
+            "dropped": [
+              0
+            ],
+            "lateStarts": [
+              0
+            ],
+            "errors": [
+              0
+            ],
+            "hostLoadAtStart": [
+              2.14
+            ]
+          }
+        },
+        {
+          "name": "metadata@5",
+          "unsafeBaseline": false,
+          "metrics": {
+            "trials": 1,
+            "offeredPerSec": 5,
+            "producedPerSec": {
+              "min": 5.03,
+              "max": 5.03,
+              "median": 5.03,
+              "trials": 1
+            },
+            "cdcAppliedPerSec": {
+              "min": 5.34,
+              "max": 5.34,
+              "median": 5.34,
+              "trials": 1
+            },
+            "commitToKafkaP50Ms": {
+              "min": 101,
+              "max": 101,
+              "median": 101,
+              "trials": 1
+            },
+            "commitToKafkaP95Ms": {
+              "min": 171,
+              "max": 171,
+              "median": 171,
+              "trials": 1
+            },
+            "commitToKafkaP99Ms": {
+              "min": 190,
+              "max": 190,
+              "median": 190,
+              "trials": 1
+            },
+            "commitToKafkaMaxMs": {
+              "min": 191,
+              "max": 191,
+              "median": 191,
+              "trials": 1
+            },
+            "probeCommitToFenceP50Ms": {
+              "min": 121,
+              "max": 121,
+              "median": 121,
+              "trials": 1
+            },
+            "probeCommitToFenceAndL1P50Ms": {
+              "min": 121,
+              "max": 121,
+              "median": 121,
+              "trials": 1
+            },
+            "consumerMeanCommitToFenceMs": {
+              "min": 108.9,
+              "max": 108.9,
+              "median": 108.9,
+              "trials": 1
+            },
+            "peakConsumerLagCache": {
+              "min": 0,
+              "max": 0,
+              "median": 0,
+              "trials": 1
+            },
+            "peakSlotLagCacheKiB": {
+              "min": 368.47,
+              "max": 368.47,
+              "median": 368.47,
+              "trials": 1
+            },
+            "drainSec": {
+              "min": 1.4,
+              "max": 1.4,
+              "median": 1.4,
+              "trials": 1
+            },
+            "dbCommitsPerSec": {
+              "min": 13.6,
+              "max": 13.6,
+              "median": 13.6,
+              "trials": 1
+            },
+            "walKiBPerSec": {
+              "min": 18.56,
+              "max": 18.56,
+              "median": 18.56,
+              "trials": 1
+            },
+            "dropped": [
+              0
+            ],
+            "lateStarts": [
+              0
+            ],
+            "errors": [
+              0
+            ],
+            "hostLoadAtStart": [
+              1.97
+            ]
+          }
+        },
+        {
+          "name": "registration@10",
+          "unsafeBaseline": false,
+          "metrics": {
+            "trials": 1,
+            "offeredPerSec": 10,
+            "producedPerSec": {
+              "min": 10.03,
+              "max": 10.03,
+              "median": 10.03,
+              "trials": 1
+            },
+            "confirmedPerSec": {
+              "min": 10.03,
+              "max": 10.03,
+              "median": 10.03,
+              "trials": 1
+            },
+            "consumedPerSecOverBusyPeriod": {
+              "min": 10,
+              "max": 10,
+              "median": 10,
+              "trials": 1
+            },
+            "e2eOutboxToProcessedP50Ms": {
+              "min": 107,
+              "max": 107,
+              "median": 107,
+              "trials": 1
+            },
+            "e2eP95Ms": {
+              "min": 176,
+              "max": 176,
+              "median": 176,
+              "trials": 1
+            },
+            "e2eP99Ms": {
+              "min": 204,
+              "max": 204,
+              "median": 204,
+              "trials": 1
+            },
+            "e2eMaxMs": {
+              "min": 216,
+              "max": 216,
+              "median": 216,
+              "trials": 1
+            },
+            "joinP95Ms": {
+              "min": 9.2,
+              "max": 9.2,
+              "median": 9.2,
+              "trials": 1
+            },
+            "peakConsumerLagNotification": {
+              "min": 0,
+              "max": 0,
+              "median": 0,
+              "trials": 1
+            },
+            "peakSlotLagOutboxKiB": {
+              "min": 1413.66,
+              "max": 1413.66,
+              "median": 1413.66,
+              "trials": 1
+            },
+            "drainSec": {
+              "min": 1.1,
+              "max": 1.1,
+              "median": 1.1,
+              "trials": 1
+            },
+            "dbCommitsPerSec": {
+              "min": 27.7,
+              "max": 27.7,
+              "median": 27.7,
+              "trials": 1
+            },
+            "walKiBPerSec": {
+              "min": 109.49,
+              "max": 109.49,
+              "median": 109.49,
+              "trials": 1
+            },
+            "dropped": [
+              0
+            ],
+            "lateStarts": [
+              0
+            ],
+            "errors": [
+              0
+            ],
+            "hostLoadAtStart": [
+              2.15
+            ]
+          }
+        },
+        {
+          "name": "metadata@10",
+          "unsafeBaseline": false,
+          "metrics": {
+            "trials": 1,
+            "offeredPerSec": 10,
+            "producedPerSec": {
+              "min": 10.03,
+              "max": 10.03,
+              "median": 10.03,
+              "trials": 1
+            },
+            "cdcAppliedPerSec": {
+              "min": 10.33,
+              "max": 10.33,
+              "median": 10.33,
+              "trials": 1
+            },
+            "commitToKafkaP50Ms": {
+              "min": 103,
+              "max": 103,
+              "median": 103,
+              "trials": 1
+            },
+            "commitToKafkaP95Ms": {
+              "min": 178,
+              "max": 178,
+              "median": 178,
+              "trials": 1
+            },
+            "commitToKafkaP99Ms": {
+              "min": 198,
+              "max": 198,
+              "median": 198,
+              "trials": 1
+            },
+            "commitToKafkaMaxMs": {
+              "min": 204,
+              "max": 204,
+              "median": 204,
+              "trials": 1
+            },
+            "probeCommitToFenceP50Ms": {
+              "min": 90.5,
+              "max": 90.5,
+              "median": 90.5,
+              "trials": 1
+            },
+            "probeCommitToFenceAndL1P50Ms": {
+              "min": 91,
+              "max": 91,
+              "median": 91,
+              "trials": 1
+            },
+            "consumerMeanCommitToFenceMs": {
+              "min": 113.8,
+              "max": 113.8,
+              "median": 113.8,
+              "trials": 1
+            },
+            "peakConsumerLagCache": {
+              "min": 0,
+              "max": 0,
+              "median": 0,
+              "trials": 1
+            },
+            "peakSlotLagCacheKiB": {
+              "min": 69.79,
+              "max": 69.79,
+              "median": 69.79,
+              "trials": 1
+            },
+            "drainSec": {
+              "min": 1,
+              "max": 1,
+              "median": 1,
+              "trials": 1
+            },
+            "dbCommitsPerSec": {
+              "min": 20.4,
+              "max": 20.4,
+              "median": 20.4,
+              "trials": 1
+            },
+            "walKiBPerSec": {
+              "min": 11.42,
+              "max": 11.42,
+              "median": 11.42,
+              "trials": 1
+            },
+            "dropped": [
+              0
+            ],
+            "lateStarts": [
+              0
+            ],
+            "errors": [
+              0
+            ],
+            "hostLoadAtStart": [
+              2.94
+            ]
+          }
+        },
+        {
+          "name": "registration@20",
+          "unsafeBaseline": false,
+          "metrics": {
+            "trials": 1,
+            "offeredPerSec": 20,
+            "producedPerSec": {
+              "min": 20,
+              "max": 20,
+              "median": 20,
+              "trials": 1
+            },
+            "confirmedPerSec": {
+              "min": 20,
+              "max": 20,
+              "median": 20,
+              "trials": 1
+            },
+            "consumedPerSecOverBusyPeriod": {
+              "min": 18.69,
+              "max": 18.69,
+              "median": 18.69,
+              "trials": 1
+            },
+            "e2eOutboxToProcessedP50Ms": {
+              "min": 111,
+              "max": 111,
+              "median": 111,
+              "trials": 1
+            },
+            "e2eP95Ms": {
+              "min": 184,
+              "max": 184,
+              "median": 184,
+              "trials": 1
+            },
+            "e2eP99Ms": {
+              "min": 203,
+              "max": 203,
+              "median": 203,
+              "trials": 1
+            },
+            "e2eMaxMs": {
+              "min": 219,
+              "max": 219,
+              "median": 219,
+              "trials": 1
+            },
+            "joinP95Ms": {
+              "min": 9.2,
+              "max": 9.2,
+              "median": 9.2,
+              "trials": 1
+            },
+            "peakConsumerLagNotification": {
+              "min": 0,
+              "max": 0,
+              "median": 0,
+              "trials": 1
+            },
+            "peakSlotLagOutboxKiB": {
+              "min": 522.91,
+              "max": 522.91,
+              "median": 522.91,
+              "trials": 1
+            },
+            "drainSec": {
+              "min": 3.2,
+              "max": 3.2,
+              "median": 3.2,
+              "trials": 1
+            },
+            "dbCommitsPerSec": {
+              "min": 42.6,
+              "max": 42.6,
+              "median": 42.6,
+              "trials": 1
+            },
+            "walKiBPerSec": {
+              "min": 90.38,
+              "max": 90.38,
+              "median": 90.38,
+              "trials": 1
+            },
+            "dropped": [
+              0
+            ],
+            "lateStarts": [
+              0
+            ],
+            "errors": [
+              0
+            ],
+            "hostLoadAtStart": [
+              4.49
+            ]
+          }
+        },
+        {
+          "name": "metadata@20",
+          "unsafeBaseline": false,
+          "metrics": {
+            "trials": 1,
+            "offeredPerSec": 20,
+            "producedPerSec": {
+              "min": 20,
+              "max": 20,
+              "median": 20,
+              "trials": 1
+            },
+            "cdcAppliedPerSec": {
+              "min": 20.3,
+              "max": 20.3,
+              "median": 20.3,
+              "trials": 1
+            },
+            "commitToKafkaP50Ms": {
+              "min": 102,
+              "max": 102,
+              "median": 102,
+              "trials": 1
+            },
+            "commitToKafkaP95Ms": {
+              "min": 165,
+              "max": 165,
+              "median": 165,
+              "trials": 1
+            },
+            "commitToKafkaP99Ms": {
+              "min": 193,
+              "max": 193,
+              "median": 193,
+              "trials": 1
+            },
+            "commitToKafkaMaxMs": {
+              "min": 208,
+              "max": 208,
+              "median": 208,
+              "trials": 1
+            },
+            "probeCommitToFenceP50Ms": {
+              "min": 122.5,
+              "max": 122.5,
+              "median": 122.5,
+              "trials": 1
+            },
+            "probeCommitToFenceAndL1P50Ms": {
+              "min": 122.5,
+              "max": 122.5,
+              "median": 122.5,
+              "trials": 1
+            },
+            "consumerMeanCommitToFenceMs": {
+              "min": 108.9,
+              "max": 108.9,
+              "median": 108.9,
+              "trials": 1
+            },
+            "peakConsumerLagCache": {
+              "min": 2,
+              "max": 2,
+              "median": 2,
+              "trials": 1
+            },
+            "peakSlotLagCacheKiB": {
+              "min": 200.15,
+              "max": 200.15,
+              "median": 200.15,
+              "trials": 1
+            },
+            "drainSec": {
+              "min": 1.2,
+              "max": 1.2,
+              "median": 1.2,
+              "trials": 1
+            },
+            "dbCommitsPerSec": {
+              "min": 29.2,
+              "max": 29.2,
+              "median": 29.2,
+              "trials": 1
+            },
+            "walKiBPerSec": {
+              "min": 26.58,
+              "max": 26.58,
+              "median": 26.58,
+              "trials": 1
+            },
+            "dropped": [
+              0
+            ],
+            "lateStarts": [
+              0
+            ],
+            "errors": [
+              0
+            ],
+            "hostLoadAtStart": [
+              5.23
+            ]
+          }
+        }
+      ],
+      "units": [
+        {
+          "unit": "registration@5#1",
+          "index": 1,
+          "loadAtStart": 2.14,
+          "loadAtEnd": 1.97,
+          "skipped": null,
+          "aborted": null,
+          "error": null,
+          "summary": "accepted 150/150 (5.03/s), confirmed 150, outbox 150, inbox 150, e2e p50 115 ms p95 189 ms, drained 1.4 s, dropped 0, errors 0",
+          "gen": {
+            "ticks": 150,
+            "started": 150,
+            "dropped": 0,
+            "lateStarts": 0,
+            "maxLateMs": 1.2,
+            "meanLateMs": 0.5,
+            "windowSec": 29.8,
+            "deliveredPerSec": 5.03
+          },
+          "rates": {
+            "offeredPerSec": 5,
+            "producedPerSec": 5.03,
+            "confirmedPerSec": 5.03,
+            "consumedPerSecOverBusyPeriod": 5.05,
+            "busyPeriodSec": 29.7
+          },
+          "e2e": {
+            "outboxToReceivedMs": {
+              "n": 150,
+              "p50": 114,
+              "p95": 188,
+              "p99": 202,
+              "max": 207
+            },
+            "outboxToProcessedMs": {
+              "n": 150,
+              "p50": 115,
+              "p95": 189,
+              "p99": 204,
+              "max": 207
+            },
+            "handlingMs": {
+              "n": 150,
+              "p50": 1,
+              "p95": 2,
+              "p99": 4,
+              "max": 12
+            },
+            "missing": 0
+          },
+          "http": {
+            "requests": 150,
+            "accepted": 150,
+            "errors": {},
+            "errorCount": 0,
+            "join": {
+              "n": 150,
+              "p50": 4,
+              "p95": 9.3,
+              "p99": 10.1,
+              "max": 22.6
+            }
+          },
+          "final": {
+            "lagCache": 0,
+            "lagNotif": 0,
+            "lagSource": "kafka-consumer-groups",
+            "slotLagCache": 8216,
+            "slotLagOutbox": 8216,
+            "outboxSlotRelevant": true,
+            "slotsActive": true,
+            "retained": 73192
+          },
+          "peaks": {
+            "consumerLagNotif": 0,
+            "consumerLagCache": 0,
+            "slotLagOutboxBytes": 408752,
+            "slotLagCacheBytes": 294184,
+            "retainedWalBytes": 721496,
+            "load1": 2.25
+          },
+          "db": {
+            "windowSec": 31.2,
+            "commitsPerSec": 18.2,
+            "tuplesInsertedPerSec": 9.3,
+            "tuplesUpdatedPerSec": 9,
+            "walBytesPerSec": 23821,
+            "walRecordsPerSec": 195.5,
+            "walFpiPerSec": 0.1
+          },
+          "containers": {
+            "outdoor-demo-activity-service-1": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 2.3,
+              "cpuMax": 3.1,
+              "memMeanMiB": 359
+            },
+            "outdoor-demo-activity-service-2": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 1.4,
+              "cpuMax": 1.4,
+              "memMeanMiB": 351
+            },
+            "outdoor-demo-notification-service-1": {
+              "service": "notification-service",
+              "n": 2,
+              "cpuMean": 1.5,
+              "cpuMax": 2,
+              "memMeanMiB": 187
+            },
+            "outdoor-demo-kafka-connect-1": {
+              "service": "kafka-connect",
+              "n": 2,
+              "cpuMean": 3.5,
+              "cpuMax": 4.5,
+              "memMeanMiB": 593
+            },
+            "outdoor-demo-kafka-1": {
+              "service": "kafka",
+              "n": 2,
+              "cpuMean": 1.7,
+              "cpuMax": 1.8,
+              "memMeanMiB": 455
+            },
+            "outdoor-demo-postgres-1": {
+              "service": "postgres",
+              "n": 2,
+              "cpuMean": 52.8,
+              "cpuMax": 53.3,
+              "memMeanMiB": 1214
+            },
+            "outdoor-demo-redis-1": {
+              "service": "redis",
+              "n": 2,
+              "cpuMean": 0.4,
+              "cpuMax": 0.5,
+              "memMeanMiB": 22
+            }
+          },
+          "counts": {
+            "accepted": 150,
+            "confirmed": 150,
+            "outbox": 150,
+            "inbox": 150,
+            "physicalKafkaRecords": 150,
+            "intents": 150,
+            "distinctIntents": 150,
+            "projections": 150,
+            "cdcRecords": 150,
+            "cdcIrrelevant": 150,
+            "cdcApplied": 0
+          },
+          "ok": {
+            "noLoss": true,
+            "noDuplicateEffect": true,
+            "lagReturned": true,
+            "delivered": true,
+            "safe": true
+          }
+        },
+        {
+          "unit": "metadata@5#1",
+          "index": 2,
+          "loadAtStart": 1.97,
+          "loadAtEnd": 2.15,
+          "skipped": null,
+          "aborted": null,
+          "error": null,
+          "summary": "updates 159 (5.03/s), CDC records 159, applied 159, commit-to-Kafka p50 101 ms p95 171 ms, probe fence p50 121 ms, drained 1.4 s, missing revisions 0, dropped 0, errors 0",
+          "gen": {
+            "ticks": 150,
+            "started": 150,
+            "dropped": 0,
+            "lateStarts": 0,
+            "maxLateMs": 2.2,
+            "meanLateMs": 0.7,
+            "windowSec": 29.8,
+            "deliveredPerSec": 5.03
+          },
+          "rates": {
+            "offeredPerSec": 5,
+            "producedPerSec": 5.03,
+            "appliedPerSec": 5.34
+          },
+          "e2e": {
+            "commitToKafkaMs": {
+              "n": 159,
+              "p50": 101,
+              "p95": 171,
+              "p99": 190,
+              "max": 191
+            },
+            "probeCommitToFenceMs": {
+              "n": 9,
+              "p50": 121,
+              "p95": 183,
+              "p99": 183,
+              "max": 183
+            },
+            "probeCommitToFenceAndL1Ms": {
+              "n": 9,
+              "p50": 121,
+              "p95": 183,
+              "p99": 183,
+              "max": 183
+            },
+            "probesUnconverged": 0,
+            "consumerMeanCommitToFenceMs": 108.9,
+            "consumerTimerSamples": 159
+          },
+          "http": {
+            "requests": 150,
+            "accepted": 150,
+            "errors": {},
+            "errorCount": 0,
+            "touch": {
+              "n": 150,
+              "p50": 6.5,
+              "p95": 13.3,
+              "p99": 17,
+              "max": 24.7
+            }
+          },
+          "final": {
+            "lagCache": 0,
+            "lagNotif": 0,
+            "lagSource": "kafka-consumer-groups",
+            "slotLagCache": 1112,
+            "slotLagOutbox": 60472,
+            "outboxSlotRelevant": false,
+            "slotsActive": true,
+            "retained": 450296
+          },
+          "peaks": {
+            "consumerLagCache": 0,
+            "slotLagCacheBytes": 377312,
+            "retainedWalBytes": 454712,
+            "load1": 2.08
+          },
+          "db": {
+            "windowSec": 31.2,
+            "commitsPerSec": 13.6,
+            "tuplesInsertedPerSec": 5,
+            "tuplesUpdatedPerSec": 5,
+            "walBytesPerSec": 19005,
+            "walRecordsPerSec": 40.4,
+            "walFpiPerSec": 1.8
+          },
+          "containers": {
+            "outdoor-demo-activity-service-1": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 2.3,
+              "cpuMax": 2.4,
+              "memMeanMiB": 356
+            },
+            "outdoor-demo-activity-service-2": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 3.6,
+              "cpuMax": 4.7,
+              "memMeanMiB": 352
+            },
+            "outdoor-demo-notification-service-1": {
+              "service": "notification-service",
+              "n": 2,
+              "cpuMean": 2.1,
+              "cpuMax": 2.5,
+              "memMeanMiB": 187
+            },
+            "outdoor-demo-kafka-connect-1": {
+              "service": "kafka-connect",
+              "n": 2,
+              "cpuMean": 2.1,
+              "cpuMax": 2.1,
+              "memMeanMiB": 594
+            },
+            "outdoor-demo-kafka-1": {
+              "service": "kafka",
+              "n": 2,
+              "cpuMean": 47.5,
+              "cpuMax": 92.2,
+              "memMeanMiB": 500
+            },
+            "outdoor-demo-postgres-1": {
+              "service": "postgres",
+              "n": 2,
+              "cpuMean": 20.3,
+              "cpuMax": 28.2,
+              "memMeanMiB": 1242
+            },
+            "outdoor-demo-redis-1": {
+              "service": "redis",
+              "n": 2,
+              "cpuMean": 0.4,
+              "cpuMax": 0.4,
+              "memMeanMiB": 22
+            }
+          },
+          "counts": {
+            "accepted": 150,
+            "probes": 9,
+            "cdcRecordsForPool": 159,
+            "missingRevisions": [],
+            "cdcApplied": 159,
+            "cdcNoop": 0,
+            "cdcIrrelevant": 0
+          },
+          "ok": {
+            "noLoss": true,
+            "noDuplicateEffect": true,
+            "lagReturned": true,
+            "delivered": true,
+            "safe": true,
+            "fence": true
+          }
+        },
+        {
+          "unit": "registration@10#1",
+          "index": 3,
+          "loadAtStart": 2.15,
+          "loadAtEnd": 2.94,
+          "skipped": null,
+          "aborted": null,
+          "error": null,
+          "summary": "accepted 300/300 (10.03/s), confirmed 300, outbox 300, inbox 300, e2e p50 107 ms p95 176 ms, drained 1.1 s, dropped 0, errors 0",
+          "gen": {
+            "ticks": 300,
+            "started": 300,
+            "dropped": 0,
+            "lateStarts": 0,
+            "maxLateMs": 3,
+            "meanLateMs": 1.2,
+            "windowSec": 29.9,
+            "deliveredPerSec": 10.03
+          },
+          "rates": {
+            "offeredPerSec": 10,
+            "producedPerSec": 10.03,
+            "confirmedPerSec": 10.03,
+            "consumedPerSecOverBusyPeriod": 10,
+            "busyPeriodSec": 30
+          },
+          "e2e": {
+            "outboxToReceivedMs": {
+              "n": 300,
+              "p50": 107,
+              "p95": 175,
+              "p99": 204,
+              "max": 214
+            },
+            "outboxToProcessedMs": {
+              "n": 300,
+              "p50": 107,
+              "p95": 176,
+              "p99": 204,
+              "max": 216
+            },
+            "handlingMs": {
+              "n": 300,
+              "p50": 1,
+              "p95": 2,
+              "p99": 2,
+              "max": 5
+            },
+            "missing": 0
+          },
+          "http": {
+            "requests": 300,
+            "accepted": 300,
+            "errors": {},
+            "errorCount": 0,
+            "join": {
+              "n": 300,
+              "p50": 3.6,
+              "p95": 9.2,
+              "p99": 11.6,
+              "max": 23
+            }
+          },
+          "final": {
+            "lagCache": 0,
+            "lagNotif": 0,
+            "lagSource": "kafka-consumer-groups",
+            "slotLagCache": 134648,
+            "slotLagOutbox": 134648,
+            "outboxSlotRelevant": true,
+            "slotsActive": true,
+            "retained": 1420712
+          },
+          "peaks": {
+            "consumerLagNotif": 0,
+            "consumerLagCache": 0,
+            "slotLagOutboxBytes": 1447584,
+            "slotLagCacheBytes": 1415560,
+            "retainedWalBytes": 3940672,
+            "load1": 3.5
+          },
+          "db": {
+            "windowSec": 31,
+            "commitsPerSec": 27.7,
+            "tuplesInsertedPerSec": 18.3,
+            "tuplesUpdatedPerSec": 18.7,
+            "walBytesPerSec": 112115.8,
+            "walRecordsPerSec": 366.3,
+            "walFpiPerSec": 13.3
+          },
+          "containers": {
+            "outdoor-demo-activity-service-1": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 2.1,
+              "cpuMax": 2.9,
+              "memMeanMiB": 355
+            },
+            "outdoor-demo-activity-service-2": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 3.1,
+              "cpuMax": 3.5,
+              "memMeanMiB": 351
+            },
+            "outdoor-demo-notification-service-1": {
+              "service": "notification-service",
+              "n": 2,
+              "cpuMean": 0.6,
+              "cpuMax": 0.8,
+              "memMeanMiB": 186
+            },
+            "outdoor-demo-kafka-connect-1": {
+              "service": "kafka-connect",
+              "n": 2,
+              "cpuMean": 1.9,
+              "cpuMax": 2,
+              "memMeanMiB": 593
+            },
+            "outdoor-demo-kafka-1": {
+              "service": "kafka",
+              "n": 2,
+              "cpuMean": 13.2,
+              "cpuMax": 24.6,
+              "memMeanMiB": 456
+            },
+            "outdoor-demo-postgres-1": {
+              "service": "postgres",
+              "n": 2,
+              "cpuMean": 31.1,
+              "cpuMax": 31.8,
+              "memMeanMiB": 1160
+            },
+            "outdoor-demo-redis-1": {
+              "service": "redis",
+              "n": 2,
+              "cpuMean": 1.4,
+              "cpuMax": 2.2,
+              "memMeanMiB": 22
+            }
+          },
+          "counts": {
+            "accepted": 300,
+            "confirmed": 300,
+            "outbox": 300,
+            "inbox": 300,
+            "physicalKafkaRecords": 300,
+            "intents": 300,
+            "distinctIntents": 300,
+            "projections": 300,
+            "cdcRecords": 300,
+            "cdcIrrelevant": 300,
+            "cdcApplied": 0
+          },
+          "ok": {
+            "noLoss": true,
+            "noDuplicateEffect": true,
+            "lagReturned": true,
+            "delivered": true,
+            "safe": true
+          }
+        },
+        {
+          "unit": "metadata@10#1",
+          "index": 4,
+          "loadAtStart": 2.94,
+          "loadAtEnd": 4.49,
+          "skipped": null,
+          "aborted": null,
+          "error": null,
+          "summary": "updates 309 (10.03/s), CDC records 309, applied 309, commit-to-Kafka p50 103 ms p95 178 ms, probe fence p50 90.5 ms, drained 1 s, missing revisions 0, dropped 0, errors 0",
+          "gen": {
+            "ticks": 300,
+            "started": 300,
+            "dropped": 0,
+            "lateStarts": 0,
+            "maxLateMs": 2.2,
+            "meanLateMs": 1.1,
+            "windowSec": 29.9,
+            "deliveredPerSec": 10.03
+          },
+          "rates": {
+            "offeredPerSec": 10,
+            "producedPerSec": 10.03,
+            "appliedPerSec": 10.33
+          },
+          "e2e": {
+            "commitToKafkaMs": {
+              "n": 309,
+              "p50": 103,
+              "p95": 178,
+              "p99": 198,
+              "max": 204
+            },
+            "probeCommitToFenceMs": {
+              "n": 9,
+              "p50": 90.5,
+              "p95": 183,
+              "p99": 183,
+              "max": 183
+            },
+            "probeCommitToFenceAndL1Ms": {
+              "n": 9,
+              "p50": 91,
+              "p95": 183,
+              "p99": 183,
+              "max": 183
+            },
+            "probesUnconverged": 0,
+            "consumerMeanCommitToFenceMs": 113.8,
+            "consumerTimerSamples": 309
+          },
+          "http": {
+            "requests": 300,
+            "accepted": 300,
+            "errors": {},
+            "errorCount": 0,
+            "touch": {
+              "n": 300,
+              "p50": 6.4,
+              "p95": 14.4,
+              "p99": 19.7,
+              "max": 27.7
+            }
+          },
+          "final": {
+            "lagCache": 0,
+            "lagNotif": 0,
+            "lagSource": "kafka-consumer-groups",
+            "slotLagCache": 46744,
+            "slotLagOutbox": 229808,
+            "outboxSlotRelevant": false,
+            "slotsActive": true,
+            "retained": 292984
+          },
+          "peaks": {
+            "consumerLagCache": 0,
+            "slotLagCacheBytes": 71464,
+            "retainedWalBytes": 1507584,
+            "load1": 4.62
+          },
+          "db": {
+            "windowSec": 30.9,
+            "commitsPerSec": 20.4,
+            "tuplesInsertedPerSec": 9.8,
+            "tuplesUpdatedPerSec": 9.8,
+            "walBytesPerSec": 11695.4,
+            "walRecordsPerSec": 63.1,
+            "walFpiPerSec": 0.3
+          },
+          "containers": {
+            "outdoor-demo-activity-service-1": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 5.6,
+              "cpuMax": 6.1,
+              "memMeanMiB": 356
+            },
+            "outdoor-demo-activity-service-2": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 7.4,
+              "cpuMax": 9.3,
+              "memMeanMiB": 352
+            },
+            "outdoor-demo-notification-service-1": {
+              "service": "notification-service",
+              "n": 2,
+              "cpuMean": 2.2,
+              "cpuMax": 2.2,
+              "memMeanMiB": 187
+            },
+            "outdoor-demo-kafka-connect-1": {
+              "service": "kafka-connect",
+              "n": 2,
+              "cpuMean": 2.8,
+              "cpuMax": 3.1,
+              "memMeanMiB": 594
+            },
+            "outdoor-demo-kafka-1": {
+              "service": "kafka",
+              "n": 2,
+              "cpuMean": 2.9,
+              "cpuMax": 3.2,
+              "memMeanMiB": 466
+            },
+            "outdoor-demo-postgres-1": {
+              "service": "postgres",
+              "n": 2,
+              "cpuMean": 22.8,
+              "cpuMax": 27.9,
+              "memMeanMiB": 1176
+            },
+            "outdoor-demo-redis-1": {
+              "service": "redis",
+              "n": 2,
+              "cpuMean": 0.7,
+              "cpuMax": 0.9,
+              "memMeanMiB": 23
+            }
+          },
+          "counts": {
+            "accepted": 300,
+            "probes": 9,
+            "cdcRecordsForPool": 309,
+            "missingRevisions": [],
+            "cdcApplied": 309,
+            "cdcNoop": 0,
+            "cdcIrrelevant": 0
+          },
+          "ok": {
+            "noLoss": true,
+            "noDuplicateEffect": true,
+            "lagReturned": true,
+            "delivered": true,
+            "safe": true,
+            "fence": true
+          }
+        },
+        {
+          "unit": "registration@20#1",
+          "index": 5,
+          "loadAtStart": 4.49,
+          "loadAtEnd": 5.23,
+          "skipped": null,
+          "aborted": null,
+          "error": null,
+          "summary": "accepted 600/600 (20/s), confirmed 600, outbox 600, inbox 600, e2e p50 111 ms p95 184 ms, drained 3.2 s, dropped 0, errors 0",
+          "gen": {
+            "ticks": 600,
+            "started": 600,
+            "dropped": 0,
+            "lateStarts": 0,
+            "maxLateMs": 2.8,
+            "meanLateMs": 1.2,
+            "windowSec": 30,
+            "deliveredPerSec": 20.03
+          },
+          "rates": {
+            "offeredPerSec": 20,
+            "producedPerSec": 20,
+            "confirmedPerSec": 20,
+            "consumedPerSecOverBusyPeriod": 18.69,
+            "busyPeriodSec": 32.1
+          },
+          "e2e": {
+            "outboxToReceivedMs": {
+              "n": 600,
+              "p50": 110,
+              "p95": 183,
+              "p99": 202,
+              "max": 218
+            },
+            "outboxToProcessedMs": {
+              "n": 600,
+              "p50": 111,
+              "p95": 184,
+              "p99": 203,
+              "max": 219
+            },
+            "handlingMs": {
+              "n": 600,
+              "p50": 1,
+              "p95": 1,
+              "p99": 3,
+              "max": 8
+            },
+            "missing": 0
+          },
+          "http": {
+            "requests": 600,
+            "accepted": 600,
+            "errors": {},
+            "errorCount": 0,
+            "join": {
+              "n": 600,
+              "p50": 3.3,
+              "p95": 9.2,
+              "p99": 12,
+              "max": 22.2
+            }
+          },
+          "final": {
+            "lagCache": 0,
+            "lagNotif": 0,
+            "lagSource": "kafka-consumer-groups",
+            "slotLagCache": 27960,
+            "slotLagOutbox": 504672,
+            "outboxSlotRelevant": true,
+            "slotsActive": true,
+            "retained": 683968
+          },
+          "peaks": {
+            "consumerLagNotif": 0,
+            "consumerLagCache": 0,
+            "slotLagOutboxBytes": 535456,
+            "slotLagCacheBytes": 535456,
+            "retainedWalBytes": 1666824,
+            "load1": 5.48
+          },
+          "db": {
+            "windowSec": 33.2,
+            "commitsPerSec": 42.6,
+            "tuplesInsertedPerSec": 34.3,
+            "tuplesUpdatedPerSec": 34.2,
+            "walBytesPerSec": 92546.7,
+            "walRecordsPerSec": 649.4,
+            "walFpiPerSec": 0.6
+          },
+          "containers": {
+            "outdoor-demo-activity-service-1": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 5.4,
+              "cpuMax": 6.1,
+              "memMeanMiB": 355
+            },
+            "outdoor-demo-activity-service-2": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 5.1,
+              "cpuMax": 6.1,
+              "memMeanMiB": 352
+            },
+            "outdoor-demo-notification-service-1": {
+              "service": "notification-service",
+              "n": 2,
+              "cpuMean": 1.4,
+              "cpuMax": 1.9,
+              "memMeanMiB": 187
+            },
+            "outdoor-demo-kafka-connect-1": {
+              "service": "kafka-connect",
+              "n": 2,
+              "cpuMean": 6.4,
+              "cpuMax": 10.2,
+              "memMeanMiB": 594
+            },
+            "outdoor-demo-kafka-1": {
+              "service": "kafka",
+              "n": 2,
+              "cpuMean": 3.1,
+              "cpuMax": 3.2,
+              "memMeanMiB": 476
+            },
+            "outdoor-demo-postgres-1": {
+              "service": "postgres",
+              "n": 2,
+              "cpuMean": 9.5,
+              "cpuMax": 10.9,
+              "memMeanMiB": 1163
+            },
+            "outdoor-demo-redis-1": {
+              "service": "redis",
+              "n": 2,
+              "cpuMean": 1.4,
+              "cpuMax": 2.2,
+              "memMeanMiB": 23
+            }
+          },
+          "counts": {
+            "accepted": 600,
+            "confirmed": 600,
+            "outbox": 600,
+            "inbox": 600,
+            "physicalKafkaRecords": 600,
+            "intents": 600,
+            "distinctIntents": 600,
+            "projections": 600,
+            "cdcRecords": 601,
+            "cdcIrrelevant": 600,
+            "cdcApplied": 0
+          },
+          "ok": {
+            "noLoss": true,
+            "noDuplicateEffect": true,
+            "lagReturned": true,
+            "delivered": true,
+            "safe": true
+          }
+        },
+        {
+          "unit": "metadata@20#1",
+          "index": 6,
+          "loadAtStart": 5.23,
+          "loadAtEnd": 4.85,
+          "skipped": null,
+          "aborted": null,
+          "error": null,
+          "summary": "updates 609 (20/s), CDC records 609, applied 609, commit-to-Kafka p50 102 ms p95 165 ms, probe fence p50 122.5 ms, drained 1.2 s, missing revisions 0, dropped 0, errors 0",
+          "gen": {
+            "ticks": 600,
+            "started": 600,
+            "dropped": 0,
+            "lateStarts": 0,
+            "maxLateMs": 2.4,
+            "meanLateMs": 1.1,
+            "windowSec": 30,
+            "deliveredPerSec": 20.03
+          },
+          "rates": {
+            "offeredPerSec": 20,
+            "producedPerSec": 20,
+            "appliedPerSec": 20.3
+          },
+          "e2e": {
+            "commitToKafkaMs": {
+              "n": 609,
+              "p50": 102,
+              "p95": 165,
+              "p99": 193,
+              "max": 208
+            },
+            "probeCommitToFenceMs": {
+              "n": 9,
+              "p50": 122.5,
+              "p95": 204,
+              "p99": 204,
+              "max": 204
+            },
+            "probeCommitToFenceAndL1Ms": {
+              "n": 9,
+              "p50": 122.5,
+              "p95": 204,
+              "p99": 204,
+              "max": 204
+            },
+            "probesUnconverged": 0,
+            "consumerMeanCommitToFenceMs": 108.9,
+            "consumerTimerSamples": 609
+          },
+          "http": {
+            "requests": 600,
+            "accepted": 600,
+            "errors": {},
+            "errorCount": 0,
+            "touch": {
+              "n": 600,
+              "p50": 5.4,
+              "p95": 11.9,
+              "p99": 14.2,
+              "max": 21.9
+            }
+          },
+          "final": {
+            "lagCache": 0,
+            "lagNotif": 0,
+            "lagSource": "kafka-consumer-groups",
+            "slotLagCache": 2344,
+            "slotLagOutbox": 391528,
+            "outboxSlotRelevant": false,
+            "slotsActive": true,
+            "retained": 830128
+          },
+          "peaks": {
+            "consumerLagCache": 2,
+            "slotLagCacheBytes": 204952,
+            "retainedWalBytes": 830352,
+            "load1": 5.37
+          },
+          "db": {
+            "windowSec": 31.1,
+            "commitsPerSec": 29.2,
+            "tuplesInsertedPerSec": 19.8,
+            "tuplesUpdatedPerSec": 20.2,
+            "walBytesPerSec": 27220.9,
+            "walRecordsPerSec": 151.2,
+            "walFpiPerSec": 0.3
+          },
+          "containers": {
+            "outdoor-demo-activity-service-1": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 3.7,
+              "cpuMax": 4.6,
+              "memMeanMiB": 356
+            },
+            "outdoor-demo-activity-service-2": {
+              "service": "activity-service",
+              "n": 2,
+              "cpuMean": 5.5,
+              "cpuMax": 6.4,
+              "memMeanMiB": 353
+            },
+            "outdoor-demo-notification-service-1": {
+              "service": "notification-service",
+              "n": 2,
+              "cpuMean": 1.7,
+              "cpuMax": 3.3,
+              "memMeanMiB": 187
+            },
+            "outdoor-demo-kafka-connect-1": {
+              "service": "kafka-connect",
+              "n": 2,
+              "cpuMean": 4,
+              "cpuMax": 4.4,
+              "memMeanMiB": 594
+            },
+            "outdoor-demo-kafka-1": {
+              "service": "kafka",
+              "n": 2,
+              "cpuMean": 3.2,
+              "cpuMax": 3.8,
+              "memMeanMiB": 476
+            },
+            "outdoor-demo-postgres-1": {
+              "service": "postgres",
+              "n": 2,
+              "cpuMean": 22.4,
+              "cpuMax": 33.9,
+              "memMeanMiB": 1167
+            },
+            "outdoor-demo-redis-1": {
+              "service": "redis",
+              "n": 2,
+              "cpuMean": 1.5,
+              "cpuMax": 1.6,
+              "memMeanMiB": 22
+            }
+          },
+          "counts": {
+            "accepted": 600,
+            "probes": 9,
+            "cdcRecordsForPool": 609,
+            "missingRevisions": [],
+            "cdcApplied": 609,
+            "cdcNoop": 0,
+            "cdcIrrelevant": 0
+          },
+          "ok": {
+            "noLoss": true,
+            "noDuplicateEffect": true,
+            "lagReturned": true,
+            "delivered": true,
+            "safe": true,
+            "fence": true
+          }
+        }
+      ],
+      "verdictNote": "Throughput and latency figures are measurements of this machine under the stated load; the verdict rests on the invariants only."
+    },
+    "expectedVsObserved": [
+      {
+        "id": "UNIT_registration@5#1",
+        "expected": "150 offered",
+        "observed": "accepted 150/150 (5.03/s), confirmed 150, outbox 150, inbox 150, e2e p50 115 ms p95 189 ms, drained 1.4 s, dropped 0, errors 0"
+      },
+      {
+        "id": "UNIT_metadata@5#1",
+        "expected": "150 offered",
+        "observed": "updates 159 (5.03/s), CDC records 159, applied 159, commit-to-Kafka p50 101 ms p95 171 ms, probe fence p50 121 ms, drained 1.4 s, missing revisions 0, dropped 0, errors 0"
+      },
+      {
+        "id": "UNIT_registration@10#1",
+        "expected": "300 offered",
+        "observed": "accepted 300/300 (10.03/s), confirmed 300, outbox 300, inbox 300, e2e p50 107 ms p95 176 ms, drained 1.1 s, dropped 0, errors 0"
+      },
+      {
+        "id": "UNIT_metadata@10#1",
+        "expected": "300 offered",
+        "observed": "updates 309 (10.03/s), CDC records 309, applied 309, commit-to-Kafka p50 103 ms p95 178 ms, probe fence p50 90.5 ms, drained 1 s, missing revisions 0, dropped 0, errors 0"
+      },
+      {
+        "id": "UNIT_registration@20#1",
+        "expected": "600 offered",
+        "observed": "accepted 600/600 (20/s), confirmed 600, outbox 600, inbox 600, e2e p50 111 ms p95 184 ms, drained 3.2 s, dropped 0, errors 0"
+      },
+      {
+        "id": "UNIT_metadata@20#1",
+        "expected": "600 offered",
+        "observed": "updates 609 (20/s), CDC records 609, applied 609, commit-to-Kafka p50 102 ms p95 165 ms, probe fence p50 122.5 ms, drained 1.2 s, missing revisions 0, dropped 0, errors 0"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "unit 1 registration@5#1: host load 2.14 at start, 1.97 at end",
+      "unit 2 metadata@5#1: host load 1.97 at start, 2.15 at end",
+      "unit 3 registration@10#1: host load 2.15 at start, 2.94 at end",
+      "unit 4 metadata@10#1: host load 2.94 at start, 4.49 at end",
+      "unit 5 registration@20#1: host load 4.49 at start, 5.23 at end",
+      "unit 6 metadata@20#1: host load 5.23 at start, 4.85 at end",
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 2.15, 6.07, 11.9; at the end: 4.85, 5.17, 9.97.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E16 meta 1",
+      "id": "b74d7db4-10ac-42c6-8d79-c5e7a1a05197",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 2",
+      "id": "95e747df-05da-4224-a54c-76c2a35ec944",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 3",
+      "id": "f9d571ba-bf52-41c3-80a0-7c0cf5651808",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 4",
+      "id": "e216d99c-9220-4ee6-aaa7-73041d60db2b",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 5",
+      "id": "b8920536-26f9-4142-abc1-0394499f367c",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 6",
+      "id": "3c4bb147-5eb4-4791-acf1-8868e68ffdb3",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 7",
+      "id": "da6f1b6a-9c0e-4d4e-af99-0dabc6c73177",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 8",
+      "id": "2e311492-eab9-4c7b-ba54-4c289f8f1d52",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 9",
+      "id": "8db75f72-6a79-41ac-83e6-9331a917d252",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 10",
+      "id": "3931ade3-4a67-44e3-9878-52244b067fb4",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 11",
+      "id": "a785c506-fddb-4c35-8a10-50c8409ec93e",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 12",
+      "id": "1d722d94-b73c-44d8-b727-b516f32bbd57",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 13",
+      "id": "048d0e33-05ce-43b8-a59d-572aefda70d6",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 14",
+      "id": "89eefb74-513b-4794-8042-55457abb896b",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 15",
+      "id": "42d05447-784e-406a-8e53-8b27109ce048",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 16",
+      "id": "7268a630-b9d0-4bbf-bbda-675e6a503bc8",
+      "capacity": 50
+    },
+    {
+      "label": "E16 probe",
+      "id": "5767455a-494e-4532-97cb-d364c095559f",
+      "capacity": 50
+    },
+    {
+      "label": "E16 reg r5 t1 #1",
+      "id": "c328dc11-71f9-4cc3-9589-37e1ce61c43e",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r5 t1 #2",
+      "id": "385bebd9-56b8-430a-a46e-f09edad139cc",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r10 t1 #1",
+      "id": "bf60d3e0-92fe-4b67-85e3-e3238a8accec",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r10 t1 #2",
+      "id": "dd02e7c3-bc1d-4b99-a036-4b2141817e0c",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r10 t1 #3",
+      "id": "7b12de2d-4f64-4f47-9e73-e03313f2d68c",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r20 t1 #1",
+      "id": "1e19dae0-d247-4f10-9e2c-5d69c6878450",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r20 t1 #2",
+      "id": "ae78d3e2-6cc7-4f51-b382-d13214825c1a",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r20 t1 #3",
+      "id": "1f51ee4c-fe7f-45ad-b269-ddec6ce780f0",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r20 t1 #4",
+      "id": "beb25cf2-5826-466b-b510-f68d781d54c5",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r20 t1 #5",
+      "id": "0fce9003-91ee-44ee-9499-a421d96ae33b",
+      "capacity": 120
+    },
+    {
+      "label": "E16 reg r20 t1 #6",
+      "id": "ec567af3-9d4a-4f7f-8fc5-98f5bb37e13a",
+      "capacity": 120
+    }
+  ],
+  "http": {
+    "total": 1050,
+    "byStatus": {
+      "202": 1050
+    },
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "BACKLOG_DRAINED_NO_LOSS",
+      "name": "Every produced event reached every stage after the load ended",
+      "expected": "registration: accepted = confirmed = outbox = inbox; metadata: every revision in Kafka and the fence at the database revision",
+      "observed": "registration@5#1 acc 150/conf 150/outbox 150/inbox 150; metadata@5#1 updates 159, CDC 159, missing 0, fence = revision; registration@10#1 acc 300/conf 300/outbox 300/inbox 300; metadata@10#1 updates 309, CDC 309, missing 0, fence = revision; registration@20#1 acc 600/conf 600/outbox 600/inbox 600; metadata@20#1 updates 609, CDC 609, missing 0, fence = revision",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T23:24:44.789Z"
+    },
+    {
+      "id": "NO_DUPLICATE_EFFECT",
+      "name": "No duplicate effect",
+      "expected": "intents = distinct intents = confirmations; no duplicate active registration; no invalid or dead-lettered CDC record",
+      "observed": "registration@5#1 intents 150/150 distinct, duplicate active 0; metadata@5#1 invalid 0, dlt 0; registration@10#1 intents 300/300 distinct, duplicate active 0; metadata@10#1 invalid 0, dlt 0; registration@20#1 intents 600/600 distinct, duplicate active 0; metadata@20#1 invalid 0, dlt 0",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro); activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T23:24:44.789Z"
+    },
+    {
+      "id": "LAG_RETURNED",
+      "name": "Consumer lag and connector lag returned to about zero",
+      "expected": "both consumer groups at lag 0 and both slots below 1 MiB and active",
+      "observed": "registration@5#1 cache 0, notif 0, slot lag 8216/8216 B in 2 s; metadata@5#1 cache 0, notif 0, slot lag 1112/60472 B in 2 s; registration@10#1 cache 0, notif 0, slot lag 134648/134648 B in 2 s; metadata@10#1 cache 0, notif 0, slot lag 46744/229808 B in 2 s; registration@20#1 cache 0, notif 0, slot lag 27960/504672 B in 2 s; metadata@20#1 cache 0, notif 0, slot lag 2344/391528 B in 2 s",
+      "result": "PASS",
+      "source": "Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T23:24:44.789Z"
+    },
+    {
+      "id": "OFFERED_LOAD_DELIVERED",
+      "name": "The offered rate was delivered",
+      "expected": "0 dropped iterations, at most 2 % late starts, 0 errors",
+      "observed": "registration@5#1 dropped 0, late 0/150, max late 1.2 ms, errors 0; metadata@5#1 dropped 0, late 0/150, max late 2.2 ms, errors 0; registration@10#1 dropped 0, late 0/300, max late 3 ms, errors 0; metadata@10#1 dropped 0, late 0/300, max late 2.2 ms, errors 0; registration@20#1 dropped 0, late 0/600, max late 2.8 ms, errors 0; metadata@20#1 dropped 0, late 0/600, max late 2.4 ms, errors 0",
+      "result": "PASS",
+      "source": "lab open-loop generator",
+      "at": "2026-12-01T23:24:44.789Z"
+    },
+    {
+      "id": "SAFETY_LIMITS_RESPECTED",
+      "name": "The guard never fired",
+      "expected": "host load <= 14 and retained WAL <= 256 MiB in every unit",
+      "observed": "registration@5#1 peak load 2.25, retained 705 KiB; metadata@5#1 peak load 2.08, retained 444 KiB; registration@10#1 peak load 3.5, retained 3848 KiB; metadata@10#1 peak load 4.62, retained 1472 KiB; registration@20#1 peak load 5.48, retained 1628 KiB; metadata@20#1 peak load 5.37, retained 811 KiB",
+      "result": "PASS",
+      "source": "lab guard (uptime load, pg_replication_slots)",
+      "at": "2026-12-01T23:24:44.789Z"
+    },
+    {
+      "id": "FENCE_MONOTONIC",
+      "name": "The Redis fence ended at the database revision",
+      "expected": "fence = revision for every updated event",
+      "observed": "metadata@5#1 equal; metadata@10#1 equal; metadata@20#1 equal",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T23:24:44.789Z"
+    }
+  ],
+  "kpis": {
+    "httpAccepted": 2100,
+    "confirmedRegistrations": 1050,
+    "expectedLogicalEvents": 1050,
+    "committedOutboxRows": 1050,
+    "physicalKafkaRecords": 1050,
+    "uniqueLogicalEvents": 1050,
+    "inboxRows": 1050,
+    "businessEffects": 1050,
+    "duplicateDeliveries": 0,
+    "missingEvents": 0,
+    "dltRecords": 0,
+    "peakConsumerLag": 2,
+    "cdcCapturedEvents": 1077,
+    "fenceAdvancements": 1077
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T23:20:35.346Z",
+      "tMs": 4443,
+      "label": "plan: registration@5#1, metadata@5#1, registration@10#1, metadata@10#1, registration@20#1, metadata@20#1"
+    },
+    {
+      "at": "2026-12-01T23:21:15.675Z",
+      "tMs": 44772,
+      "label": "unit 1 registration@5 #1: accepted 150/150 (5.03/s), confirmed 150, outbox 150, inbox 150, e2e p50 115 ms p95 189 ms, drained 1.4 s, dropped 0, errors 0"
+    },
+    {
+      "at": "2026-12-01T23:21:57.758Z",
+      "tMs": 86855,
+      "label": "unit 2 metadata@5 #1: updates 159 (5.03/s), CDC records 159, applied 159, commit-to-Kafka p50 101 ms p95 171 ms, probe fence p50 121 ms, drained 1.4 s, missing revisions 0, dropped 0, errors 0"
+    },
+    {
+      "at": "2026-12-01T23:22:35.370Z",
+      "tMs": 124467,
+      "label": "unit 3 registration@10 #1: accepted 300/300 (10.03/s), confirmed 300, outbox 300, inbox 300, e2e p50 107 ms p95 176 ms, drained 1.1 s, dropped 0, errors 0"
+    },
+    {
+      "at": "2026-12-01T23:23:17.583Z",
+      "tMs": 166680,
+      "label": "unit 4 metadata@10 #1: updates 309 (10.03/s), CDC records 309, applied 309, commit-to-Kafka p50 103 ms p95 178 ms, probe fence p50 90.5 ms, drained 1 s, missing revisions 0, dropped 0, errors 0"
+    },
+    {
+      "at": "2026-12-01T23:24:00.611Z",
+      "tMs": 209708,
+      "label": "unit 5 registration@20 #1: accepted 600/600 (20/s), confirmed 600, outbox 600, inbox 600, e2e p50 111 ms p95 184 ms, drained 3.2 s, dropped 0, errors 0"
+    },
+    {
+      "at": "2026-12-01T23:24:42.861Z",
+      "tMs": 251958,
+      "label": "unit 6 metadata@20 #1: updates 609 (20/s), CDC records 609, applied 609, commit-to-Kafka p50 102 ms p95 165 ms, probe fence p50 122.5 ms, drained 1.2 s, missing revisions 0, dropped 0, errors 0"
+    }
+  ],
+  "observations": [
+    "unit 1 registration@5#1: host load 2.14 at start, 1.97 at end",
+    "unit 2 metadata@5#1: host load 1.97 at start, 2.15 at end",
+    "unit 3 registration@10#1: host load 2.15 at start, 2.94 at end",
+    "unit 4 metadata@10#1: host load 2.94 at start, 4.49 at end",
+    "unit 5 registration@20#1: host load 4.49 at start, 5.23 at end",
+    "unit 6 metadata@20#1: host load 5.23 at start, 4.85 at end",
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 2.15, 6.07, 11.9; at the end: 4.85, 5.17, 9.97.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796167225903,
+    "to": 1796167499976
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "Rates are deliberately modest and bounded (5 to 40 per second); this characterises one laptop, not capacity. No saturation point is claimed: the guard stops a unit when the host load exceeds 14 or the retained WAL exceeds 256 MiB.",
+    "The open-loop generator runs in the lab's Node process on the same machine, so its own scheduling delay is measured and reported (late starts) rather than hidden.",
+    "End-to-end registration latency is database-clock to database-clock (outbox created_at is the transaction's start time, a slight underestimate of the commit; inbox processed_at is the notification-service transaction's time); both databases live in one PostgreSQL server, so no clock offset applies.",
+    "Metadata commit-to-Kafka is the record timestamp (Kafka Connect's create time) minus Debezium's source.ts_ms; commit-to-fence under load is sampled by probes every three seconds (about 10 per unit), not measured for every update; the consumers' own mean (otc.cdc.latency.commit_to_fence) is reported as a mean only.",
+    "Consumer lag is sampled from Prometheus every two seconds (scrape interval 5 s) and confirmed with the Kafka CLI after the unit; the peak is therefore a lower bound.",
+    "Docker Desktop shares the laptop's CPU with other work; a trial that ran while the host load was above 8 is flagged."
+  ],
+  "measurementGaps": [],
+  "summary": "6/6 units; registration@5#1: 5.03/s accepted, e2e p95 189 ms; metadata@5#1: 5.03/s applied, commit-to-Kafka p95 171 ms; registration@10#1: 10.03/s accepted, e2e p95 176 ms; metadata@10#1: 10.03/s applied, commit-to-Kafka p95 178 ms; registration@20#1: 20/s accepted, e2e p95 184 ms; metadata@20#1: 20/s applied, commit-to-Kafka p95 165 ms",
+  "log": [
+    {
+      "t": 6,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 4 ms)"
+    },
+    {
+      "t": 6,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 4 ms)"
+    },
+    {
+      "t": 6,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 6,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 2012,
+      "level": "info",
+      "message": "streaming preflight (cache-cdc, outbox-cdc, notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 2030,
+      "level": "info",
+      "message": "run 20261201-152030-e16-302b (E16 Sustained throughput); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-0)"
+    },
+    {
+      "t": 2099,
+      "level": "info",
+      "message": "event \"E16 meta 1\" created (capacity 50)"
+    },
+    {
+      "t": 2152,
+      "level": "info",
+      "message": "event \"E16 meta 2\" created (capacity 50)"
+    },
+    {
+      "t": 2251,
+      "level": "info",
+      "message": "event \"E16 meta 3\" created (capacity 50)"
+    },
+    {
+      "t": 2356,
+      "level": "info",
+      "message": "event \"E16 meta 4\" created (capacity 50)"
+    },
+    {
+      "t": 2551,
+      "level": "info",
+      "message": "event \"E16 meta 5\" created (capacity 50)"
+    },
+    {
+      "t": 2738,
+      "level": "info",
+      "message": "event \"E16 meta 6\" created (capacity 50)"
+    },
+    {
+      "t": 2882,
+      "level": "info",
+      "message": "event \"E16 meta 7\" created (capacity 50)"
+    },
+    {
+      "t": 3066,
+      "level": "info",
+      "message": "event \"E16 meta 8\" created (capacity 50)"
+    },
+    {
+      "t": 3255,
+      "level": "info",
+      "message": "event \"E16 meta 9\" created (capacity 50)"
+    },
+    {
+      "t": 3350,
+      "level": "info",
+      "message": "event \"E16 meta 10\" created (capacity 50)"
+    },
+    {
+      "t": 3449,
+      "level": "info",
+      "message": "event \"E16 meta 11\" created (capacity 50)"
+    },
+    {
+      "t": 3599,
+      "level": "info",
+      "message": "event \"E16 meta 12\" created (capacity 50)"
+    },
+    {
+      "t": 3789,
+      "level": "info",
+      "message": "event \"E16 meta 13\" created (capacity 50)"
+    },
+    {
+      "t": 3891,
+      "level": "info",
+      "message": "event \"E16 meta 14\" created (capacity 50)"
+    },
+    {
+      "t": 3992,
+      "level": "info",
+      "message": "event \"E16 meta 15\" created (capacity 50)"
+    },
+    {
+      "t": 4090,
+      "level": "info",
+      "message": "event \"E16 meta 16\" created (capacity 50)"
+    },
+    {
+      "t": 4187,
+      "level": "info",
+      "message": "event \"E16 probe\" created (capacity 50)"
+    },
+    {
+      "t": 4443,
+      "level": "info",
+      "message": "users: 0 created, 100 reused"
+    },
+    {
+      "t": 4443,
+      "level": "info",
+      "message": "plan: registration@5#1, metadata@5#1, registration@10#1, metadata@10#1, registration@20#1, metadata@20#1"
+    },
+    {
+      "t": 4510,
+      "level": "info",
+      "message": "event \"E16 reg r5 t1 #1\" created (capacity 120)"
+    },
+    {
+      "t": 4691,
+      "level": "info",
+      "message": "event \"E16 reg r5 t1 #2\" created (capacity 120)"
+    },
+    {
+      "t": 44773,
+      "level": "info",
+      "message": "unit 1 registration@5 #1: accepted 150/150 (5.03/s), confirmed 150, outbox 150, inbox 150, e2e p50 115 ms p95 189 ms, drained 1.4 s, dropped 0, errors 0"
+    },
+    {
+      "t": 86855,
+      "level": "info",
+      "message": "unit 2 metadata@5 #1: updates 159 (5.03/s), CDC records 159, applied 159, commit-to-Kafka p50 101 ms p95 171 ms, probe fence p50 121 ms, drained 1.4 s, missing revisions 0, dropped 0, errors 0"
+    },
+    {
+      "t": 86888,
+      "level": "info",
+      "message": "event \"E16 reg r10 t1 #1\" created (capacity 120)"
+    },
+    {
+      "t": 87042,
+      "level": "info",
+      "message": "event \"E16 reg r10 t1 #2\" created (capacity 120)"
+    },
+    {
+      "t": 87154,
+      "level": "info",
+      "message": "event \"E16 reg r10 t1 #3\" created (capacity 120)"
+    },
+    {
+      "t": 124467,
+      "level": "info",
+      "message": "unit 3 registration@10 #1: accepted 300/300 (10.03/s), confirmed 300, outbox 300, inbox 300, e2e p50 107 ms p95 176 ms, drained 1.1 s, dropped 0, errors 0"
+    },
+    {
+      "t": 166680,
+      "level": "info",
+      "message": "unit 4 metadata@10 #1: updates 309 (10.03/s), CDC records 309, applied 309, commit-to-Kafka p50 103 ms p95 178 ms, probe fence p50 90.5 ms, drained 1 s, missing revisions 0, dropped 0, errors 0"
+    },
+    {
+      "t": 166713,
+      "level": "info",
+      "message": "event \"E16 reg r20 t1 #1\" created (capacity 120)"
+    },
+    {
+      "t": 166822,
+      "level": "info",
+      "message": "event \"E16 reg r20 t1 #2\" created (capacity 120)"
+    },
+    {
+      "t": 166921,
+      "level": "info",
+      "message": "event \"E16 reg r20 t1 #3\" created (capacity 120)"
+    },
+    {
+      "t": 167020,
+      "level": "info",
+      "message": "event \"E16 reg r20 t1 #4\" created (capacity 120)"
+    },
+    {
+      "t": 167122,
+      "level": "info",
+      "message": "event \"E16 reg r20 t1 #5\" created (capacity 120)"
+    },
+    {
+      "t": 167228,
+      "level": "info",
+      "message": "event \"E16 reg r20 t1 #6\" created (capacity 120)"
+    },
+    {
+      "t": 209708,
+      "level": "info",
+      "message": "unit 5 registration@20 #1: accepted 600/600 (20/s), confirmed 600, outbox 600, inbox 600, e2e p50 111 ms p95 184 ms, drained 3.2 s, dropped 0, errors 0"
+    },
+    {
+      "t": 251958,
+      "level": "info",
+      "message": "unit 6 metadata@20 #1: updates 609 (20/s), CDC records 609, applied 609, commit-to-Kafka p50 102 ms p95 165 ms, probe fence p50 122.5 ms, drained 1.2 s, missing revisions 0, dropped 0, errors 0"
+    }
+  ]
+}

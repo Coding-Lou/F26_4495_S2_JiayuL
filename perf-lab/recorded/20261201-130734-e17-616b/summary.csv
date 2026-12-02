@@ -1,0 +1,27 @@
+section,name,value,detail
+run,runId,20261201-130734-e17-616b,
+run,scenario,E17 Registration correctness under a messaging outage,
+run,status,PASS,
+run,startedAt,2026-12-01T21:07:34.762Z,
+run,durationMs,175442,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,httpAccepted,30,
+kpi,confirmedRegistrations,30,
+kpi,expectedLogicalEvents,30,
+kpi,committedOutboxRows,30,
+kpi,physicalKafkaRecords,30,
+kpi,uniqueLogicalEvents,30,
+kpi,inboxRows,30,
+kpi,businessEffects,30,
+kpi,duplicateDeliveries,0,
+kpi,missingEvents,0,
+kpi,recoverySeconds,130.1,
+http.byStatus,202,30,
+http.byStatus,409,5,
+invariant,REGISTRATION_WORKS_DURING_OUTAGE,PASS,"20 accepted and CONFIRMED in PostgreSQL | accepted 20, confirmed 20, seats_taken 20; join p95 19.1 ms; all confirmed 0.9 s after the first request | PostgreSQL (read-only role perf_ro); HTTP responses"
+invariant,NO_OVERSELL,PASS,"capacity 10 with 15 users: exactly 10 confirmed, seats_taken 10, 5 rejected | confirmed 10, seats_taken 10, accepted 10, rejected 5 | PostgreSQL (read-only role perf_ro)"
+invariant,NO_DUPLICATE_ACTIVE,PASS,"0 duplicate active rows in both events | phase A 0, phase B 0 | PostgreSQL (read-only role perf_ro)"
+invariant,OUTBOX_EVENT_FOR_EVERY_COMMIT,PASS,"20 rows after phase A, 30 after phase B, distinct registrations | phase A 20, phase B 10; whole table 463 -> 473 rows (growth during phase B 10) | PostgreSQL (read-only role perf_ro)"
+invariant,DOWNSTREAM_MISSING_DURING_OUTAGE,PASS,"Kafka has every record, the stopped consumer applied none | Kafka unique ids 30, inbox rows 0 | PostgreSQL notification_db (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,BACKLOG_DRAINED_NO_LOSS,PASS,"outbox ids = Kafka ids = inbox ids (30) | outbox 30, Kafka unique 30 (physical 30), inbox 30; caught up 130.1 s after the start calls; slot after: active, reserved | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)"
+invariant,NO_DUPLICATE_EFFECT,PASS,"intents = distinct intents = 30; projections 20 and 10 | intents 30 (30 distinct), projection rows 20 and 10 | PostgreSQL notification_db (read-only role perf_ro)"

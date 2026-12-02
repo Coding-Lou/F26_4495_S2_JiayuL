@@ -1,0 +1,550 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-114152-e09-960b",
+  "scenario": {
+    "id": "E09",
+    "key": "stale-out-of-order-invalidation",
+    "title": "Stale and out-of-order invalidation"
+  },
+  "startedAt": "2026-12-01T19:41:52.774Z",
+  "endedAt": "2026-12-01T19:42:05.051Z",
+  "durationMs": 12277,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        5.35,
+        4.74,
+        7.62
+      ],
+      "atEnd": [
+        5.1,
+        4.72,
+        7.56
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E09",
+    "pipelines": [
+      "cdc-cache"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "redis",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 5,
+      "fenceAdvancements": 3,
+      "staleRejected": 4
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency measured in this experiment"
+    },
+    "trace": [
+      {
+        "label": "record revision 10 (synthetic)",
+        "eventId": "5069595c-8902-4ae5-80c1-8963aecc43d7",
+        "notes": "outcome applied; handled by replica-2",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:54.400Z",
+            "source": "lab: record produced (lab-host clock)",
+            "note": "SYNTHETIC, produced by the lab"
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T19:41:54.400Z",
+            "source": "state endpoint poll after the record",
+            "note": "fence 10"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:41:54.400Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 10, L2 null",
+            "replica": "replica-1"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:41:54.400Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 10, L2 null",
+            "replica": "replica-2"
+          }
+        ]
+      },
+      {
+        "label": "record revision 12 (synthetic)",
+        "eventId": "5069595c-8902-4ae5-80c1-8963aecc43d7",
+        "notes": "outcome applied; handled by replica-2",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:56.070Z",
+            "source": "lab: record produced (lab-host clock)",
+            "note": "SYNTHETIC, produced by the lab"
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T19:41:56.070Z",
+            "source": "state endpoint poll after the record",
+            "note": "fence 12"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:41:56.070Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 12, L2 null",
+            "replica": "replica-1"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:41:56.070Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 12, L2 null",
+            "replica": "replica-2"
+          }
+        ]
+      },
+      {
+        "label": "record revision 11 (synthetic)",
+        "eventId": "5069595c-8902-4ae5-80c1-8963aecc43d7",
+        "notes": "outcome noop; handled by replica-2",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:57.611Z",
+            "source": "lab: record produced (lab-host clock)",
+            "note": "SYNTHETIC, produced by the lab"
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T19:41:57.611Z",
+            "source": "state endpoint poll after the record",
+            "note": "fence 12"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:41:57.611Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 12, L2 null",
+            "replica": "replica-1"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:41:57.611Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 12, L2 null",
+            "replica": "replica-2"
+          }
+        ]
+      },
+      {
+        "label": "record revision 12 (synthetic)",
+        "eventId": "5069595c-8902-4ae5-80c1-8963aecc43d7",
+        "notes": "outcome noop; handled by replica-2",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:41:59.345Z",
+            "source": "lab: record produced (lab-host clock)",
+            "note": "SYNTHETIC, produced by the lab"
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T19:41:59.345Z",
+            "source": "state endpoint poll after the record",
+            "note": "fence 12"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:41:59.345Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 12, L2 null",
+            "replica": "replica-1"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:41:59.345Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 12, L2 null",
+            "replica": "replica-2"
+          }
+        ]
+      },
+      {
+        "label": "record revision 13 (synthetic)",
+        "eventId": "5069595c-8902-4ae5-80c1-8963aecc43d7",
+        "notes": "outcome applied; handled by replica-2",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:42:01.155Z",
+            "source": "lab: record produced (lab-host clock)",
+            "note": "SYNTHETIC, produced by the lab"
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T19:42:01.155Z",
+            "source": "state endpoint poll after the record",
+            "note": "fence 13"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:42:01.155Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 13, L2 null",
+            "replica": "replica-1"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:42:01.155Z",
+            "source": "state endpoint poll",
+            "note": "L1 revision null, watermark 13, L2 null",
+            "replica": "replica-2"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:52.789Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:52.789Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:41:54.057Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "fence",
+        "unit": "revision",
+        "points": [
+          [
+            "2026-12-01T19:41:54.400Z",
+            10
+          ],
+          [
+            "2026-12-01T19:41:56.070Z",
+            12
+          ],
+          [
+            "2026-12-01T19:41:57.611Z",
+            12
+          ],
+          [
+            "2026-12-01T19:41:59.345Z",
+            12
+          ],
+          [
+            "2026-12-01T19:42:01.155Z",
+            13
+          ]
+        ],
+        "source": "replica lab state endpoint (l2.fence), polled after each record"
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "FENCE_SEQUENCE",
+        "expected": "10, 12, 12, 12, 13",
+        "observed": "10, 12, 12, 12, 13"
+      },
+      {
+        "id": "OUTCOMES",
+        "expected": "applied, applied, noop, noop, applied",
+        "observed": "applied, applied, noop, noop, applied"
+      },
+      {
+        "id": "FINAL_READ",
+        "expected": "stale rebuild rejected (DB revision 1 < fence 13); nothing below 13 cached",
+        "observed": "DB revision 1; stale rejections +4; lower revision held: false; read answered HTTP 200"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 5.35, 4.74, 7.62; at the end: 5.1, 4.72, 7.56.",
+      "Clock offset between the lab host and the activity-service JVM: -2 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E09 out of order",
+      "id": "5069595c-8902-4ae5-80c1-8963aecc43d7",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "ALL_PROCESSED",
+      "name": "Every synthetic record was handled",
+      "expected": "5 records handled, none dead-lettered",
+      "observed": "5/5 handled; dead-lettered or invalid: 0",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:42:04.977Z"
+    },
+    {
+      "id": "FENCE_MONOTONIC",
+      "name": "The fence never decreased",
+      "expected": "10, 12, 12, 12, 13",
+      "observed": "observed fence after each record: 10, 12, 12, 12, 13",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T19:42:04.977Z"
+    },
+    {
+      "id": "DUPLICATE_HARMLESS",
+      "name": "The duplicate 12 changed nothing",
+      "expected": "outcome noop, fence unchanged (12)",
+      "observed": "record 4 (12): noop, fence 12",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:42:04.977Z"
+    },
+    {
+      "id": "OLDER_IGNORED",
+      "name": "The older revision 11 was ignored",
+      "expected": "outcome noop, fence stays 12",
+      "observed": "record 3 (11): noop, fence 12",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:42:04.977Z"
+    },
+    {
+      "id": "NO_STATE_REGRESSION",
+      "name": "No rebuild repopulated a lower revision",
+      "expected": "the stale rebuild is rejected (DB revision 1 < fence 13); no layer holds a revision below 13",
+      "observed": "DB revision 1; read HTTP 200; stale rejections +4; L1/L2 hold a revision below 13: false",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta); Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T19:42:04.977Z"
+    }
+  ],
+  "kpis": {
+    "cdcCapturedEvents": 5,
+    "fenceAdvancements": 3,
+    "staleRejected": 4
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T19:41:56.068Z",
+      "tMs": 3294,
+      "label": "record 10: applied by replica-2; fence 10"
+    },
+    {
+      "at": "2026-12-01T19:41:57.610Z",
+      "tMs": 4836,
+      "label": "record 12: applied by replica-2; fence 12"
+    },
+    {
+      "at": "2026-12-01T19:41:59.342Z",
+      "tMs": 6568,
+      "label": "record 11: noop by replica-2; fence 12"
+    },
+    {
+      "at": "2026-12-01T19:42:01.152Z",
+      "tMs": 8378,
+      "label": "record 12: noop by replica-2; fence 12"
+    },
+    {
+      "at": "2026-12-01T19:42:02.749Z",
+      "tMs": 9975,
+      "label": "record 13: applied by replica-2; fence 13"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 5.35, 4.74, 7.62; at the end: 5.1, 4.72, 7.56.",
+    "Clock offset between the lab host and the activity-service JVM: -2 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796154107774,
+    "to": 1796154140051
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "SYNTHETIC records: the synthetic envelope has the shape of the real captured samples (deploy/event-driven/samples) but was produced by the lab, not by Debezium; the revision values 10..13 do not exist in the database (the real revision stays 1), which is exactly what makes the final stale-rebuild check meaningful.",
+    "Because the real revision is 1, this event's cache is unusable afterwards (the fence is 13): the event is synthetic and is cancelled at the end of the run.",
+    "The processing of a record is detected through the consumer's own counters (applied/noop/irrelevant), which also move for records of other events; another producer on the topic during the run can make the wait return early (the fence reading still decides the verdict)."
+  ],
+  "measurementGaps": [],
+  "summary": "fence 10, 12, 12, 12, 13; outcomes applied/applied/noop/noop/applied; stale rebuild rejections +4",
+  "log": [
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 9 ms)"
+    },
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 15 ms)"
+    },
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1283,
+      "level": "info",
+      "message": "streaming preflight (cache-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 1299,
+      "level": "info",
+      "message": "run 20261201-114152-e09-960b (E09 Stale and out-of-order invalidation); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -2 ms (+-0)"
+    },
+    {
+      "t": 1461,
+      "level": "info",
+      "message": "event \"E09 out of order\" created (capacity 50)"
+    },
+    {
+      "t": 3294,
+      "level": "info",
+      "message": "record 10: applied by replica-2; fence 10"
+    },
+    {
+      "t": 4836,
+      "level": "info",
+      "message": "record 12: applied by replica-2; fence 12"
+    },
+    {
+      "t": 6568,
+      "level": "info",
+      "message": "record 11: noop by replica-2; fence 12"
+    },
+    {
+      "t": 8378,
+      "level": "info",
+      "message": "record 12: noop by replica-2; fence 12"
+    },
+    {
+      "t": 9975,
+      "level": "info",
+      "message": "record 13: applied by replica-2; fence 13"
+    }
+  ]
+}

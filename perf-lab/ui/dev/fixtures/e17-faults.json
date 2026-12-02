@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "fixture": true,
+  "runId": "fixture-e17-faults",
+  "scenario": {
+    "id": "E17",
+    "key": "registration-with-kafka-down",
+    "title": "Registration correctness under faults"
+  },
+  "startedAt": "2026-12-01T10:00:00.000Z",
+  "endedAt": "2026-12-01T10:01:00.000Z",
+  "durationMs": 60000,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "0000000fixture",
+    "branch": "fixture",
+    "dirty": false
+  },
+  "app": {
+    "version": "fixture"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-demo",
+    "note": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: invented sample data, nothing was measured."
+  },
+  "config": {
+    "users": 60,
+    "downSeconds": 20
+  },
+  "kpis": {},
+  "samples": [],
+  "observations": [],
+  "grafana": {
+    "from": 1796119195000,
+    "to": 1796119275000
+  },
+  "limitations": [
+    "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: all numbers, timestamps and verdicts are invented to exercise the UI."
+  ],
+  "measurementGaps": [],
+  "summary": "Registrations kept confirming while Kafka was stopped; events flowed after recovery.",
+  "log": [
+    {
+      "t": 10,
+      "level": "info",
+      "message": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "OUTBOX_EVENT_FOR_EVERY_COMMIT",
+      "name": "Every committed registration has an outbox row",
+      "expected": "60 rows",
+      "observed": "60 rows",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    },
+    {
+      "id": "NO_OVERSELL",
+      "name": "No oversell",
+      "expected": "confirmed <= capacity",
+      "observed": "60 <= 100",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    },
+    {
+      "id": "BACKLOG_DRAINED_NO_LOSS",
+      "name": "Backlog drained",
+      "expected": "0 missing",
+      "observed": "0 missing",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    }
+  ],
+  "events": {
+    "experiment": "E17",
+    "pipelines": [
+      "both-modes",
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "inbox",
+      "redis"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": 60,
+      "redisAdmitted": 60,
+      "confirmedRegistrations": 60,
+      "expectedLogicalEvents": 60,
+      "committedOutboxRows": 60,
+      "physicalKafkaRecords": 60,
+      "uniqueLogicalEvents": 60,
+      "inboxRows": 60,
+      "businessEffects": 60,
+      "duplicateDeliveries": 0,
+      "missingEvents": 0,
+      "dltRecords": 0,
+      "peakConsumerLag": 0,
+      "recoverySeconds": 9.2,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": {
+        "n": 60,
+        "p50": 150,
+        "p95": 21000,
+        "p99": 21800,
+        "max": 22000
+      },
+      "semantics": "Each interval is bounded by two observed timestamps: commitToCdc = Debezium source.ts_ms minus the PostgreSQL row timestamp; cdcToKafka = Kafka record timestamp minus source.ts_ms; kafkaToConsumer and consumerToEffect use consumer-side timestamps. All clocks run on one host, so skew is small but not zero; negative values are shown, never clipped."
+    },
+    "trace": [
+      {
+        "label": "event-30 (committed while Kafka was down)",
+        "eventId": "0c4f9a1e-7b2d-4c5a-9d3e-000000018000",
+        "notes": "Outbox row written at commit; Debezium delivered it after recovery.",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T10:00:18.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T10:00:18.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "cdc_captured",
+            "at": "2026-12-01T10:00:18.038Z",
+            "source": "Debezium source.ts_ms",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T10:00:18.046Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "consumer_received",
+            "at": "2026-12-01T10:00:18.071Z",
+            "source": "consumer log line",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T10:00:18.078Z",
+            "source": "inbox_events.received_at",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T10:00:18.084Z",
+            "source": "inbox_events.processed_at",
+            "note": ""
+          },
+          {
+            "stage": "offset_ack",
+            "at": "2026-12-01T10:00:18.091Z",
+            "source": "consumer log line",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "kafka",
+        "timeline": [
+          {
+            "at": "2026-12-01T10:00:00.000Z",
+            "state": "running",
+            "observedBy": "Kafka AdminClient"
+          },
+          {
+            "at": "2026-12-01T10:00:15.000Z",
+            "state": "stopped",
+            "observedBy": "docker inspect"
+          },
+          {
+            "at": "2026-12-01T10:00:35.000Z",
+            "state": "recovered",
+            "observedBy": "Kafka AdminClient"
+          },
+          {
+            "at": "2026-12-01T10:00:38.000Z",
+            "state": "running",
+            "observedBy": "Kafka AdminClient"
+          }
+        ],
+        "note": ""
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T10:00:00.000Z",
+            "state": "running",
+            "observedBy": "Connect REST connector status"
+          },
+          {
+            "at": "2026-12-01T10:00:16.000Z",
+            "state": "degraded",
+            "observedBy": "Connect REST task status FAILED"
+          },
+          {
+            "at": "2026-12-01T10:00:44.000Z",
+            "state": "recovered",
+            "observedBy": "Connect REST connector status"
+          }
+        ],
+        "note": ""
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T10:00:00.000Z",
+            "state": "running",
+            "observedBy": "/actuator/health"
+          },
+          {
+            "at": "2026-12-01T10:00:17.000Z",
+            "state": "degraded",
+            "observedBy": "/actuator/health (Kafka unreachable)"
+          },
+          {
+            "at": "2026-12-01T10:00:46.000Z",
+            "state": "running",
+            "observedBy": "/actuator/health"
+          }
+        ],
+        "note": ""
+      },
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T10:00:00.000Z",
+            "state": "running",
+            "observedBy": "pg_isready"
+          }
+        ],
+        "note": ""
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T10:00:00.000Z",
+            "state": "running",
+            "observedBy": "Redis PING"
+          }
+        ],
+        "note": ""
+      }
+    ],
+    "series": [
+      {
+        "name": "consumerLag",
+        "unit": "records",
+        "source": "kafka-consumer-groups",
+        "points": [
+          [
+            "2026-12-01T10:00:00.000Z",
+            0
+          ],
+          [
+            "2026-12-01T10:00:14.000Z",
+            0
+          ],
+          [
+            "2026-12-01T10:00:36.000Z",
+            0
+          ],
+          [
+            "2026-12-01T10:00:46.000Z",
+            41
+          ],
+          [
+            "2026-12-01T10:00:52.000Z",
+            9
+          ],
+          [
+            "2026-12-01T10:00:58.000Z",
+            0
+          ]
+        ]
+      },
+      {
+        "name": "retainedWalBytes",
+        "unit": "bytes",
+        "source": "pg_replication_slots",
+        "points": [
+          [
+            "2026-12-01T10:00:00.000Z",
+            300
+          ],
+          [
+            "2026-12-01T10:00:16.000Z",
+            900
+          ],
+          [
+            "2026-12-01T10:00:30.000Z",
+            1800000
+          ],
+          [
+            "2026-12-01T10:00:44.000Z",
+            2600000
+          ],
+          [
+            "2026-12-01T10:00:52.000Z",
+            600
+          ]
+        ]
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "ADMISSION",
+        "expected": "60 confirmed while Kafka is down",
+        "observed": "60 confirmed"
+      }
+    ],
+    "faultInjection": [
+      {
+        "component": "kafka",
+        "action": "stop broker",
+        "at": "2026-12-01T10:00:15.000Z",
+        "mechanism": "docker stop (allowlisted)",
+        "recoveredAt": "2026-12-01T10:00:35.000Z"
+      },
+      {
+        "component": "debezium",
+        "action": "task fails after broker loss",
+        "at": "2026-12-01T10:00:16.000Z",
+        "mechanism": "observed consequence, not injected",
+        "recoveredAt": "2026-12-01T10:00:44.000Z"
+      }
+    ],
+    "observationWindow": null,
+    "alerts": [
+      {
+        "name": "KafkaBrokerDown",
+        "firedAt": "2026-12-01T10:00:22.000Z",
+        "resolvedAt": "2026-12-01T10:00:41.000Z",
+        "source": "Prometheus /api/v1/alerts"
+      },
+      {
+        "name": "KafkaConnectorDown",
+        "firedAt": "2026-12-01T10:00:23.000Z",
+        "resolvedAt": "2026-12-01T10:00:48.000Z",
+        "source": "Prometheus /api/v1/alerts"
+      }
+    ],
+    "notes": []
+  }
+}

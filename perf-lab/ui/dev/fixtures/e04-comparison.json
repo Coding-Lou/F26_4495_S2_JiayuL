@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "fixture": true,
+  "runId": "fixture-e04-comparison",
+  "scenario": {
+    "id": "E04",
+    "key": "inbox-vs-unsafe",
+    "title": "Duplicate event delivery"
+  },
+  "startedAt": "2026-12-01T10:00:00.000Z",
+  "endedAt": "2026-12-01T10:01:00.000Z",
+  "durationMs": 60000,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "0000000fixture",
+    "branch": "fixture",
+    "dirty": false
+  },
+  "app": {
+    "version": "fixture"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-demo",
+    "note": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: invented sample data, nothing was measured."
+  },
+  "config": {
+    "events": 100,
+    "duplicates": 10
+  },
+  "kpis": {},
+  "samples": [],
+  "observations": [],
+  "grafana": {
+    "from": 1796119195000,
+    "to": 1796119275000
+  },
+  "limitations": [
+    "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: all numbers, timestamps and verdicts are invented to exercise the UI."
+  ],
+  "measurementGaps": [],
+  "summary": "The inbox applied each event once; the unsafe baseline applied duplicates.",
+  "log": [
+    {
+      "t": 10,
+      "level": "info",
+      "message": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "NO_DUPLICATE_EFFECT",
+      "name": "No business effect is applied twice (inbox variant)",
+      "expected": "100 effects",
+      "observed": "100 effects",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    }
+  ],
+  "events": {
+    "experiment": "E04",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 100,
+      "committedOutboxRows": 100,
+      "physicalKafkaRecords": 110,
+      "uniqueLogicalEvents": 100,
+      "inboxRows": 100,
+      "businessEffects": 100,
+      "duplicateDeliveries": 10,
+      "missingEvents": 0,
+      "dltRecords": 0,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": {
+        "n": 110,
+        "p50": 9,
+        "p95": 20,
+        "p99": 30,
+        "max": 51
+      },
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "Each interval is bounded by two observed timestamps: commitToCdc = Debezium source.ts_ms minus the PostgreSQL row timestamp; cdcToKafka = Kafka record timestamp minus source.ts_ms; kafkaToConsumer and consumerToEffect use consumer-side timestamps. All clocks run on one host, so skew is small but not zero; negative values are shown, never clipped."
+    },
+    "trace": [],
+    "components": [],
+    "series": [],
+    "comparison": {
+      "title": "Inbox consumer vs unsafe no-inbox baseline",
+      "variants": [
+        {
+          "name": "inbox (default)",
+          "unsafeBaseline": false,
+          "metrics": {
+            "physicalRecords": 110,
+            "businessEffects": 100,
+            "duplicateEffects": 0,
+            "p95ConsumerToEffectMs": 20
+          }
+        },
+        {
+          "name": "UNSAFE_NO_INBOX",
+          "unsafeBaseline": true,
+          "metrics": {
+            "physicalRecords": 110,
+            "businessEffects": 110,
+            "duplicateEffects": 10,
+            "p95ConsumerToEffectMs": 14
+          }
+        }
+      ],
+      "verdictNote": "The unsafe baseline is faster by a few milliseconds and applies every duplicate. It exists only to show what the inbox prevents."
+    },
+    "expectedVsObserved": [
+      {
+        "id": "EFFECTS",
+        "expected": "inbox: 100; unsafe: not asserted",
+        "observed": "inbox: 100; unsafe: 110"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": []
+  }
+}

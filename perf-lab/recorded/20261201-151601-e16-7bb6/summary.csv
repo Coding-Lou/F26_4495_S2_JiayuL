@@ -1,0 +1,28 @@
+section,name,value,detail
+run,runId,20261201-151601-e16-7bb6,
+run,scenario,E16 Sustained throughput,
+run,status,PASS,
+run,startedAt,2026-12-01T23:16:01.846Z,
+run,durationMs,252862,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,httpAccepted,2100,
+kpi,confirmedRegistrations,1050,
+kpi,expectedLogicalEvents,1050,
+kpi,committedOutboxRows,1050,
+kpi,physicalKafkaRecords,1050,
+kpi,uniqueLogicalEvents,1050,
+kpi,inboxRows,1050,
+kpi,businessEffects,1050,
+kpi,duplicateDeliveries,0,
+kpi,missingEvents,0,
+kpi,dltRecords,0,
+kpi,peakConsumerLag,0,
+kpi,cdcCapturedEvents,1077,
+kpi,fenceAdvancements,1077,
+http.byStatus,202,1050,
+invariant,BACKLOG_DRAINED_NO_LOSS,PASS,"registration: accepted = confirmed = outbox = inbox; metadata: every revision in Kafka and the fence at the database revision | registration@5#1 acc 150/conf 150/outbox 150/inbox 150; metadata@5#1 updates 159, CDC 159, missing 0, fence = revision; registration@10#1 acc 300/conf 300/outbox 300/inbox 300; metadata@10#1 updates 309, CDC 309, missing 0, fence = revision; registration@20#1 acc 600/conf 600/outbox 600/inbox 600; metadata@20#1 updates 609, CDC 609, missing 0, fence = revision | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)"
+invariant,NO_DUPLICATE_EFFECT,PASS,"intents = distinct intents = confirmations; no duplicate active registration; no invalid or dead-lettered CDC record | registration@5#1 intents 150/150 distinct, duplicate active 0; metadata@5#1 invalid 0, dlt 0; registration@10#1 intents 300/300 distinct, duplicate active 0; metadata@10#1 invalid 0, dlt 0; registration@20#1 intents 600/600 distinct, duplicate active 0; metadata@20#1 invalid 0, dlt 0 | PostgreSQL notification_db (read-only role perf_ro); activity-service lab state and application meters (per-replica before/after delta)"
+invariant,LAG_RETURNED,PASS,"both consumer groups at lag 0 and both slots below 1 MiB and active | registration@5#1 cache 0, notif 0, slot lag 105952/55320 B in 2 s; metadata@5#1 cache 0, notif 0, slot lag 277208/490104 B in 2 s; registration@10#1 cache 0, notif 0, slot lag 34832/34832 B in 2 s; metadata@10#1 cache 0, notif 0, slot lag 1024/132072 B in 2 s; registration@20#1 cache 0, notif 0, slot lag 525640/419360 B in 2 s; metadata@20#1 cache 0, notif 0, slot lag 1024/340744 B in 2 s | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL (read-only role perf_ro)"
+invariant,OFFERED_LOAD_DELIVERED,PASS,"0 dropped iterations, at most 2 % late starts, 0 errors | registration@5#1 dropped 0, late 0/150, max late 1.9 ms, errors 0; metadata@5#1 dropped 0, late 0/150, max late 1.2 ms, errors 0; registration@10#1 dropped 0, late 0/300, max late 1.6 ms, errors 0; metadata@10#1 dropped 0, late 0/300, max late 1.8 ms, errors 0; registration@20#1 dropped 0, late 0/600, max late 1.4 ms, errors 0; metadata@20#1 dropped 0, late 0/600, max late 1.8 ms, errors 0 | lab open-loop generator"
+invariant,SAFETY_LIMITS_RESPECTED,PASS,"host load <= 14 and retained WAL <= 256 MiB in every unit | registration@5#1 peak load 4.81, retained 2043 KiB; metadata@5#1 peak load 3.5, retained 1667 KiB; registration@10#1 peak load 2.92, retained 1468 KiB; metadata@10#1 peak load 3.56, retained 1210 KiB; registration@20#1 peak load 2.85, retained 2020 KiB; metadata@20#1 peak load 2.48, retained 2186 KiB | lab guard (uptime load, pg_replication_slots)"
+invariant,FENCE_MONOTONIC,PASS,"fence = revision for every updated event | metadata@5#1 equal; metadata@10#1 equal; metadata@20#1 equal | Replica lab state endpoint (L1, L2, fence)"

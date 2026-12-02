@@ -1,0 +1,395 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-120741-e14-c601",
+  "scenario": {
+    "id": "E14",
+    "key": "outbox-vs-dual-write",
+    "title": "Transactional outbox versus direct dual write"
+  },
+  "startedAt": "2026-12-01T20:07:41.817Z",
+  "endedAt": "2026-12-01T20:08:01.519Z",
+  "durationMs": 19702,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        5,
+        3.84,
+        4.14
+      ],
+      "atEnd": [
+        5.06,
+        3.93,
+        4.16
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "count": 60,
+    "failEveryNth": 5,
+    "waitSec": 45,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E14",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka"
+    ],
+    "variant": "comparison",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 60,
+      "committedOutboxRows": 60,
+      "physicalKafkaRecords": 60,
+      "uniqueLogicalEvents": 60,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": 0,
+      "missingEvents": 0,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency measured: this experiment compares which committed changes got an event."
+    },
+    "trace": [
+      {
+        "label": "direct dual write (UNSAFE)",
+        "eventId": "667a0a34-fcac-451f-b269-d67a7325a3a4",
+        "notes": "first committed-but-never-published change",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T20:07:44.885Z",
+            "source": "lab: end of the dual-write call (lab-host clock)",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": null,
+            "source": "unavailable",
+            "note": "no record exists for this change"
+          }
+        ]
+      },
+      {
+        "label": "outbox variant",
+        "eventId": "4bb1df46-2584-4837-b284-9dfd67ab7109",
+        "notes": "a change whose post-commit failure was injected",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T20:07:44.933Z",
+            "source": "lab: end of the outbox-variant call (lab-host clock)",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T20:07:44.933Z",
+            "source": "registration_domain_outbox (committed with the business row)",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T20:07:44.997Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:07:41.835Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:07:41.835Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:07:42.278Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [],
+    "comparison": {
+      "title": "Direct dual write versus transactional outbox with Debezium (same N, same injected failure)",
+      "variants": [
+        {
+          "name": "direct-dual-write",
+          "unsafeBaseline": true,
+          "metrics": {
+            "committedBusinessChanges": 60,
+            "downstreamEvents": 48,
+            "missing": 12,
+            "injectedFailures": 12,
+            "physicalKafkaRecords": 48,
+            "topic": "events.LabDirect"
+          }
+        },
+        {
+          "name": "outbox+debezium",
+          "unsafeBaseline": false,
+          "metrics": {
+            "committedBusinessChanges": 60,
+            "downstreamEvents": 60,
+            "missing": 0,
+            "injectedFailures": 12,
+            "outboxRows": 60,
+            "physicalKafkaRecords": 60,
+            "topic": "events.LabOutbox"
+          }
+        }
+      ],
+      "verdictNote": "N = 60, failure after commit every 5-th change. The unsafe direct baseline committed 60 changes and delivered 48: 12 committed change(s) have no event at all. The transactional outbox committed 60 and delivered 60: 0 missing. The failure happens after the commit in both variants; only the outbox variant has a durable record of the intent to publish."
+    },
+    "expectedVsObserved": [
+      {
+        "id": "DIRECT",
+        "expected": "committed 60, delivered 48, missing 12",
+        "observed": "committed 60, delivered 48, missing 12 (endpoint reported 12); the missing ids equal the skipped ids"
+      },
+      {
+        "id": "OUTBOX",
+        "expected": "committed 60, delivered 60, missing 0",
+        "observed": "committed 60, delivered 60, missing 0; outbox rows 60; physical records 60"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": {
+      "seconds": 5,
+      "reason": "bounded wait for Debezium to deliver the outbox variant's rows to events.LabOutbox (stops early once the topic holds every row)"
+    },
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 5, 3.84, 4.14; at the end: 5.06, 3.93, 4.16.",
+      "Clock offset between the lab host and the activity-service JVM: 0 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "SAME_WORKLOAD",
+      "name": "Both variants committed the same number of business changes",
+      "expected": "60 rows each",
+      "observed": "direct 60, outbox 60",
+      "result": "PASS",
+      "source": "PostgreSQL perflab_e14_business (read-only role)",
+      "at": "2026-12-01T20:08:01.493Z"
+    },
+    {
+      "id": "DIRECT_LOSES_EXACTLY_THE_SKIPPED",
+      "name": "The unsafe baseline lost exactly the skipped events",
+      "expected": "missing = 12 (floor(N / K)) and the ids equal the ids the baseline skipped",
+      "observed": "missing 12; ids equal the skipped ids; 0 unexpected key(s) on the topic",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:08:01.493Z"
+    },
+    {
+      "id": "OUTBOX_LOSES_NONE",
+      "name": "The outbox variant lost none",
+      "expected": "every committed change has a record on events.LabOutbox",
+      "observed": "missing 0 of 60 after 5 s",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:08:01.493Z"
+    },
+    {
+      "id": "OUTBOX_EVENT_FOR_EVERY_COMMIT",
+      "name": "One committed outbox row per business change",
+      "expected": "60 outbox rows",
+      "observed": "60 outbox rows for 60 changes",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T20:08:01.493Z"
+    },
+    {
+      "id": "UNSAFE_BASELINE_CONFINED",
+      "name": "The unsafe baseline stays inside the lab",
+      "expected": "events.LabDirect only; the comparison flags it unsafeBaseline",
+      "observed": "direct records 48 on events.LabDirect; flagged: true",
+      "result": "PASS",
+      "source": "lab endpoint, result",
+      "at": "2026-12-01T20:08:01.493Z"
+    }
+  ],
+  "kpis": {
+    "expectedLogicalEvents": 60,
+    "committedOutboxRows": 60,
+    "physicalKafkaRecords": 60,
+    "uniqueLogicalEvents": 60,
+    "duplicateDeliveries": 0,
+    "missingEvents": 0
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T20:07:44.885Z",
+      "tMs": 3068,
+      "label": "direct dual write: HTTP 200; committed 60, sent 48, committed but never sent 12"
+    },
+    {
+      "at": "2026-12-01T20:07:44.933Z",
+      "tMs": 3116,
+      "label": "outbox variant: HTTP 200; committed 60, outbox rows 60, failure injected after commit 12"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 5, 3.84, 4.14; at the end: 5.06, 3.93, 4.16.",
+    "Clock offset between the lab host and the activity-service JVM: 0 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796155656817,
+    "to": 1796155696519
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "THE DIRECT DUAL WRITE IS AN UNSAFE LAB-ONLY BASELINE: it exists behind activity.perf-lab.enabled, writes only the lab table perflab_e14_business and events.LabDirect, and is never used by the product. The 'crash' is simulated by skipping the publish after the commit (the same observable result as a process death at that instant); a real crash is E05/E06 for the consumer side.",
+    "Both variants run sequentially on one replica, so they do not contend with each other; the comparison is about correctness (which committed change got an event), not about latency or throughput.",
+    "'Delivered' means a record with the change's id as key exists on the topic after a bounded wait of `waitSec` seconds; a Debezium that is slower than the wait would make the outbox variant look lossy (that would be reported as INCONCLUSIVE evidence of delay when the topic is still growing, not as PASS).",
+    "Lab outbox rows (aggregate type LabOutbox) stay in registration_domain_outbox until the retention cleanup; they are routed to events.LabOutbox and never reach events.Registration, so no downstream consumer sees them."
+  ],
+  "measurementGaps": [],
+  "summary": "N=60, every 5th fails: direct baseline (UNSAFE) committed 60, delivered 48, MISSING 12; outbox committed 60, delivered 60, MISSING 0",
+  "log": [
+    {
+      "t": 18,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 3 ms)"
+    },
+    {
+      "t": 18,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 11 ms)"
+    },
+    {
+      "t": 18,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 18,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 461,
+      "level": "info",
+      "message": "streaming preflight (outbox-cdc): streaming (attempt 1)"
+    },
+    {
+      "t": 499,
+      "level": "info",
+      "message": "run 20261201-120741-e14-c601 (E14 Transactional outbox versus direct dual write); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: 0 ms (+-1)"
+    },
+    {
+      "t": 3068,
+      "level": "info",
+      "message": "direct dual write: HTTP 200; committed 60, sent 48, committed but never sent 12"
+    },
+    {
+      "t": 3116,
+      "level": "info",
+      "message": "outbox variant: HTTP 200; committed 60, outbox rows 60, failure injected after commit 12"
+    }
+  ]
+}

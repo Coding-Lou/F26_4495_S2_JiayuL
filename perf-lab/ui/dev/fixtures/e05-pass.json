@@ -1,0 +1,402 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "fixture": true,
+  "runId": "fixture-e05-pass",
+  "scenario": {
+    "id": "E05",
+    "key": "crash-after-commit",
+    "title": "Consumer crash after commit, before ack"
+  },
+  "startedAt": "2026-12-01T10:00:00.000Z",
+  "endedAt": "2026-12-01T10:01:00.000Z",
+  "durationMs": 60000,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "0000000fixture",
+    "branch": "fixture",
+    "dirty": false
+  },
+  "app": {
+    "version": "fixture"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-demo",
+    "note": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: invented sample data, nothing was measured."
+  },
+  "config": {
+    "events": 100,
+    "killAfter": 40
+  },
+  "kpis": {
+    "confirmed": 100
+  },
+  "samples": [],
+  "observations": [],
+  "grafana": {
+    "from": 1796119195000,
+    "to": 1796119275000
+  },
+  "limitations": [
+    "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: all numbers, timestamps and verdicts are invented to exercise the UI."
+  ],
+  "measurementGaps": [],
+  "summary": "100 logical events, 104 physical records, 100 inbox rows, 100 effects, 4 duplicates rejected.",
+  "log": [
+    {
+      "t": 10,
+      "level": "info",
+      "message": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "OUTBOX_EVENT_FOR_EVERY_COMMIT",
+      "name": "Every committed registration has an outbox row",
+      "expected": "100 outbox rows",
+      "observed": "100 outbox rows",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    },
+    {
+      "id": "NO_DUPLICATE_EFFECT",
+      "name": "No business effect is applied twice",
+      "expected": "100 effects for 100 events",
+      "observed": "100 effects",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    },
+    {
+      "id": "BACKLOG_DRAINED_NO_LOSS",
+      "name": "Backlog drained, nothing lost",
+      "expected": "0 missing, lag 0",
+      "observed": "0 missing, lag 0",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    }
+  ],
+  "events": {
+    "experiment": "E05",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": 100,
+      "redisAdmitted": 100,
+      "confirmedRegistrations": 100,
+      "expectedLogicalEvents": 100,
+      "committedOutboxRows": 100,
+      "physicalKafkaRecords": 104,
+      "uniqueLogicalEvents": 100,
+      "inboxRows": 100,
+      "businessEffects": 100,
+      "duplicateDeliveries": 4,
+      "missingEvents": 0,
+      "dltRecords": 0,
+      "peakConsumerLag": 38,
+      "recoverySeconds": 11.4,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": {
+        "n": 100,
+        "p50": 41,
+        "p95": 88,
+        "p99": 130,
+        "max": 210
+      },
+      "cdcToKafka": {
+        "n": 100,
+        "p50": 8,
+        "p95": 19,
+        "p99": 27,
+        "max": 40
+      },
+      "kafkaToConsumer": {
+        "n": 100,
+        "p50": 24,
+        "p95": 61,
+        "p99": 95,
+        "max": 180
+      },
+      "consumerToEffect": {
+        "n": 100,
+        "p50": 9,
+        "p95": 21,
+        "p99": 33,
+        "max": 52
+      },
+      "commitToFence": null,
+      "endToEnd": {
+        "n": 100,
+        "p50": 88,
+        "p95": 190,
+        "p99": 290,
+        "max": 11400
+      },
+      "semantics": "Each interval is bounded by two observed timestamps: commitToCdc = Debezium source.ts_ms minus the PostgreSQL row timestamp; cdcToKafka = Kafka record timestamp minus source.ts_ms; kafkaToConsumer and consumerToEffect use consumer-side timestamps. All clocks run on one host, so skew is small but not zero; negative values are shown, never clipped."
+    },
+    "trace": [
+      {
+        "label": "event-1 (normal)",
+        "eventId": "0c4f9a1e-7b2d-4c5a-9d3e-000000012000",
+        "notes": "",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T10:00:12.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T10:00:12.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "cdc_captured",
+            "at": "2026-12-01T10:00:12.038Z",
+            "source": "Debezium source.ts_ms",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T10:00:12.046Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "consumer_received",
+            "at": "2026-12-01T10:00:12.071Z",
+            "source": "consumer log line",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T10:00:12.078Z",
+            "source": "inbox_events.received_at",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T10:00:12.084Z",
+            "source": "inbox_events.processed_at",
+            "note": ""
+          },
+          {
+            "stage": "offset_ack",
+            "at": "2026-12-01T10:00:12.091Z",
+            "source": "consumer log line",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "label": "event-41 (redelivered after crash)",
+        "eventId": "0c4f9a1e-7b2d-4c5a-9d3e-000000020000",
+        "notes": "Delivered twice: the first attempt committed, the process halted before the ack.",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T10:00:20.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T10:00:20.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "cdc_captured",
+            "at": "2026-12-01T10:00:20.038Z",
+            "source": "Debezium source.ts_ms",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T10:00:20.046Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "consumer_received",
+            "at": "2026-12-01T10:00:20.071Z",
+            "source": "consumer log line",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T10:00:20.078Z",
+            "source": "inbox_events.received_at",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T10:00:20.084Z",
+            "source": "inbox_events.processed_at",
+            "note": ""
+          },
+          {
+            "stage": "offset_ack",
+            "at": "2026-12-01T10:00:20.091Z",
+            "source": "consumer log line",
+            "note": ""
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": "2026-12-01T10:00:20.140Z",
+            "source": "counter delta",
+            "note": "1 duplicate delivery rejected by the inbox primary key"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T10:00:00.000Z",
+            "state": "running",
+            "observedBy": "/actuator/health"
+          },
+          {
+            "at": "2026-12-01T10:00:20.000Z",
+            "state": "stopped",
+            "observedBy": "docker inspect (exit code 137)"
+          },
+          {
+            "at": "2026-12-01T10:00:31.400Z",
+            "state": "recovered",
+            "observedBy": "/actuator/health"
+          },
+          {
+            "at": "2026-12-01T10:00:34.000Z",
+            "state": "running",
+            "observedBy": "/actuator/health"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "kafka",
+        "timeline": [
+          {
+            "at": "2026-12-01T10:00:00.000Z",
+            "state": "running",
+            "observedBy": "Kafka AdminClient describeCluster"
+          }
+        ],
+        "note": ""
+      }
+    ],
+    "series": [
+      {
+        "name": "consumerLag",
+        "unit": "records",
+        "source": "kafka-consumer-groups",
+        "points": [
+          [
+            "2026-12-01T10:00:00.000Z",
+            0
+          ],
+          [
+            "2026-12-01T10:00:10.000Z",
+            4
+          ],
+          [
+            "2026-12-01T10:00:20.000Z",
+            12
+          ],
+          [
+            "2026-12-01T10:00:26.000Z",
+            38
+          ],
+          [
+            "2026-12-01T10:00:32.000Z",
+            21
+          ],
+          [
+            "2026-12-01T10:00:38.000Z",
+            3
+          ],
+          [
+            "2026-12-01T10:00:44.000Z",
+            0
+          ],
+          [
+            "2026-12-01T10:01:00.000Z",
+            0
+          ]
+        ]
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "EVT_COUNT",
+        "expected": "100 unique logical events",
+        "observed": "100 unique logical events"
+      },
+      {
+        "id": "EFFECT_COUNT",
+        "expected": "100 business effects",
+        "observed": "100 business effects"
+      },
+      {
+        "id": "DUPLICATES",
+        "expected": ">= 0 duplicate deliveries tolerated",
+        "observed": "4 duplicates, 0 applied"
+      }
+    ],
+    "faultInjection": [
+      {
+        "component": "consumer",
+        "action": "halt after commit, before ack",
+        "at": "2026-12-01T10:00:20.000Z",
+        "mechanism": "Runtime.halt(137) via lab endpoint",
+        "recoveredAt": "2026-12-01T10:00:31.400Z"
+      }
+    ],
+    "observationWindow": null,
+    "alerts": [
+      {
+        "name": "ConsumerLagHigh",
+        "firedAt": "2026-12-01T10:00:27.000Z",
+        "resolvedAt": "2026-12-01T10:00:39.000Z",
+        "source": "Prometheus /api/v1/alerts"
+      }
+    ],
+    "notes": [
+      "Fixture note: the first attempt of event-41 committed before the halt."
+    ]
+  }
+}

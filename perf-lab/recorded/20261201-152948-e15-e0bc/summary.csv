@@ -1,0 +1,16 @@
+section,name,value,detail
+run,runId,20261201-152948-e15-e0bc,
+run,scenario,E15 Polling relay versus CDC,
+run,status,INCONCLUSIVE,
+run,startedAt,2026-12-01T23:29:48.577Z,
+run,durationMs,603039,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,expectedLogicalEvents,900,
+kpi,cdcCapturedEvents,450,
+kpi,fenceAdvancements,900,
+invariant,MODES_EFFECTIVE,PASS,"relay blocks: relay processed >= updates and no CDC consumer; CDC blocks: CDC processed >= updates | block 1 OUTBOX_RELAY: relay 150, cdc 0, pubsub 300, consumer absent; block 2 CDC: relay 0, cdc 150, pubsub 300, consumer present; block 3 OUTBOX_RELAY: relay 150, cdc 0, pubsub 300, consumer absent; block 4 CDC: relay 0, cdc 150, pubsub 300, consumer present; block 5 OUTBOX_RELAY: relay 150, cdc 0, pubsub 300, consumer absent; block 6 CDC: relay 0, cdc 150, pubsub 300, consumer present | activity-service lab state and application meters (per-replica before/after delta)"
+invariant,ALL_UPDATES_CONVERGED,PASS,"no timeout, no warm-up failure | 900/900 converged, 0 with a cold L1 at the commit | Replica lab state endpoint (L1, L2, fence)"
+invariant,SAME_METHOD,PASS,"150 measured updates in every block, 6 events, 2 replicas | updates per block 150, 150, 150, 150, 150, 150; events 6; replicas 2 | lab configuration"
+invariant,POLLING_STATEMENTS_MEASURED,PASS,"pg_stat counters read before and after every block | block 1 OUTBOX_RELAY: scans 928, commits 2001 in 79 s; block 2 CDC: scans 8, commits 1166 in 83.7 s; block 3 OUTBOX_RELAY: scans 957, commits 1967 in 81.1 s; block 4 CDC: scans 8, commits 1220 in 83.5 s; block 5 OUTBOX_RELAY: scans 923, commits 1893 in 78.5 s; block 6 CDC: scans 8, commits 1179 in 82.6 s | PostgreSQL (read-only role perf_ro)"
+invariant,LATENCY_DIFFERENCE_RESOLVED,INCONCLUSIVE,"bootstrap 95 % interval of the median difference excludes 0, Mann-Whitney p < 0.01, same sign in every pair | Not statistically meaningful on both headline metrics: fenceMs: the bootstrap interval of the median difference contains 0; otherMs: the bootstrap interval of the median difference contains 0. | lab statistics over the pooled samples of both modes"
+invariant,MODE_RESTORED,PASS,"both replicas CDC with a consumer, group with members, connector slots active | replicas: replica-1 CDC+consumer, replica-2 CDC+consumer; streaming yes | activity-service lab state and application meters (per-replica before/after delta); Kafka Connect REST"

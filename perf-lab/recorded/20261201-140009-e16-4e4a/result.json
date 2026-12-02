@@ -1,0 +1,539 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-140009-e16-4e4a",
+  "scenario": {
+    "id": "E16",
+    "key": "sustained-throughput",
+    "title": "Sustained throughput"
+  },
+  "startedAt": "2026-12-01T22:00:09.868Z",
+  "endedAt": "2026-12-01T22:06:41.112Z",
+  "durationMs": 391244,
+  "status": "INCONCLUSIVE",
+  "verdict": "INCONCLUSIVE",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:ac83268a3934",
+        "created": "2026-12-01T21:36:51.883328918Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        7.1,
+        14.7,
+        15.3
+      ],
+      "atEnd": [
+        14.71,
+        15.99,
+        16.28
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "workload": "both",
+    "rates": "5",
+    "durationSec": 30,
+    "trials": 1,
+    "users": 100,
+    "pool": 8,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E16",
+    "pipelines": [
+      "cdc-cache",
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "redis",
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "inbox",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": 0,
+      "redisAdmitted": null,
+      "confirmedRegistrations": 0,
+      "expectedLogicalEvents": 0,
+      "committedOutboxRows": 0,
+      "physicalKafkaRecords": 0,
+      "uniqueLogicalEvents": 0,
+      "inboxRows": 0,
+      "businessEffects": 0,
+      "duplicateDeliveries": 0,
+      "missingEvents": 0,
+      "dltRecords": 0,
+      "peakConsumerLag": 0,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 0,
+      "fenceAdvancements": 0,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "Per-unit figures are in comparison.units. endToEnd shows the LAST registration unit's outbox created_at -> inbox processed_at (database clocks of one PostgreSQL server); commitToFence shows the LAST metadata unit's probe updates (lab polling of the Redis fence, clock-offset corrected). Every unit's own percentiles, with n, are in the comparison table."
+    },
+    "trace": [],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:00:09.895Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:00:09.895Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:00:15.716Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          },
+          {
+            "at": "2026-12-01T22:00:15.716Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          },
+          {
+            "at": "2026-12-01T22:06:39.811Z",
+            "state": "unknown",
+            "observedBy": "slot dbz_cache_slot: not readable"
+          },
+          {
+            "at": "2026-12-01T22:06:39.811Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:00:15.716Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T22:00:15.716Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T22:06:39.811Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T22:06:39.811Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [],
+    "comparison": {
+      "title": "Sustained throughput by workload and offered rate (range over trials)",
+      "variants": [],
+      "units": [
+        {
+          "unit": "registration@5#1",
+          "index": 1,
+          "loadAtStart": 15.44,
+          "loadAtEnd": null,
+          "skipped": "host load 15.44 stayed above 14",
+          "aborted": null,
+          "error": null,
+          "summary": null,
+          "gen": null,
+          "rates": null,
+          "e2e": null,
+          "http": null,
+          "final": null,
+          "peaks": null,
+          "db": null,
+          "containers": null,
+          "counts": {},
+          "ok": null
+        },
+        {
+          "unit": "metadata@5#1",
+          "index": 2,
+          "loadAtStart": 7.72,
+          "loadAtEnd": null,
+          "skipped": null,
+          "aborted": null,
+          "error": "psql: WARNING:  terminating connection because of crash of another server process",
+          "summary": null,
+          "gen": null,
+          "rates": null,
+          "e2e": null,
+          "http": null,
+          "final": null,
+          "peaks": null,
+          "db": null,
+          "containers": null,
+          "counts": {},
+          "ok": null
+        }
+      ],
+      "verdictNote": "Throughput and latency figures are measurements of this machine under the stated load; the verdict rests on the invariants only."
+    },
+    "expectedVsObserved": [],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "unit 1 registration@5#1: host load 15.44 at start, ? at end; SKIPPED (host load 15.44 stayed above 14)",
+      "unit 2 metadata@5#1: host load 7.72 at start, ? at end; ERROR (psql: WARNING:  terminating connection because of crash of another server process)",
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 7.1, 14.7, 15.3; at the end: 14.71, 15.99, 16.28.",
+      "Clock offset between the lab host and the activity-service JVM: 0 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E16 meta 1",
+      "id": "6e54c777-5f6a-4541-a4ad-8652dceaf826",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 2",
+      "id": "1327aa4c-e34d-48e3-a5b5-f0eb406282d7",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 3",
+      "id": "8237759b-a76c-477f-b0a2-a96809e6f116",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 4",
+      "id": "049bcb7d-79b5-4d91-9316-caf1cf68ffc4",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 5",
+      "id": "8257f2e3-17be-438f-b2ee-5a19cd47f090",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 6",
+      "id": "36671417-747b-44bb-aae4-753ed8f6dd3f",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 7",
+      "id": "713aebae-6d01-418a-bff1-08c323c42172",
+      "capacity": 50
+    },
+    {
+      "label": "E16 meta 8",
+      "id": "2a5f72a4-b00f-424c-93cb-6ee2dcf8fe29",
+      "capacity": 50
+    },
+    {
+      "label": "E16 probe",
+      "id": "2226d530-4085-4949-b7b5-f8ee924c3e9c",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "BACKLOG_DRAINED_NO_LOSS",
+      "name": "Every produced event reached every stage after the load ended",
+      "expected": "registration: accepted = confirmed = outbox = inbox; metadata: every revision in Kafka and the fence at the database revision",
+      "observed": "",
+      "result": "INCONCLUSIVE",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T22:06:39.939Z"
+    },
+    {
+      "id": "NO_DUPLICATE_EFFECT",
+      "name": "No duplicate effect",
+      "expected": "intents = distinct intents = confirmations; no duplicate active registration; no invalid or dead-lettered CDC record",
+      "observed": "",
+      "result": "INCONCLUSIVE",
+      "source": "PostgreSQL notification_db (read-only role perf_ro); activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T22:06:39.939Z"
+    },
+    {
+      "id": "LAG_RETURNED",
+      "name": "Consumer lag and connector lag returned to about zero",
+      "expected": "both consumer groups at lag 0 and both slots below 1 MiB and active",
+      "observed": "",
+      "result": "INCONCLUSIVE",
+      "source": "Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T22:06:39.939Z"
+    },
+    {
+      "id": "OFFERED_LOAD_DELIVERED",
+      "name": "The offered rate was delivered",
+      "expected": "0 dropped iterations, at most 2 % late starts, 0 errors",
+      "observed": "",
+      "result": "INCONCLUSIVE",
+      "source": "lab open-loop generator",
+      "at": "2026-12-01T22:06:39.939Z"
+    },
+    {
+      "id": "SAFETY_LIMITS_RESPECTED",
+      "name": "The guard never fired",
+      "expected": "host load <= 14 and retained WAL <= 256 MiB in every unit",
+      "observed": "; skipped: registration@5#1",
+      "result": "INCONCLUSIVE",
+      "source": "lab guard (uptime load, pg_replication_slots)",
+      "at": "2026-12-01T22:06:39.939Z"
+    },
+    {
+      "id": "FENCE_MONOTONIC",
+      "name": "The Redis fence ended at the database revision",
+      "expected": "fence = revision for every updated event",
+      "observed": "no metadata unit ran",
+      "result": "NOT RUN",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T22:06:39.939Z"
+    }
+  ],
+  "kpis": {
+    "httpAccepted": 0,
+    "confirmedRegistrations": 0,
+    "expectedLogicalEvents": 0,
+    "committedOutboxRows": 0,
+    "physicalKafkaRecords": 0,
+    "uniqueLogicalEvents": 0,
+    "inboxRows": 0,
+    "businessEffects": 0,
+    "duplicateDeliveries": 0,
+    "missingEvents": 0,
+    "dltRecords": 0,
+    "peakConsumerLag": 0,
+    "cdcCapturedEvents": 0,
+    "fenceAdvancements": 0
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T22:00:18.493Z",
+      "tMs": 8625,
+      "label": "plan: registration@5#1, metadata@5#1"
+    },
+    {
+      "at": "2026-12-01T22:05:39.056Z",
+      "tMs": 329188,
+      "label": "unit 2 metadata@5 #1: psql: WARNING:  terminating connection because of crash of another server process"
+    }
+  ],
+  "observations": [
+    "unit 1 registration@5#1: host load 15.44 at start, ? at end; SKIPPED (host load 15.44 stayed above 14)",
+    "unit 2 metadata@5#1: host load 7.72 at start, ? at end; ERROR (psql: WARNING:  terminating connection because of crash of another server process)",
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 7.1, 14.7, 15.3; at the end: 14.71, 15.99, 16.28.",
+    "Clock offset between the lab host and the activity-service JVM: 0 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796162404868,
+    "to": 1796162816112
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "Rates are deliberately modest and bounded (5 to 40 per second); this characterises one laptop, not capacity. No saturation point is claimed: the guard stops a unit when the host load exceeds 14 or the retained WAL exceeds 256 MiB.",
+    "The open-loop generator runs in the lab's Node process on the same machine, so its own scheduling delay is measured and reported (late starts) rather than hidden.",
+    "End-to-end registration latency is database-clock to database-clock (outbox created_at is the transaction's start time, a slight underestimate of the commit; inbox processed_at is the notification-service transaction's time); both databases live in one PostgreSQL server, so no clock offset applies.",
+    "Metadata commit-to-Kafka is the record timestamp (Kafka Connect's create time) minus Debezium's source.ts_ms; commit-to-fence under load is sampled by probes every three seconds (about 10 per unit), not measured for every update; the consumers' own mean (otc.cdc.latency.commit_to_fence) is reported as a mean only.",
+    "Consumer lag is sampled from Prometheus every two seconds (scrape interval 5 s) and confirmed with the Kafka CLI after the unit; the peak is therefore a lower bound.",
+    "Docker Desktop shares the laptop's CPU with other work; a trial that ran while the host load was above 8 is flagged."
+  ],
+  "measurementGaps": [
+    "unit 1 (registration@5) skipped: host load 15.44 stayed above 14",
+    "unit 2 (metadata@5) ended with an error: psql: WARNING:  terminating connection because of crash of another server process",
+    "the event pipeline was not streaming at the end of the run (debezium: the state of replication slot dbz_cache_slot could not be read, so streaming cannot be confirmed. Remedy: check that PostgreSQL answers and that the perf_ro role can read pg_replication_slots): a failure of this run may be infrastructure, not product"
+  ],
+  "summary": "0/2 units, 1 skipped; ",
+  "log": [
+    {
+      "t": 27,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 5 ms)"
+    },
+    {
+      "t": 27,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 23 ms)"
+    },
+    {
+      "t": 27,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 27,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 5848,
+      "level": "info",
+      "message": "streaming preflight (cache-cdc, outbox-cdc, notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 5900,
+      "level": "info",
+      "message": "run 20261201-140009-e16-4e4a (E16 Sustained throughput); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: 0 ms (+-1)"
+    },
+    {
+      "t": 6384,
+      "level": "info",
+      "message": "event \"E16 meta 1\" created (capacity 50)"
+    },
+    {
+      "t": 6599,
+      "level": "info",
+      "message": "event \"E16 meta 2\" created (capacity 50)"
+    },
+    {
+      "t": 6815,
+      "level": "info",
+      "message": "event \"E16 meta 3\" created (capacity 50)"
+    },
+    {
+      "t": 7068,
+      "level": "info",
+      "message": "event \"E16 meta 4\" created (capacity 50)"
+    },
+    {
+      "t": 7247,
+      "level": "info",
+      "message": "event \"E16 meta 5\" created (capacity 50)"
+    },
+    {
+      "t": 7412,
+      "level": "info",
+      "message": "event \"E16 meta 6\" created (capacity 50)"
+    },
+    {
+      "t": 7540,
+      "level": "info",
+      "message": "event \"E16 meta 7\" created (capacity 50)"
+    },
+    {
+      "t": 7777,
+      "level": "info",
+      "message": "event \"E16 meta 8\" created (capacity 50)"
+    },
+    {
+      "t": 8030,
+      "level": "info",
+      "message": "event \"E16 probe\" created (capacity 50)"
+    },
+    {
+      "t": 8625,
+      "level": "info",
+      "message": "users: 0 created, 100 reused"
+    },
+    {
+      "t": 8625,
+      "level": "info",
+      "message": "plan: registration@5#1, metadata@5#1"
+    },
+    {
+      "t": 249023,
+      "level": "warn",
+      "message": "measurement gap: unit 1 (registration@5) skipped: host load 15.44 stayed above 14"
+    },
+    {
+      "t": 329188,
+      "level": "warn",
+      "message": "measurement gap: unit 2 (metadata@5) ended with an error: psql: WARNING:  terminating connection because of crash of another server process"
+    },
+    {
+      "t": 329188,
+      "level": "info",
+      "message": "unit 2 metadata@5 #1: psql: WARNING:  terminating connection because of crash of another server process"
+    },
+    {
+      "t": 389943,
+      "level": "warn",
+      "message": "measurement gap: the event pipeline was not streaming at the end of the run (debezium: the state of replication slot dbz_cache_slot could not be read, so streaming cannot be confirmed. Remedy: check that PostgreSQL answers and that the perf_ro role can read pg_replication_slots): a failure of this run may be infrastructure, not product"
+    }
+  ]
+}

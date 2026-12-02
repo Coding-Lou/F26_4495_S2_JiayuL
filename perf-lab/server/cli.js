@@ -2,8 +2,13 @@
 //   node perf-lab/server/cli.js smoke
 //   node perf-lab/server/cli.js suite [--large] [--only S01,S03]
 //   node perf-lab/server/cli.js run S02 '{"users":40,"capacity":10}'
+//   node perf-lab/server/cli.js events [--only E01,E04] [--repeat 3] [--no-wait]
+//                                                           the event-driven experiments (needs scripts/events-up.sh, CDC mode).
+//                                                           Before each run it waits (up to 5 minutes) until the host's 1-minute load
+//                                                           average is below 8, unless --no-wait; the load is printed and recorded.
 //   node perf-lab/server/cli.js cache [--only C01,C06]      the cache experiments C01-C12 (C05, C07, C10, C11 need --instances 2)
 // Exit code 0 only when every run ended PASS.
+import os from "node:os";
 const base = `http://127.0.0.1:${process.env.PERF_LAB_PORT || 8099}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -35,9 +40,19 @@ function table(rows) {
   for (const r of rows) console.log(line([r.label ?? r.scenario, r.status, r.runId ?? "-", String(r.seconds ?? "-"), (r.summary ?? "").slice(0, 110)]));
 }
 
+/** Waits until the 1-minute load average is below the limit (at most 5 minutes) and returns the load seen. */
+async function waitUntilCalm(limit = 8, maxMs = 300_000) {
+  const t0 = Date.now();
+  let load = os.loadavg()[0];
+  while (load >= limit && Date.now() - t0 < maxMs) { process.stderr.write(`  host load ${load.toFixed(1)} >= ${limit}: waiting\n`); await sleep(20_000); load = os.loadavg()[0]; }
+  if (load >= limit) process.stderr.write(`  host load still ${load.toFixed(1)} after ${Math.round((Date.now() - t0) / 1000)} s: running anyway (the load is recorded in the result)\n`);
+  return load;
+}
+
 async function batch(items) {
   const rows = [];
   for (const it of items) {
+    if (it.beforeRun) await it.beforeRun();
     process.stderr.write(`running ${it.label ?? it.scenario} ...\n`);
     const r = await runOne(it.scenario, it.params);
     r.label = it.label ?? it.scenario;
@@ -87,11 +102,22 @@ if (cmd === "smoke") {
     { scenario: "C12", params: {} }, { scenario: "C12", label: "C12-7000", params: { uniqueIds: 7000, repeats: 20 } },
   ].filter((p) => !only.length || only.includes(p.scenario) || only.includes(p.label));
   process.exit(await batch(plan));
+} else if (cmd === "events") {
+  const only = rest.includes("--only") ? (rest[rest.indexOf("--only") + 1] ?? "").split(",").filter(Boolean) : [];
+  const repeat = rest.includes("--repeat") ? Math.max(1, Math.min(10, Number(rest[rest.indexOf("--repeat") + 1]) || 1)) : 1;
+  const wait = !rest.includes("--no-wait");
+  // Every experiment of the event-driven group is implemented. E15 recreates the activity-service replicas to switch the invalidation mode
+  // (restored to CDC in a finally); E16 and E18 are measurement-heavy; all three run last.
+  // The fault-injection experiments (E05-E08, E12, E14, E17) stop or crash components and restore them in a finally; they run
+  // last, one after another, never concurrently.
+  const base1 = ["E01", "E02", "E03", "E04", "E09", "E10", "E11", "E12", "E13", "E14", "E05", "E06", "E07", "E08", "E17", "E18", "E16", "E15"].filter((id) => !only.length || only.includes(id));
+  const plan = base1.flatMap((id) => Array.from({ length: repeat }, (_, i) => ({ scenario: id, label: repeat > 1 ? `${id}#${i + 1}` : id, params: {}, beforeRun: wait ? waitUntilCalm : undefined })));
+  process.exit(await batch(plan));
 } else if (cmd === "run" && rest[0]) {
   const r = await runOne(rest[0], rest[1] ? JSON.parse(rest[1]) : {});
   table([r]);
   process.exit(r.status === "PASS" ? 0 : 1);
 } else {
-  console.error("usage: cli.js smoke | suite [--large] [--only S01,S03] | cache [--only C01,C06] | run <S01..S08|C01..C12> [paramsJson]");
+  console.error("usage: cli.js smoke | suite [--large] [--only S01,S03] | cache [--only C01,C06] | events [--only E01,E04] | run <S01..S08|C01..C12> [paramsJson]");
   process.exit(2);
 }

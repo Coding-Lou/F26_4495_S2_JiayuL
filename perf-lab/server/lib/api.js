@@ -10,12 +10,12 @@ export const PATH = {
 const H = 3_600_000;
 
 /** Creates an event through the admin API. times are offsets in ms from now. Returns { id, capacity, label }. */
-export async function createEvent(client, adminToken, trailId, { runId, label, capacity, opensIn = -H, closesIn = 6 * H, startsIn = 8 * H, durationMs = 2 * H }) {
+export async function createEvent(client, adminToken, trailId, { runId, label, title, capacity, opensIn = -H, closesIn = 6 * H, startsIn = 8 * H, durationMs = 2 * H }) {
   const iso = (ms) => new Date(Date.now() + ms).toISOString();
   const r = await client.call("POST", PATH.events, {
     token: adminToken,
     body: {
-      trailId, title: `Perf-Lab ${runId}: ${label}`.slice(0, 160), description: "Created by the Performance & Reliability Lab. Safe to ignore; cancelled at the end of the run.",
+      trailId, title: (title ?? `Perf-Lab ${runId}: ${label}`).slice(0, 160), description: "Created by the Performance & Reliability Lab. Safe to ignore; cancelled at the end of the run.",
       capacity, registrationOpensAt: iso(opensIn), registrationClosesAt: iso(closesIn), startsAt: iso(startsIn), endsAt: iso(startsIn + durationMs),
     },
   });
