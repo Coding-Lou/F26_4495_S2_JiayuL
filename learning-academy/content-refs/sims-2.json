@@ -1,0 +1,265 @@
+[
+  {
+    "id": "s2.topic-provisioner-doc",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/TopicProvisioner.java",
+    "symbol": "TopicProvisioner (class doc)",
+    "title": "events.Registration: 3 partitions, DLT 1 partition",
+    "start": "/**",
+    "end": "public class TopicProvisioner {"
+  },
+  {
+    "id": "s2.topic-provisioner",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/TopicProvisioner.java",
+    "symbol": "TopicProvisioner#provisionUntilDone",
+    "start": "void provisionUntilDone()"
+  },
+  {
+    "id": "s2.create-topics-registration",
+    "path": "deploy/event-driven/kafka/create-topics.sh",
+    "symbol": "create-topics.sh (pipeline B topics)",
+    "title": "Lab topic creation: events.Registration with 3 partitions",
+    "start": "# Pipeline B: domain events",
+    "mode": "lines",
+    "count": 3
+  },
+  {
+    "id": "s2.notif-kafka-config",
+    "path": "Project/Backend/notification-service/src/main/resources/application.yaml",
+    "symbol": "notification-service spring.kafka",
+    "title": "Manual offset commit, session timeout, earliest reset",
+    "start": "    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS",
+    "end": "      ack-mode: manual_immediate"
+  },
+  {
+    "id": "s2.notif-topic-props",
+    "path": "Project/Backend/notification-service/src/main/resources/application.yaml",
+    "symbol": "notification.kafka / notification.consumer",
+    "title": "Topic name, group id, partitions, consumer concurrency",
+    "start": "notification:",
+    "end": "    auto-startup:"
+  },
+  {
+    "id": "s2.listener-onrecord",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/RegistrationEventListener.java",
+    "symbol": "RegistrationEventListener#onRecord",
+    "start": "public void onRecord(ConsumerRecord<String, byte[]> record",
+    "withDoc": true
+  },
+  {
+    "id": "s2.rebalance-metrics",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/ConsumerRebalanceMetrics.java",
+    "symbol": "ConsumerRebalanceMetrics",
+    "mode": "file"
+  },
+  {
+    "id": "s2.error-handler",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/KafkaConsumerConfig.java",
+    "symbol": "KafkaConsumerConfig#registrationErrorHandler",
+    "start": "DefaultErrorHandler registrationErrorHandler(",
+    "withDoc": true
+  },
+  {
+    "id": "s2.outbox-connector-router",
+    "path": "deploy/event-driven/connectors/otc-domain-outbox.json",
+    "symbol": "otc-domain-outbox (Outbox Event Router)",
+    "title": "Router: key = aggregateid, topic = events.${routedByValue}",
+    "start": "\"transforms\": \"outbox\"",
+    "end": "\"transforms.outbox.route.tombstone.on.empty.payload\""
+  },
+  {
+    "id": "s2.outbox-connector-slot",
+    "path": "deploy/event-driven/connectors/otc-domain-outbox.json",
+    "symbol": "otc-domain-outbox (slot and publication)",
+    "title": "pgoutput, slot dbz_outbox_slot, publication dbz_outbox_pub",
+    "start": "\"plugin.name\": \"pgoutput\"",
+    "end": "\"publication.autocreate.mode\""
+  },
+  {
+    "id": "s2.cache-connector-slot",
+    "path": "deploy/event-driven/connectors/otc-cache-cdc.json",
+    "symbol": "otc-cache-cdc (slot and captured columns)",
+    "start": "\"plugin.name\": \"pgoutput\"",
+    "end": "\"column.include.list\""
+  },
+  {
+    "id": "s2.lab-dual-write",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/perflab/EventsLabController.java",
+    "symbol": "EventsLabController#dualWrite",
+    "title": "E14 unsafe baseline: commit, then send",
+    "start": "public ResponseEntity<?> dualWrite(",
+    "withDoc": true
+  },
+  {
+    "id": "s2.lab-outbox-variant",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/perflab/EventsLabController.java",
+    "symbol": "EventsLabController#outboxVariant",
+    "title": "E14 safe variant: business row + outbox row in one transaction",
+    "start": "public ResponseEntity<?> outboxVariant(",
+    "withDoc": true
+  },
+  {
+    "id": "s2.outbox-writer",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxWriter.java",
+    "symbol": "DomainOutboxWriter#insert",
+    "start": "public void insert(RegistrationEventEnvelope envelope, String payloadJson)",
+    "withDoc": true
+  },
+  {
+    "id": "s2.outbox-recorder",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxRecorder.java",
+    "symbol": "DomainOutboxRecorder#record",
+    "start": "private void record(RegistrationEventType type, UUID registrationId"
+  },
+  {
+    "id": "s2.v5-outbox",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V5__registration_domain_outbox.sql",
+    "symbol": "V5__registration_domain_outbox.sql",
+    "mode": "file"
+  },
+  {
+    "id": "s2.fulfill-tx",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+    "symbol": "RegistrationFulfillmentService#fulfill (transaction)",
+    "title": "Registration row, seat and domain outbox row in one transaction",
+    "start": "confirmed = transactionTemplate.execute(status -> {"
+  },
+  {
+    "id": "s2.inbox-v1",
+    "path": "Project/Backend/notification-service/src/main/resources/db/migration/V1__inbox_projection_notification_intents.sql",
+    "symbol": "V1__inbox_projection_notification_intents.sql",
+    "mode": "file"
+  },
+  {
+    "id": "s2.inbox-sql",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+    "symbol": "InboxEventProcessor (SQL statements)",
+    "start": "private static final String INSERT_INBOX =",
+    "end": "ON CONFLICT (source_event_id) DO NOTHING\";"
+  },
+  {
+    "id": "s2.inbox-process",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+    "symbol": "InboxEventProcessor#process",
+    "start": "public ProcessingResult process(EventEnvelope event)"
+  },
+  {
+    "id": "s2.inbox-apply",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+    "symbol": "InboxEventProcessor#apply",
+    "start": "private ProcessingResult apply(EventEnvelope event, ConsumerMode mode)"
+  },
+  {
+    "id": "s2.fault-mode",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/lab/FaultMode.java",
+    "symbol": "FaultMode",
+    "mode": "file"
+  },
+  {
+    "id": "s2.unsafe-insert",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/lab/UnsafeLabRepository.java",
+    "symbol": "UnsafeLabRepository#insert",
+    "start": "public int insert(EventEnvelope event, String intentType)",
+    "withDoc": true
+  },
+  {
+    "id": "s2.compose-wal",
+    "path": "deploy/event-driven/docker-compose.events.yml",
+    "symbol": "postgres command (logical decoding, max_slot_wal_keep_size)",
+    "start": "      - wal_level=logical",
+    "end": "      - max_slot_wal_keep_size=2GB"
+  },
+  {
+    "id": "s2.alert-connector-down",
+    "path": "deploy/event-driven/prometheus/alerts.yml",
+    "symbol": "alert KafkaConnectorDown",
+    "start": "      - alert: KafkaConnectorDown",
+    "end": "Lab default: 30 s, not a production SLO."
+  },
+  {
+    "id": "s2.alerts-wal",
+    "path": "deploy/event-driven/prometheus/alerts.yml",
+    "symbol": "alerts ReplicationSlotLagHigh / RetainedWalGrowthHigh",
+    "title": "Lab-default WAL thresholds: 32 MiB lag, 25 % / 50 % of the 2 GB cap",
+    "start": "# ---- PostgreSQL replication slots",
+    "end": "the slot as a shortcut."
+  },
+  {
+    "id": "s2.slot-query",
+    "path": "deploy/perf-lab/postgres-exporter/queries.yaml",
+    "symbol": "pg_cdc_slot (lag_bytes, retained_bytes)",
+    "start": "pg_cdc_slot:",
+    "end": "WHERE slot_type = 'logical'"
+  },
+  {
+    "id": "s2.init-cdc-outbox-pub",
+    "path": "deploy/event-driven/postgres/init-cdc.sql",
+    "symbol": "init-cdc.sql (publication dbz_outbox_pub)",
+    "start": "-- 4. Pipeline B (domain outbox)",
+    "end": "END $$;"
+  },
+  {
+    "id": "s2.controller-join",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/controller/GroupEventController.java",
+    "symbol": "GroupEventController#join",
+    "start": "public ResponseEntity<MyRegistrationStatusResponse> join(",
+    "withDoc": true
+  },
+  {
+    "id": "s2.service-join",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService#join",
+    "start": "public MyRegistrationStatusResponse join(UUID eventId, String participantSubject)",
+    "withDoc": true
+  },
+  {
+    "id": "s2.admit-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/admit-group-event.lua",
+    "symbol": "admit-group-event.lua",
+    "mode": "file"
+  },
+  {
+    "id": "s2.poller",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationPoller.java",
+    "symbol": "GroupEventRegistrationPoller#poll",
+    "start": "void poll()",
+    "withDoc": true
+  },
+  {
+    "id": "s2.consumer-readnew",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#readNew",
+    "start": "private void readNew(boolean process)"
+  },
+  {
+    "id": "s2.consumer-recover",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#recoverPending",
+    "start": "private void recoverPending()",
+    "withDoc": true
+  },
+  {
+    "id": "s2.consumer-resolve",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#resolve",
+    "start": "private void resolve(String entryId, UUID eventId, String subject)"
+  },
+  {
+    "id": "s2.cdc-apply",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+    "symbol": "CdcCacheInvalidationConsumer#apply",
+    "start": "public void apply(ChangeEvent change, long receivedAtMs)",
+    "withDoc": true
+  },
+  {
+    "id": "s2.change-revision",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/ChangeEvent.java",
+    "symbol": "ChangeEvent#invalidationRevision",
+    "start": "public OptionalLong invalidationRevision()"
+  },
+  {
+    "id": "s2.status-read",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService#getMyRegistrationStatus",
+    "start": "public MyRegistrationStatusResponse getMyRegistrationStatus(UUID eventId, String participantSubject)"
+  }
+]

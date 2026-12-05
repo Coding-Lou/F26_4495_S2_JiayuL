@@ -1,0 +1,24 @@
+/* Playground L — end-to-end registration. */
+.siml { display: flex; flex-direction: column; gap: 12px; }
+.siml-source { font-size: 0.9em; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--code-bg); overflow-wrap: anywhere; }
+.siml-zones { display: flex; flex-direction: column; gap: 8px; }
+.siml-zone { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.siml-zone h5 { margin: 0 0 6px; font-size: 0.82em; font-weight: 600; color: var(--muted); }
+.siml-zone.siml-sync { border: 2px solid var(--info); }
+.siml-zone.siml-async { border-style: dashed; }
+.siml-zone.siml-branch { border-style: dotted; }
+.siml-zone.current h5 { color: var(--fg); }
+.siml-zone.current { box-shadow: inset 3px 0 0 var(--accent); }
+.siml-nodes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.siml-node { flex: 1 1 140px; display: flex; flex-direction: column; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); font-size: 0.85em; min-width: 0; transition: box-shadow 0.2s, opacity 0.2s; }
+.siml-node span { font-size: 0.85em; color: var(--muted); overflow-wrap: anywhere; }
+.siml-node.st-idle { opacity: 0.6; }
+.siml-node.st-active { box-shadow: 0 0 0 2px var(--accent); opacity: 1; }
+.siml-node.st-done { border-color: var(--ok); }
+.siml-node.st-down { border-color: var(--bad); color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
+.siml-kv { font-size: 0.85em; margin: 2px 0; overflow-wrap: anywhere; }
+.siml .ok { color: var(--ok); }
+.siml .bad { color: var(--bad); }
+.siml .info { color: var(--info); }
+.siml td.pending { font-style: italic; color: var(--warn); }
+.reduced .siml * { transition: none !important; }

@@ -1,0 +1,463 @@
+[
+  {
+    "id": "iv.admit-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/admit-group-event.lua",
+    "symbol": "admit-group-event.lua",
+    "title": "Atomic admission script",
+    "mode": "file"
+  },
+  {
+    "id": "iv.release-ack-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/release-and-ack-group-event.lua",
+    "symbol": "release-and-ack-group-event.lua",
+    "title": "Compensation + XACK in one script",
+    "mode": "file"
+  },
+  {
+    "id": "iv.release-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/release-group-event.lua",
+    "symbol": "release-group-event.lua",
+    "title": "Guarded release (cancel path)",
+    "mode": "file"
+  },
+  {
+    "id": "iv.seatstore-keys",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+    "symbol": "GroupEventSeatStore (key layout)",
+    "start": "/**",
+    "end": "private static final String DEAD_LETTER_KEY"
+  },
+  {
+    "id": "iv.seatstore-admit",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+    "symbol": "GroupEventSeatStore#admit",
+    "start": "public AdmissionResult admit(UUID eventId, String participantSubject, Instant now)"
+  },
+  {
+    "id": "iv.seatstore-release-ack",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+    "symbol": "GroupEventSeatStore#releaseAndAcknowledge",
+    "start": "public Compensation releaseAndAcknowledge(UUID eventId, String participantSubject,",
+    "withDoc": true
+  },
+  {
+    "id": "iv.reg-join",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService#join",
+    "start": "public MyRegistrationStatusResponse join(UUID eventId, String participantSubject)",
+    "withDoc": true
+  },
+  {
+    "id": "iv.reg-admit",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService#admit (private)",
+    "start": "private AdmissionResult admit(UUID eventId, String participantSubject)",
+    "withDoc": true
+  },
+  {
+    "id": "iv.reg-cancel",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService#cancel",
+    "start": "public boolean cancel(UUID eventId, String participantSubject)"
+  },
+  {
+    "id": "iv.reg-release-redis",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService#releaseRedisSeat",
+    "start": "private void releaseRedisSeat(UUID eventId, String participantSubject)"
+  },
+  {
+    "id": "iv.reg-status",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService#getMyRegistrationStatus",
+    "start": "public MyRegistrationStatusResponse getMyRegistrationStatus(UUID eventId, String participantSubject)"
+  },
+  {
+    "id": "iv.consumer-class",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer (contract)",
+    "start": "/**",
+    "after": "import org.springframework.stereotype.Component;",
+    "end": "public class GroupEventRegistrationConsumer {"
+  },
+  {
+    "id": "iv.consumer-read",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#readNew",
+    "start": "private void readNew(boolean process)"
+  },
+  {
+    "id": "iv.consumer-recover",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#recoverPending",
+    "start": "private void recoverPending()",
+    "withDoc": true
+  },
+  {
+    "id": "iv.consumer-resolve",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#resolve",
+    "start": "private void resolve(String entryId, UUID eventId, String subject)"
+  },
+  {
+    "id": "iv.consumer-fail",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#fail",
+    "start": "private void fail(String entryId, UUID eventId, String subject, RegistrationFailureReason reason,",
+    "withDoc": true
+  },
+  {
+    "id": "iv.consumer-infra",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#handleInfrastructureFailure",
+    "start": "private void handleInfrastructureFailure(String entryId, UUID eventId, String subject,"
+  },
+  {
+    "id": "iv.consumer-props",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/RegistrationConsumerProperties.java",
+    "symbol": "RegistrationConsumerProperties (fields)",
+    "start": "/** Entries read per poll",
+    "end": "private long deadLetterMaxLength"
+  },
+  {
+    "id": "iv.poller",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationPoller.java",
+    "symbol": "GroupEventRegistrationPoller",
+    "mode": "file"
+  },
+  {
+    "id": "iv.fulfill",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+    "symbol": "RegistrationFulfillmentService#fulfill",
+    "start": "public Fulfillment fulfill(UUID eventId, String participantSubject)",
+    "withDoc": true
+  },
+  {
+    "id": "iv.record-failure",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+    "symbol": "RegistrationFulfillmentService#recordFailure",
+    "start": "public FailureRecord recordFailure(UUID eventId, String participantSubject, RegistrationFailureReason reason)",
+    "withDoc": true
+  },
+  {
+    "id": "iv.try-reserve",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/repository/GroupEventRepository.java",
+    "symbol": "GroupEventRepository#tryReserveSeat",
+    "start": "@Modifying",
+    "end": "@Param(\"now\") Instant now);"
+  },
+  {
+    "id": "iv.try-release",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/repository/GroupEventRepository.java",
+    "symbol": "GroupEventRepository#tryReleaseSeat",
+    "start": "SET seats_taken = seats_taken - 1,",
+    "mode": "lines",
+    "count": 7
+  },
+  {
+    "id": "iv.unique-index",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V2__event_registrations.sql",
+    "symbol": "idx_event_registrations (partial unique index)",
+    "start": "CREATE UNIQUE INDEX idx_event_registrations",
+    "mode": "lines",
+    "count": 3
+  },
+  {
+    "id": "iv.seats-check",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V2__event_registrations.sql",
+    "symbol": "chk_group_events_seats_taken",
+    "start": "ADD CONSTRAINT chk_group_events_seats_taken",
+    "mode": "lines",
+    "count": 2
+  },
+  {
+    "id": "iv.revision-trigger",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V4__event_revision_and_cache_outbox.sql",
+    "symbol": "group_events_revision() trigger function",
+    "start": "CREATE FUNCTION group_events_revision()",
+    "end": "$$ LANGUAGE plpgsql;"
+  },
+  {
+    "id": "iv.cache-outbox-trigger",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V4__event_revision_and_cache_outbox.sql",
+    "symbol": "group_events_cache_outbox() trigger function",
+    "start": "CREATE FUNCTION group_events_cache_outbox()",
+    "end": "$$ LANGUAGE plpgsql;"
+  },
+  {
+    "id": "iv.domain-outbox-table",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V5__registration_domain_outbox.sql",
+    "symbol": "registration_domain_outbox",
+    "start": "CREATE TABLE registration_domain_outbox",
+    "end": "UNIQUE (aggregatetype, aggregateid, aggregate_version)"
+  },
+  {
+    "id": "iv.replica-identity",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V5__registration_domain_outbox.sql",
+    "symbol": "REPLICA IDENTITY FULL",
+    "start": "-- Change data capture of group_events",
+    "end": "ALTER TABLE group_events REPLICA IDENTITY FULL;"
+  },
+  {
+    "id": "iv.rc-populate-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-populate.lua",
+    "symbol": "rc-populate.lua",
+    "title": "Version-fenced population",
+    "mode": "file"
+  },
+  {
+    "id": "iv.rc-invalidate-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-invalidate.lua",
+    "symbol": "rc-invalidate.lua",
+    "title": "Monotonic invalidation",
+    "mode": "file"
+  },
+  {
+    "id": "iv.rc-unlock-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-unlock.lua",
+    "symbol": "rc-unlock.lua",
+    "title": "Compare-and-delete unlock",
+    "mode": "file"
+  },
+  {
+    "id": "iv.rc-init-fence-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-init-fence.lua",
+    "symbol": "rc-init-fence.lua",
+    "title": "Fence (re)initialisation with zero-fence TTL",
+    "mode": "file"
+  },
+  {
+    "id": "iv.detail-cache-doc",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache (read flow)",
+    "start": "/**",
+    "after": "import java.util.concurrent.ThreadLocalRandom;",
+    "end": "public class EventDetailCache {"
+  },
+  {
+    "id": "iv.detail-resolve",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#resolveThroughLayers",
+    "start": "private Resolved resolveThroughLayers(UUID id, CacheLabControls.Strategy mode)"
+  },
+  {
+    "id": "iv.detail-rebuild-lock",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#rebuildWithDistributedLock",
+    "start": "private Rebuilt rebuildWithDistributedLock(UUID id)"
+  },
+  {
+    "id": "iv.detail-fence-recovery",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#populateWithFenceRecovery",
+    "start": "private PopulateResult populateWithFenceRecovery(UUID id, CacheEnvelope envelope, String lockToken)",
+    "withDoc": true
+  },
+  {
+    "id": "iv.local-single-flight",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/LocalSingleFlight.java",
+    "symbol": "LocalSingleFlight",
+    "mode": "file"
+  },
+  {
+    "id": "iv.redis-lock",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#tryLock / #unlock",
+    "start": "/** SET NX PX with a random ownership token",
+    "end": "return r != null && r == 1L;"
+  },
+  {
+    "id": "iv.redis-call-circuit",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#call (circuit breaker)",
+    "start": "private <T> T call(String op, Supplier<T> action)"
+  },
+  {
+    "id": "iv.caffeine-put-if-newer",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+    "symbol": "CaffeineEventCache#putIfNewer",
+    "start": "public boolean putIfNewer(CacheEnvelope envelope)",
+    "withDoc": true
+  },
+  {
+    "id": "iv.caffeine-invalidate",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+    "symbol": "CaffeineEventCache#invalidate",
+    "start": "public boolean invalidate(UUID id, long revision)",
+    "withDoc": true
+  },
+  {
+    "id": "iv.request-scoped",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RequestScopedCache.java",
+    "symbol": "RequestScopedCache (L0)",
+    "start": "/**",
+    "after": "import java.util.function.Supplier;",
+    "end": "public class RequestScopedCache {"
+  },
+  {
+    "id": "iv.origin-bulkhead",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventOriginLoader.java",
+    "symbol": "EventOriginLoader#withPermit",
+    "start": "public <T> T withPermit(",
+    "withDoc": true
+  },
+  {
+    "id": "iv.relay-run-once",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationRelay.java",
+    "symbol": "CacheInvalidationRelay#runOnce",
+    "start": "public int runOnce()",
+    "withDoc": true
+  },
+  {
+    "id": "iv.relay-doc",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationRelay.java",
+    "symbol": "CacheInvalidationRelay (contract)",
+    "start": "/**",
+    "after": "import java.util.concurrent.atomic.AtomicLong;",
+    "end": "public class CacheInvalidationRelay {"
+  },
+  {
+    "id": "iv.subscriber",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationSubscriber.java",
+    "symbol": "CacheInvalidationSubscriber#onMessage",
+    "start": "public void onMessage(Message message, byte[] pattern)"
+  },
+  {
+    "id": "iv.reconciler-sweep",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/L1Reconciler.java",
+    "symbol": "L1Reconciler#sweep",
+    "start": "public int sweep()",
+    "withDoc": true
+  },
+  {
+    "id": "iv.cdc-on-record",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+    "symbol": "CdcCacheInvalidationConsumer#onRecord",
+    "start": "public void onRecord(ConsumerRecord<byte[], byte[]> record, Acknowledgment acknowledgment)",
+    "withDoc": true
+  },
+  {
+    "id": "iv.cdc-apply",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+    "symbol": "CdcCacheInvalidationConsumer#apply",
+    "start": "public void apply(ChangeEvent change, long receivedAtMs)",
+    "withDoc": true
+  },
+  {
+    "id": "iv.outbox-record",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxRecorder.java",
+    "symbol": "DomainOutboxRecorder#record",
+    "start": "private void record(RegistrationEventType type, UUID registrationId, UUID groupEventId, String participantSubject)"
+  },
+  {
+    "id": "iv.inbox-sql",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+    "symbol": "InboxEventProcessor (SQL)",
+    "start": "private static final String INSERT_INBOX =",
+    "end": "ON CONFLICT (source_event_id) DO NOTHING\";"
+  },
+  {
+    "id": "iv.inbox-apply",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+    "symbol": "InboxEventProcessor#apply",
+    "start": "private ProcessingResult apply(EventEnvelope event, ConsumerMode mode)"
+  },
+  {
+    "id": "iv.inbox-schema",
+    "path": "Project/Backend/notification-service/src/main/resources/db/migration/V1__inbox_projection_notification_intents.sql",
+    "symbol": "inbox_events",
+    "start": "CREATE TABLE inbox_events",
+    "end": "PRIMARY KEY (consumer, event_id)"
+  },
+  {
+    "id": "iv.listener-on-record",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/RegistrationEventListener.java",
+    "symbol": "RegistrationEventListener#onRecord",
+    "start": "public void onRecord(ConsumerRecord<String, byte[]> record, Acknowledgment acknowledgment,",
+    "withDoc": true
+  },
+  {
+    "id": "iv.kafka-error-handler",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/KafkaConsumerConfig.java",
+    "symbol": "KafkaConsumerConfig#registrationErrorHandler",
+    "start": "DefaultErrorHandler registrationErrorHandler(",
+    "withDoc": true
+  },
+  {
+    "id": "iv.outbox-connector",
+    "path": "deploy/event-driven/connectors/otc-domain-outbox.json",
+    "symbol": "otc-domain-outbox connector (Outbox Event Router)",
+    "start": "\"plugin.name\"",
+    "end": "\"transforms.outbox.table.expand.json.payload\""
+  },
+  {
+    "id": "iv.create-topics",
+    "path": "deploy/event-driven/kafka/create-topics.sh",
+    "symbol": "create-topics.sh (partitions, replication factor 1)",
+    "start": "create() {",
+    "end": "create events.Registration.DLT"
+  },
+  {
+    "id": "iv.alerts-wal",
+    "path": "deploy/event-driven/prometheus/alerts.yml",
+    "symbol": "ReplicationSlotLagHigh / RetainedWalGrowthHigh",
+    "start": "- alert: ReplicationSlotLagHigh",
+    "mode": "lines",
+    "count": 46
+  },
+  {
+    "id": "iv.yaml-scheduler",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "symbol": "spring.task.scheduling.pool.size",
+    "start": "  task:",
+    "end": "size: 4"
+  },
+  {
+    "id": "iv.yaml-consumer",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "symbol": "activity.registration.*",
+    "start": "  registration:",
+    "end": "dead-letter-max-length: 10000"
+  },
+  {
+    "id": "iv.yaml-read-cache",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "symbol": "activity.read-cache.*",
+    "start": "  read-cache:",
+    "end": "interval-ms: ${ACTIVITY_READ_CACHE_RECONCILE_INTERVAL_MS:3000}"
+  },
+  {
+    "id": "iv.yaml-invalidation-mode",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "symbol": "activity.read-cache.invalidation.mode",
+    "start": "    # How committed changes of group_events reach the cache",
+    "end": "mode: ${ACTIVITY_READ_CACHE_INVALIDATION_MODE:OUTBOX_RELAY}"
+  },
+  {
+    "id": "iv.yaml-domain-outbox",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "symbol": "activity.events.domain-outbox.enabled",
+    "start": "  events:",
+    "end": "enabled: ${ACTIVITY_EVENTS_DOMAIN_OUTBOX_ENABLED:false}"
+  },
+  {
+    "id": "iv.yaml-metrics",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "symbol": "management.metrics.distribution",
+    "start": "  metrics:",
+    "end": "groupevent.registration.latency: 30s"
+  },
+  {
+    "id": "iv.v2-backfill",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V2__event_registrations.sql",
+    "symbol": "V2 expand → backfill → NOT NULL",
+    "start": "ALTER TABLE group_events",
+    "end": "registration_closes_at   SET NOT NULL"
+  },
+  {
+    "id": "iv.consumer-mode",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/NotificationProperties.java",
+    "symbol": "NotificationProperties.ConsumerMode",
+    "start": "public enum ConsumerMode {"
+  }
+]

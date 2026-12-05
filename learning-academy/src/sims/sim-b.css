@@ -1,0 +1,38 @@
+/* Playground B — Redis Lua admission. Colour/position transitions only; disabled for reduced motion. */
+.simb .simb-reqs { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0 0 6px; padding: 0; }
+.simb .simb-req {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--panel); font-size: 0.8rem; font-family: var(--mono, monospace);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+.simb .simb-req b { font-weight: 700; }
+.simb .simb-waiting { opacity: 0.6; }
+.simb .simb-running { border-color: var(--accent); outline: 2px solid var(--accent); }
+.simb .simb-inflight { border-color: var(--warn); border-style: dashed; }
+.simb .simb-code-0 { border-color: var(--ok); color: var(--ok); }
+.simb .simb-code-1 { border-color: var(--warn); color: var(--warn); }
+.simb .simb-code-2 { border-color: var(--info); color: var(--info); }
+.simb .simb-small { font-size: 0.8rem; margin: 0 0 6px; }
+.simb .simb-codes tr.simb-dim { opacity: 0.45; }
+.simb .simb-thread {
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 8px; min-height: 2.4em;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+.simb .simb-thread.busy { border-color: var(--accent); }
+.simb .simb-thread.naive { border-style: dashed; border-color: var(--warn); font-size: 0.85rem; }
+.simb .simb-lock {
+  display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700;
+  background: var(--accent); color: var(--panel);
+}
+.simb .simb-cmds { font-size: 0.75rem; white-space: pre-wrap; word-break: break-word; max-height: 12em; overflow: auto; }
+.simb .simb-stream { list-style: none; margin: 0 0 8px; padding: 0; max-height: 16em; overflow: auto; font-size: 0.8rem; }
+.simb .simb-entry { padding: 2px 4px; border-left: 3px solid var(--border); margin-bottom: 2px; transition: border-color 0.25s ease; }
+.simb .simb-new { border-left-color: var(--info); }
+.simb .simb-delivered { border-left-color: var(--warn); }
+.simb .simb-acked { border-left-color: var(--ok); }
+.simb .simb-tag { color: var(--muted); }
+.simb .bad, .simb td.bad { color: var(--bad); font-weight: 700; }
+.simb tr.tone-ok td { color: var(--ok); }
+.simb tr.tone-warn td { color: var(--warn); }
+.playground.reduced .simb *, .playground.reduced .simb { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .simb, .simb * { transition: none !important; } }

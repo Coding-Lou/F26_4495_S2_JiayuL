@@ -1,0 +1,378 @@
+[
+  {
+    "id": "m08.detail-class-doc",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache (class Javadoc)",
+    "title": "The four-layer read path, as documented on the class",
+    "start": "/**",
+    "end": "public class EventDetailCache",
+    "mode": "until"
+  },
+  {
+    "id": "m08.detail-get",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#get",
+    "start": "public Optional<EventDetailStatic> get(UUID id)",
+    "withDoc": true
+  },
+  {
+    "id": "m08.resolve-layers",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#resolveThroughLayers",
+    "start": "private Resolved resolveThroughLayers(UUID id, CacheLabControls.Strategy mode)"
+  },
+  {
+    "id": "m08.rebuild",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#rebuild",
+    "start": "private Resolved rebuild(UUID id, CacheLabControls.Strategy mode)"
+  },
+  {
+    "id": "m08.request-scoped",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RequestScopedCache.java",
+    "symbol": "RequestScopedCache",
+    "title": "L0: request-scoped memoization",
+    "mode": "file"
+  },
+  {
+    "id": "m08.caffeine-builder",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+    "symbol": "CaffeineEventCache (constructor)",
+    "start": "public CaffeineEventCache(ReadCacheProperties properties, Ticker ticker, MeterRegistry registry)",
+    "withDoc": true
+  },
+  {
+    "id": "m08.redis-constructor",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache (dedicated connection)",
+    "start": "public RedisReadCache("
+  },
+  {
+    "id": "m08.redis-get",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#get",
+    "start": "public Optional<CacheEnvelope> get(UUID id)",
+    "withDoc": true
+  },
+  {
+    "id": "m08.redis-populate",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#populate",
+    "start": "public PopulateResult populate(UUID id, CacheEnvelope envelope, String lockToken)",
+    "withDoc": true
+  },
+  {
+    "id": "m08.ttl-jitter",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#jitteredTtlMillis",
+    "start": "static long jitteredTtlMillis(Duration base, double jitter, double r)",
+    "withDoc": true
+  },
+  {
+    "id": "m08.redis-call",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#call (circuit breaker)",
+    "start": "private <T> T call(String op, Supplier<T> action)"
+  },
+  {
+    "id": "m08.origin-sql",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventOriginLoader.java",
+    "symbol": "EventOriginLoader.DETAIL_SQL",
+    "start": "private static final String DETAIL_SQL = \"\"\"",
+    "mode": "lines",
+    "count": 4
+  },
+  {
+    "id": "m08.origin-load-detail",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventOriginLoader.java",
+    "symbol": "EventOriginLoader#loadDetail",
+    "start": "public CacheEnvelope loadDetail(UUID id)",
+    "withDoc": true
+  },
+  {
+    "id": "m08.envelope",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheEnvelope.java",
+    "symbol": "CacheEnvelope",
+    "mode": "file"
+  },
+  {
+    "id": "m08.codec",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EnvelopeCodec.java",
+    "symbol": "EnvelopeCodec",
+    "mode": "file"
+  },
+  {
+    "id": "m08.cache-keys",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheKeys.java",
+    "symbol": "CacheKeys",
+    "mode": "file"
+  },
+  {
+    "id": "m08.seat-cache",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/SeatCountCache.java",
+    "symbol": "SeatCountCache",
+    "mode": "file"
+  },
+  {
+    "id": "m08.detail-static",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailStatic.java",
+    "symbol": "EventDetailStatic",
+    "mode": "file"
+  },
+  {
+    "id": "m08.list-cache-get",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventListCache.java",
+    "symbol": "EventListCache#get",
+    "start": "public PageResponse<GroupEventSummary> get(ReadQueries.EventList query,"
+  },
+  {
+    "id": "m08.props-l1-l2",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/ReadCacheProperties.java",
+    "symbol": "ReadCacheProperties.L1 / L2",
+    "start": "/** Caffeine, per JVM. */",
+    "end": "/** The distributed rebuild lock.",
+    "mode": "until"
+  },
+  {
+    "id": "m08.props-seats-list",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/ReadCacheProperties.java",
+    "symbol": "ReadCacheProperties.Seats / ListCache",
+    "start": "/** The volatile seat count: short, local, never fenced. */",
+    "end": "/** Outbox relay:",
+    "mode": "until"
+  },
+  {
+    "id": "m08.query-service-get",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/GroupEventQueryService.java",
+    "symbol": "GroupEventQueryService#get",
+    "start": "public GroupEventDetail get(UUID eventId)",
+    "withDoc": true
+  },
+  {
+    "id": "m09.single-flight",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/LocalSingleFlight.java",
+    "symbol": "LocalSingleFlight",
+    "title": "Per-key request coalescing in one JVM",
+    "mode": "file"
+  },
+  {
+    "id": "m09.lock-acquire-release",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#tryLock / #unlock",
+    "start": "/** SET NX PX with a random ownership token",
+    "end": "public Optional<String> lockOwner(UUID id)",
+    "mode": "until"
+  },
+  {
+    "id": "m09.unlock-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-unlock.lua",
+    "symbol": "rc-unlock.lua",
+    "title": "Compare-and-delete release",
+    "mode": "file"
+  },
+  {
+    "id": "m09.rebuild-with-lock",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#rebuildWithDistributedLock",
+    "start": "private Rebuilt rebuildWithDistributedLock(UUID id)"
+  },
+  {
+    "id": "m09.release",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#release",
+    "start": "private void release(UUID id, String token)"
+  },
+  {
+    "id": "m09.sleep-jitter",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#sleepJitter",
+    "start": "private void sleepJitter()"
+  },
+  {
+    "id": "m09.bulkhead",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventOriginLoader.java",
+    "symbol": "EventOriginLoader#withPermit",
+    "start": "public <T> T withPermit(java.util.function.Supplier<T> load)",
+    "withDoc": true
+  },
+  {
+    "id": "m09.origin-class-doc",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventOriginLoader.java",
+    "symbol": "EventOriginLoader (class Javadoc)",
+    "start": "/**",
+    "end": "public class EventOriginLoader",
+    "mode": "until"
+  },
+  {
+    "id": "m09.saturated-handler",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/controller/GroupEventExceptionHandler.java",
+    "symbol": "GroupEventExceptionHandler#handleReadCacheSaturated",
+    "start": "ResponseEntity<ProblemDetail> handleReadCacheSaturated(",
+    "withDoc": true
+  },
+  {
+    "id": "m09.saturated-exception",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheOriginSaturatedException.java",
+    "symbol": "CacheOriginSaturatedException",
+    "mode": "file"
+  },
+  {
+    "id": "m09.wait-timeout-exception",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RebuildWaitTimeoutException.java",
+    "symbol": "RebuildWaitTimeoutException",
+    "mode": "file"
+  },
+  {
+    "id": "m09.props-lock-origin",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/ReadCacheProperties.java",
+    "symbol": "ReadCacheProperties.Lock / Origin",
+    "start": "/** The distributed rebuild lock. A lease, not a guarantee: see the fence. */",
+    "end": "/** The volatile seat count",
+    "mode": "until"
+  },
+  {
+    "id": "m10.populate-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-populate.lua",
+    "symbol": "rc-populate.lua",
+    "title": "Version-fenced population",
+    "mode": "file"
+  },
+  {
+    "id": "m10.invalidate-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-invalidate.lua",
+    "symbol": "rc-invalidate.lua",
+    "title": "Monotonic invalidation",
+    "mode": "file"
+  },
+  {
+    "id": "m10.init-fence-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-init-fence.lua",
+    "symbol": "rc-init-fence.lua",
+    "title": "Fence (re)initialisation, expiring zero fences",
+    "mode": "file"
+  },
+  {
+    "id": "m10.init-fence-java",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#initFence",
+    "start": "public boolean initFence(UUID id, long revision)",
+    "withDoc": true
+  },
+  {
+    "id": "m10.fence-recovery",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#populateWithFenceRecovery",
+    "start": "private PopulateResult populateWithFenceRecovery(UUID id, CacheEnvelope envelope, String lockToken)",
+    "withDoc": true
+  },
+  {
+    "id": "m10.load-and-populate",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#loadAndPopulate",
+    "start": "private Rebuilt loadAndPopulate(UUID id, boolean redisUp, String lockToken)",
+    "withDoc": true
+  },
+  {
+    "id": "m10.caffeine-class-doc",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+    "symbol": "CaffeineEventCache (class Javadoc)",
+    "start": "/**",
+    "end": "public class CaffeineEventCache",
+    "mode": "until"
+  },
+  {
+    "id": "m10.l1-put-if-newer",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+    "symbol": "CaffeineEventCache#putIfNewer",
+    "start": "public boolean putIfNewer(CacheEnvelope envelope)",
+    "withDoc": true
+  },
+  {
+    "id": "m10.l1-invalidate",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+    "symbol": "CaffeineEventCache#invalidate",
+    "start": "public boolean invalidate(UUID id, long revision)",
+    "withDoc": true
+  },
+  {
+    "id": "m10.resident-keys",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+    "symbol": "CaffeineEventCache#residentKeys",
+    "start": "public List<UUID> residentKeys(int max)",
+    "withDoc": true
+  },
+  {
+    "id": "m10.v4-migration",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V4__event_revision_and_cache_outbox.sql",
+    "symbol": "V4__event_revision_and_cache_outbox.sql",
+    "title": "Revision trigger and cache invalidation outbox",
+    "mode": "file"
+  },
+  {
+    "id": "m10.relay-class-doc",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationRelay.java",
+    "symbol": "CacheInvalidationRelay (class Javadoc)",
+    "start": "/**",
+    "end": "public class CacheInvalidationRelay",
+    "mode": "until"
+  },
+  {
+    "id": "m10.relay-run-once",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationRelay.java",
+    "symbol": "CacheInvalidationRelay#runOnce",
+    "start": "public int runOnce()",
+    "withDoc": true
+  },
+  {
+    "id": "m10.subscriber",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationSubscriber.java",
+    "symbol": "CacheInvalidationSubscriber",
+    "mode": "file"
+  },
+  {
+    "id": "m10.listener-container",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/ReadCacheConfig.java",
+    "symbol": "ReadCacheConfig#cacheInvalidationListenerContainer",
+    "mode": "file"
+  },
+  {
+    "id": "m10.reconciler",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/L1Reconciler.java",
+    "symbol": "L1Reconciler",
+    "mode": "file"
+  },
+  {
+    "id": "m10.populate-result",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/PopulateResult.java",
+    "symbol": "PopulateResult",
+    "mode": "file"
+  },
+  {
+    "id": "m10.entity-revision",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/entity/GroupEvent.java",
+    "symbol": "GroupEvent#revision",
+    "start": "* Monotonic revision of the cacheable metadata",
+    "end": "private long revision = 1;",
+    "mode": "until"
+  },
+  {
+    "id": "m10.redis-invalidate",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#invalidate",
+    "start": "public String invalidate(UUID id, long revision)",
+    "withDoc": true
+  },
+  {
+    "id": "m10.redis-publish",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#publish",
+    "start": "public void publish(UUID id, long revision, long commitMillis)"
+  },
+  {
+    "id": "m10.redis-fences-mget",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#fences",
+    "start": "public Map<UUID, Long> fences(List<UUID> ids)",
+    "withDoc": true
+  }
+]

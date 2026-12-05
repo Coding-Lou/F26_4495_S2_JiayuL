@@ -1,0 +1,1107 @@
+[
+ {
+  "id": "dg.act-yaml-port",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "activity-service server.port",
+  "start": "server:",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "dg.act-yaml-datasources",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "activity-service datasource, Redis, Kafka",
+  "start": "  datasource:",
+  "end": "bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS"
+ },
+ {
+  "id": "dg.act-yaml-jwt",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "spring.security.oauth2.resourceserver.jwt",
+  "start": "    oauth2:",
+  "mode": "lines",
+  "count": 5
+ },
+ {
+  "id": "dg.act-yaml-admin-role",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "activity.security.admin-role",
+  "after": "activity:",
+  "start": "  security:",
+  "mode": "lines",
+  "count": 3
+ },
+ {
+  "id": "dg.act-yaml-registration",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "activity.registration (poller, consumer)",
+  "start": "  registration:",
+  "end": "dead-letter-max-length: 10000"
+ },
+ {
+  "id": "dg.act-yaml-readcache",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "activity.read-cache",
+  "start": "  read-cache:",
+  "end": "interval-ms: ${ACTIVITY_READ_CACHE_RECONCILE_INTERVAL_MS"
+ },
+ {
+  "id": "dg.act-yaml-cdc",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "activity.read-cache.invalidation",
+  "start": "    invalidation:",
+  "end": "max-interval: ${ACTIVITY_READ_CACHE_CDC_REDIS_OUTAGE_MAX_INTERVAL"
+ },
+ {
+  "id": "dg.act-yaml-domain-outbox",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "activity.events.domain-outbox",
+  "start": "  events:",
+  "end": "stats-interval: ${ACTIVITY_EVENTS_DOMAIN_OUTBOX_STATS_INTERVAL"
+ },
+ {
+  "id": "dg.act-yaml-management",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "management (actuator, Micrometer histograms)",
+  "start": "management:",
+  "end": "groupevent.registration.latency: 30s"
+ },
+ {
+  "id": "dg.user-port",
+  "path": "Project/Backend/user-service/src/main/resources/application.yaml",
+  "symbol": "user-service server.port",
+  "start": "server:",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "dg.trail-port",
+  "path": "Project/Backend/trail-service/src/main/resources/application.yml",
+  "symbol": "trail-service server.port",
+  "start": "server:",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "dg.rec-port",
+  "path": "Project/Backend/recommendation-service/src/main/resources/application.yml",
+  "symbol": "recommendation-service server.port",
+  "start": "server:",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "dg.memory-port",
+  "path": "Project/Backend/memory-service/src/main/resources/application.yaml",
+  "symbol": "memory-service server.port",
+  "start": "server:",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "dg.plan-port",
+  "path": "Project/Backend/plan-service/src/main/resources/application.yaml",
+  "symbol": "plan-service server.port",
+  "start": "server:",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "dg.gateway-port",
+  "path": "Project/Backend/api-gateway/src/main/resources/application.yaml",
+  "symbol": "api-gateway server.port",
+  "start": "server:",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "dg.vite-proxy",
+  "path": "Project/Frontend/vite.config.ts",
+  "symbol": "vite.config.ts server.proxy",
+  "start": "    proxy: {"
+ },
+ {
+  "id": "dg.fe-pkce",
+  "path": "Project/Frontend/src/features/auth/authSession.ts",
+  "symbol": "authSession.ts init options (PKCE S256)",
+  "start": "pkceMethod: \"S256\"",
+  "mode": "lines",
+  "count": 1
+ },
+ {
+  "id": "dg.fe-get-token",
+  "path": "Project/Frontend/src/features/auth/authSession.ts",
+  "symbol": "authSession.ts#getAccessToken",
+  "start": "export async function getAccessToken(): Promise<string>"
+ },
+ {
+  "id": "dg.fe-auth-request",
+  "path": "Project/Frontend/src/services/apiClient.ts",
+  "symbol": "apiClient.ts#authenticatedApiRequest",
+  "start": "export async function authenticatedApiRequest("
+ },
+ {
+  "id": "dg.realm-event-admin",
+  "path": "deploy/local-demo/keycloak/realm-outdoor-trip.json",
+  "symbol": "realm role event-admin and client outdoor-web",
+  "start": "\"roles\": {",
+  "end": "\"pkce.code.challenge.method\": \"S256\""
+ },
+ {
+  "id": "dg.dev-compose",
+  "path": "Project/docker-compose.yml",
+  "symbol": "dev compose: PostGIS and Keycloak",
+  "mode": "file"
+ },
+ {
+  "id": "dg.security-chain",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/config/SecurityConfig.java",
+  "symbol": "SecurityConfig#securityFilterChain",
+  "start": "SecurityFilterChain securityFilterChain(",
+  "withDoc": true
+ },
+ {
+  "id": "dg.realm-roles",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/security/KeycloakRealmRolesConverter.java",
+  "symbol": "KeycloakRealmRolesConverter#realmRoles",
+  "start": "static List<GrantedAuthority> realmRoles(Jwt jwt)"
+ },
+ {
+  "id": "dg.jwt-converter",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/security/KeycloakRealmRolesConverter.java",
+  "symbol": "KeycloakRealmRolesConverter#jwtAuthenticationConverter",
+  "start": "public static JwtAuthenticationConverter jwtAuthenticationConverter()"
+ },
+ {
+  "id": "dg.ctrl-join",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/controller/GroupEventController.java",
+  "symbol": "GroupEventController#join",
+  "start": "public ResponseEntity<MyRegistrationStatusResponse> join(",
+  "withDoc": true
+ },
+ {
+  "id": "dg.ctrl-validate",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/controller/GroupEventController.java",
+  "symbol": "GroupEventController#validate",
+  "start": "private String validate(Jwt jwt)"
+ },
+ {
+  "id": "dg.ctrl-status",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/controller/GroupEventController.java",
+  "symbol": "GroupEventController#getMyRegistrationStatus",
+  "start": "public ResponseEntity<MyRegistrationStatusResponse> getMyRegistrationStatus(",
+  "withDoc": true
+ },
+ {
+  "id": "dg.ctrl-get",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/controller/GroupEventController.java",
+  "symbol": "GroupEventController#get",
+  "start": "public GroupEventDetail get(@PathVariable UUID eventId)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.exc-unavailable",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/controller/GroupEventExceptionHandler.java",
+  "symbol": "GroupEventExceptionHandler (503 + Retry-After)",
+  "start": "@ExceptionHandler(RedisAdmissionUnavailableException.class)",
+  "end": ".body(problem);"
+ },
+ {
+  "id": "dg.reg-join",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+  "symbol": "EventRegistrationService#join",
+  "start": "public MyRegistrationStatusResponse join(UUID eventId, String participantSubject)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.reg-admit",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+  "symbol": "EventRegistrationService#admit",
+  "start": "private AdmissionResult admit(UUID eventId, String participantSubject)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.reg-cancel",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+  "symbol": "EventRegistrationService#cancel",
+  "start": "public boolean cancel(UUID eventId, String participantSubject)"
+ },
+ {
+  "id": "dg.reg-release-redis",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+  "symbol": "EventRegistrationService#releaseRedisSeat",
+  "start": "private void releaseRedisSeat(UUID eventId, String participantSubject)"
+ },
+ {
+  "id": "dg.reg-status",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+  "symbol": "EventRegistrationService#getMyRegistrationStatus",
+  "start": "public MyRegistrationStatusResponse getMyRegistrationStatus(UUID eventId, String participantSubject)"
+ },
+ {
+  "id": "dg.event-create",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/GroupEventService.java",
+  "symbol": "GroupEventService#create",
+  "start": "public GroupEvent create(String organizerSubject, CreateGroupEventRequest request)"
+ },
+ {
+  "id": "dg.event-sync-meta",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/GroupEventService.java",
+  "symbol": "GroupEventService#syncAdmissionMeta",
+  "start": "public void syncAdmissionMeta(UUID eventId)"
+ },
+ {
+  "id": "dg.admin-cancel",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/GroupEventAdminService.java",
+  "symbol": "GroupEventAdminService#cancel",
+  "start": "public void cancel(UUID eventId)"
+ },
+ {
+  "id": "dg.seat-keys",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+  "symbol": "GroupEventSeatStore (key layout)",
+  "start": "/**",
+  "end": "private static final String DEAD_LETTER_KEY"
+ },
+ {
+  "id": "dg.seat-admit",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+  "symbol": "GroupEventSeatStore#admit",
+  "start": "public AdmissionResult admit(UUID eventId, String participantSubject, Instant now)"
+ },
+ {
+  "id": "dg.seat-release",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+  "symbol": "GroupEventSeatStore#release",
+  "start": "public boolean release(UUID eventId, String participantSubject)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.seat-release-ack",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+  "symbol": "GroupEventSeatStore#releaseAndAcknowledge",
+  "start": "public Compensation releaseAndAcknowledge(",
+  "withDoc": true
+ },
+ {
+  "id": "dg.seat-is-admitted",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+  "symbol": "GroupEventSeatStore#isAdmitted",
+  "start": "public boolean isAdmitted(UUID eventId, String participantSubject)"
+ },
+ {
+  "id": "dg.seat-load-meta",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+  "symbol": "GroupEventSeatStore#loadEventMetaIfAbsent",
+  "start": "public boolean loadEventMetaIfAbsent(GroupEvent event)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.lua-admit",
+  "path": "Project/Backend/activity-service/src/main/resources/redis/admit-group-event.lua",
+  "symbol": "admit-group-event.lua",
+  "mode": "file"
+ },
+ {
+  "id": "dg.lua-release",
+  "path": "Project/Backend/activity-service/src/main/resources/redis/release-group-event.lua",
+  "symbol": "release-group-event.lua",
+  "mode": "file"
+ },
+ {
+  "id": "dg.lua-release-ack",
+  "path": "Project/Backend/activity-service/src/main/resources/redis/release-and-ack-group-event.lua",
+  "symbol": "release-and-ack-group-event.lua",
+  "mode": "file"
+ },
+ {
+  "id": "dg.lua-load-meta",
+  "path": "Project/Backend/activity-service/src/main/resources/redis/load-group-event-meta.lua",
+  "symbol": "load-group-event-meta.lua",
+  "mode": "file"
+ },
+ {
+  "id": "dg.consumer-poll",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#pollOnce",
+  "start": "void pollOnce() {"
+ },
+ {
+  "id": "dg.consumer-ensure-group",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#ensureGroup",
+  "start": "void ensureGroup() {"
+ },
+ {
+  "id": "dg.consumer-read-new",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#readNew",
+  "start": "private void readNew(boolean process)"
+ },
+ {
+  "id": "dg.consumer-recover",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#recoverPending",
+  "start": "private void recoverPending()",
+  "withDoc": true
+ },
+ {
+  "id": "dg.consumer-handle",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#handle",
+  "start": "private void handle(MapRecord<String, String, String> record, long delivery)"
+ },
+ {
+  "id": "dg.consumer-resolve",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#resolve",
+  "start": "private void resolve(String entryId, UUID eventId, String subject)"
+ },
+ {
+  "id": "dg.consumer-fail",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#fail",
+  "start": "private void fail(String entryId, UUID eventId, String subject, RegistrationFailureReason reason,",
+  "withDoc": true
+ },
+ {
+  "id": "dg.consumer-infra-failure",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#handleInfrastructureFailure",
+  "start": "private void handleInfrastructureFailure(String entryId"
+ },
+ {
+  "id": "dg.consumer-malformed",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#quarantineMalformed",
+  "start": "private void quarantineMalformed(String entryId, long delivery)"
+ },
+ {
+  "id": "dg.consumer-dead-letter",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#deadLetter",
+  "start": "private void deadLetter(String entryId, UUID eventId, String subject"
+ },
+ {
+  "id": "dg.poller",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationPoller.java",
+  "symbol": "GroupEventRegistrationPoller",
+  "mode": "file"
+ },
+ {
+  "id": "dg.stream-metrics",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventStreamMetrics.java",
+  "symbol": "GroupEventStreamMetrics (stream gauges)",
+  "start": "Gauge.builder(\"groupevent.stream.length\"",
+  "end": ".description(\"Entries in the dead-letter stream (XLEN)\").register(meters);"
+ },
+ {
+  "id": "dg.fulfill",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+  "symbol": "RegistrationFulfillmentService#fulfill",
+  "start": "public Fulfillment fulfill(UUID eventId, String participantSubject)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.record-failure",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+  "symbol": "RegistrationFulfillmentService#recordFailure",
+  "start": "public FailureRecord recordFailure(UUID eventId, String participantSubject, RegistrationFailureReason reason)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.try-reserve",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/repository/GroupEventRepository.java",
+  "symbol": "GroupEventRepository#tryReserveSeat",
+  "start": "@Modifying",
+  "end": "@Param(\"now\") Instant now);"
+ },
+ {
+  "id": "dg.try-release",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/repository/GroupEventRepository.java",
+  "symbol": "GroupEventRepository#tryReleaseSeat",
+  "after": "int tryReserveSeat(",
+  "start": "@Modifying",
+  "end": "int tryReleaseSeat("
+ },
+ {
+  "id": "dg.try-cancel-registration",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/repository/EventRegistrationRepository.java",
+  "symbol": "EventRegistrationRepository#tryCancelRegistration",
+  "start": "@Modifying",
+  "end": "int tryCancelRegistration("
+ },
+ {
+  "id": "dg.v2-unique-index",
+  "path": "Project/Backend/activity-service/src/main/resources/db/migration/V2__event_registrations.sql",
+  "symbol": "V2 event_registrations + partial unique index",
+  "start": "CREATE TABLE event_registrations (",
+  "end": "WHERE status in ('CONFIRMED', 'PENDING', 'WAITLISTED', 'REVIEW');"
+ },
+ {
+  "id": "dg.v2-seat-check",
+  "path": "Project/Backend/activity-service/src/main/resources/db/migration/V2__event_registrations.sql",
+  "symbol": "V2 chk_group_events_seats_taken",
+  "start": "ADD CONSTRAINT chk_group_events_seats_taken",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "dg.qs-get",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/GroupEventQueryService.java",
+  "symbol": "GroupEventQueryService#get",
+  "start": "public GroupEventDetail get(UUID eventId)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.edc-class",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+  "symbol": "EventDetailCache (read flow Javadoc)",
+  "start": "/**",
+  "end": "public class EventDetailCache {"
+ },
+ {
+  "id": "dg.edc-get",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+  "symbol": "EventDetailCache#get",
+  "start": "public Optional<EventDetailStatic> get(UUID id)"
+ },
+ {
+  "id": "dg.edc-layers",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+  "symbol": "EventDetailCache#resolveThroughLayers",
+  "start": "private Resolved resolveThroughLayers(UUID id, CacheLabControls.Strategy mode)"
+ },
+ {
+  "id": "dg.edc-rebuild",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+  "symbol": "EventDetailCache#rebuild",
+  "start": "private Resolved rebuild(UUID id, CacheLabControls.Strategy mode)"
+ },
+ {
+  "id": "dg.edc-load-populate",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+  "symbol": "EventDetailCache#loadAndPopulate",
+  "start": "private Rebuilt loadAndPopulate(UUID id, boolean redisUp, String lockToken)"
+ },
+ {
+  "id": "dg.edc-dist-lock",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+  "symbol": "EventDetailCache#rebuildWithDistributedLock",
+  "start": "private Rebuilt rebuildWithDistributedLock(UUID id)"
+ },
+ {
+  "id": "dg.edc-fence-recovery",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+  "symbol": "EventDetailCache#populateWithFenceRecovery",
+  "start": "private PopulateResult populateWithFenceRecovery(UUID id, CacheEnvelope envelope, String lockToken)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.edc-release",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+  "symbol": "EventDetailCache#release",
+  "start": "private void release(UUID id, String token)"
+ },
+ {
+  "id": "dg.l0-memoize",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RequestScopedCache.java",
+  "symbol": "RequestScopedCache#memoize",
+  "start": "public <T> T memoize(Key key, Supplier<T> loader)"
+ },
+ {
+  "id": "dg.l1-get",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+  "symbol": "CaffeineEventCache#get",
+  "start": "public Optional<CacheEnvelope> get(UUID id)"
+ },
+ {
+  "id": "dg.l1-put-if-newer",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+  "symbol": "CaffeineEventCache#putIfNewer",
+  "start": "public boolean putIfNewer(CacheEnvelope envelope)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.l1-invalidate",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+  "symbol": "CaffeineEventCache#invalidate",
+  "start": "public boolean invalidate(UUID id, long revision)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.sfl-class",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/LocalSingleFlight.java",
+  "symbol": "LocalSingleFlight",
+  "start": "/**",
+  "end": "public final class LocalSingleFlight<K, V> {"
+ },
+ {
+  "id": "dg.sfl-execute",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/LocalSingleFlight.java",
+  "symbol": "LocalSingleFlight#execute",
+  "start": "public Flight<V> execute(K key, Duration followerWait, Supplier<V> loader)"
+ },
+ {
+  "id": "dg.sfl-lead",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/LocalSingleFlight.java",
+  "symbol": "LocalSingleFlight#lead",
+  "start": "private Flight<V> lead(K key, CompletableFuture<V> mine, Supplier<V> loader)"
+ },
+ {
+  "id": "dg.sfl-follow",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/LocalSingleFlight.java",
+  "symbol": "LocalSingleFlight#follow",
+  "start": "private Flight<V> follow(CompletableFuture<V> leader, Duration wait)"
+ },
+ {
+  "id": "dg.rrc-get",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+  "symbol": "RedisReadCache#get",
+  "start": "public Optional<CacheEnvelope> get(UUID id)"
+ },
+ {
+  "id": "dg.rrc-populate",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+  "symbol": "RedisReadCache#populate",
+  "start": "public PopulateResult populate(UUID id, CacheEnvelope envelope, String lockToken)"
+ },
+ {
+  "id": "dg.rrc-invalidate",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+  "symbol": "RedisReadCache#invalidate",
+  "start": "public String invalidate(UUID id, long revision)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.rrc-fences",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+  "symbol": "RedisReadCache#fences",
+  "start": "public Map<UUID, Long> fences(List<UUID> ids)"
+ },
+ {
+  "id": "dg.rrc-try-lock",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+  "symbol": "RedisReadCache#tryLock",
+  "start": "public Optional<String> tryLock(UUID id)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.rrc-unlock",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+  "symbol": "RedisReadCache#unlock",
+  "start": "public boolean unlock(UUID id, String token)"
+ },
+ {
+  "id": "dg.rrc-publish",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+  "symbol": "RedisReadCache#publish",
+  "start": "public void publish(UUID id, long revision, long commitMillis)"
+ },
+ {
+  "id": "dg.rrc-call",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+  "symbol": "RedisReadCache#call (circuit breaker)",
+  "start": "private <T> T call(String op, Supplier<T> action)"
+ },
+ {
+  "id": "dg.cache-keys",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheKeys.java",
+  "symbol": "CacheKeys",
+  "start": "/**",
+  "end": "public class CacheKeys {"
+ },
+ {
+  "id": "dg.lua-rc-populate",
+  "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-populate.lua",
+  "symbol": "rc-populate.lua",
+  "mode": "file"
+ },
+ {
+  "id": "dg.lua-rc-invalidate",
+  "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-invalidate.lua",
+  "symbol": "rc-invalidate.lua",
+  "mode": "file"
+ },
+ {
+  "id": "dg.lua-rc-unlock",
+  "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-unlock.lua",
+  "symbol": "rc-unlock.lua",
+  "mode": "file"
+ },
+ {
+  "id": "dg.lua-rc-init-fence",
+  "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-init-fence.lua",
+  "symbol": "rc-init-fence.lua",
+  "mode": "file"
+ },
+ {
+  "id": "dg.origin-load",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventOriginLoader.java",
+  "symbol": "EventOriginLoader#loadDetail",
+  "start": "public CacheEnvelope loadDetail(UUID id)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.origin-bulkhead",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventOriginLoader.java",
+  "symbol": "EventOriginLoader#withPermit",
+  "start": "public <T> T withPermit(java.util.function.Supplier<T> load)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.seat-cache",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/SeatCountCache.java",
+  "symbol": "SeatCountCache#get",
+  "start": "public OptionalInt get(UUID id)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.v4-triggers",
+  "path": "Project/Backend/activity-service/src/main/resources/db/migration/V4__event_revision_and_cache_outbox.sql",
+  "symbol": "V4 revision trigger and cache_invalidation_outbox",
+  "start": "ALTER TABLE group_events",
+  "end": "FOR EACH ROW EXECUTE FUNCTION group_events_cache_outbox();"
+ },
+ {
+  "id": "dg.relay-poll",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationRelay.java",
+  "symbol": "CacheInvalidationRelay#poll",
+  "start": "void poll() {",
+  "withDoc": true
+ },
+ {
+  "id": "dg.relay-run-once",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationRelay.java",
+  "symbol": "CacheInvalidationRelay#runOnce",
+  "start": "public int runOnce()",
+  "withDoc": true
+ },
+ {
+  "id": "dg.relay-trim",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationRelay.java",
+  "symbol": "CacheInvalidationRelay#trimNow",
+  "start": "int trimNow(int batchSize, int maxBatches)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.subscriber",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationSubscriber.java",
+  "symbol": "CacheInvalidationSubscriber#onMessage",
+  "start": "public void onMessage(Message message, byte[] pattern)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.listener-container",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/ReadCacheConfig.java",
+  "symbol": "ReadCacheConfig#cacheInvalidationListenerContainer",
+  "start": "RedisMessageListenerContainer cacheInvalidationListenerContainer("
+ },
+ {
+  "id": "dg.reconciler",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/L1Reconciler.java",
+  "symbol": "L1Reconciler#sweep",
+  "start": "public int sweep()",
+  "withDoc": true
+ },
+ {
+  "id": "dg.cdc-on-record",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+  "symbol": "CdcCacheInvalidationConsumer#onRecord",
+  "start": "public void onRecord(ConsumerRecord<byte[], byte[]> record, Acknowledgment acknowledgment)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.cdc-apply",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+  "symbol": "CdcCacheInvalidationConsumer#apply",
+  "start": "public void apply(ChangeEvent change, long receivedAtMs)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.cdc-parse",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/DebeziumChangeParser.java",
+  "symbol": "DebeziumChangeParser#parse",
+  "start": "public ParsedRecord parse(byte[] value)"
+ },
+ {
+  "id": "dg.cdc-revision",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/ChangeEvent.java",
+  "symbol": "ChangeEvent#invalidationRevision",
+  "start": "public OptionalLong invalidationRevision()",
+  "withDoc": true
+ },
+ {
+  "id": "dg.cdc-error-handler",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcConsumerConfiguration.java",
+  "symbol": "CdcConsumerConfiguration#errorHandler",
+  "start": "static DefaultErrorHandler errorHandler(ReadCacheProperties.Invalidation.Cdc cdc,"
+ },
+ {
+  "id": "dg.connector-cache",
+  "path": "deploy/event-driven/connectors/otc-cache-cdc.json",
+  "symbol": "Debezium connector otc-cache-cdc",
+  "mode": "file"
+ },
+ {
+  "id": "dg.connector-outbox",
+  "path": "deploy/event-driven/connectors/otc-domain-outbox.json",
+  "symbol": "Debezium connector otc-domain-outbox (EventRouter)",
+  "mode": "file"
+ },
+ {
+  "id": "dg.events-postgres",
+  "path": "deploy/event-driven/docker-compose.events.yml",
+  "symbol": "events overlay: postgres wal_level=logical",
+  "start": "  postgres:",
+  "end": "max_slot_wal_keep_size=2GB"
+ },
+ {
+  "id": "dg.events-kafka",
+  "path": "deploy/event-driven/docker-compose.events.yml",
+  "symbol": "events overlay: kafka (KRaft, single node)",
+  "start": "  kafka:",
+  "end": "KAFKA_AUTO_CREATE_TOPICS_ENABLE"
+ },
+ {
+  "id": "dg.events-connect",
+  "path": "deploy/event-driven/docker-compose.events.yml",
+  "symbol": "events overlay: kafka-connect (Debezium)",
+  "start": "  kafka-connect:",
+  "end": "KAFKA_OPTS: -javaagent"
+ },
+ {
+  "id": "dg.events-kafka-exporter",
+  "path": "deploy/event-driven/docker-compose.events.yml",
+  "symbol": "events overlay: kafka-exporter",
+  "start": "  kafka-exporter:",
+  "end": "- --group.filter=.*"
+ },
+ {
+  "id": "dg.events-notification",
+  "path": "deploy/event-driven/docker-compose.events.yml",
+  "symbol": "events overlay: notification-service",
+  "start": "SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notification_db",
+  "end": "- \"127.0.0.1:8087:8087\""
+ },
+ {
+  "id": "dg.events-activity",
+  "path": "deploy/event-driven/docker-compose.events.yml",
+  "symbol": "events overlay: activity-service settings",
+  "start": "  activity-service:",
+  "end": "ACTIVITY_READ_CACHE_INVALIDATION_MODE: ${ACTIVITY_READ_CACHE_INVALIDATION_MODE"
+ },
+ {
+  "id": "dg.topics",
+  "path": "deploy/event-driven/kafka/create-topics.sh",
+  "symbol": "create-topics.sh (topics and partitions)",
+  "start": "create connect-configs 1",
+  "end": "create __debezium-heartbeat.otcob"
+ },
+ {
+  "id": "dg.init-cdc",
+  "path": "deploy/event-driven/postgres/init-cdc.sql",
+  "symbol": "init-cdc.sql (debezium role, column grants)",
+  "start": "GRANT CONNECT ON DATABASE activity_db TO debezium;",
+  "mode": "lines",
+  "count": 3
+ },
+ {
+  "id": "dg.v5-outbox",
+  "path": "Project/Backend/activity-service/src/main/resources/db/migration/V5__registration_domain_outbox.sql",
+  "symbol": "V5 registration_domain_outbox",
+  "start": "CREATE TABLE registration_domain_outbox (",
+  "end": "ALTER TABLE group_events REPLICA IDENTITY FULL;"
+ },
+ {
+  "id": "dg.outbox-record",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxRecorder.java",
+  "symbol": "DomainOutboxRecorder#record",
+  "start": "private void record(RegistrationEventType type, UUID registrationId, UUID groupEventId, String participantSubject)"
+ },
+ {
+  "id": "dg.outbox-insert",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxWriter.java",
+  "symbol": "DomainOutboxWriter#insert",
+  "start": "public void insert(RegistrationEventEnvelope envelope, String payloadJson)",
+  "withDoc": true
+ },
+ {
+  "id": "dg.outbox-cleanup",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxMaintenance.java",
+  "symbol": "DomainOutboxMaintenance#cleanupOnce",
+  "start": "public int cleanupOnce()"
+ },
+ {
+  "id": "dg.outbox-envelope",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/RegistrationEventEnvelope.java",
+  "symbol": "RegistrationEventEnvelope",
+  "mode": "file"
+ },
+ {
+  "id": "dg.lab-dual-write",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/perflab/EventsLabController.java",
+  "symbol": "EventsLabController#dualWrite",
+  "start": "public ResponseEntity<?> dualWrite(",
+  "withDoc": true
+ },
+ {
+  "id": "dg.notif-yaml-kafka",
+  "path": "Project/Backend/notification-service/src/main/resources/application.yaml",
+  "symbol": "notification-service spring.kafka",
+  "start": "  kafka:",
+  "end": "enable.idempotence: true"
+ },
+ {
+  "id": "dg.notif-yaml-topic",
+  "path": "Project/Backend/notification-service/src/main/resources/application.yaml",
+  "symbol": "notification.kafka / consumer / retry / inbox",
+  "start": "notification:",
+  "end": "cleanup-max-batches-per-run: 20"
+ },
+ {
+  "id": "dg.notif-yaml-port",
+  "path": "Project/Backend/notification-service/src/main/resources/application.yaml",
+  "symbol": "notification-service server.port",
+  "start": "server:",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "dg.notif-listener",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/RegistrationEventListener.java",
+  "symbol": "RegistrationEventListener#onRecord",
+  "start": "public void onRecord(ConsumerRecord<String, byte[]> record, Acknowledgment acknowledgment,",
+  "withDoc": true
+ },
+ {
+  "id": "dg.notif-parse",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/event/EventParser.java",
+  "symbol": "EventParser#parse",
+  "start": "public EventEnvelope parse(byte[] value)"
+ },
+ {
+  "id": "dg.inbox-sql",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+  "symbol": "InboxEventProcessor SQL statements",
+  "start": "private static final String INSERT_INBOX =",
+  "end": "+ \"VALUES (?, ?, ?, ?, ?) ON CONFLICT (source_event_id) DO NOTHING\";"
+ },
+ {
+  "id": "dg.inbox-process",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+  "symbol": "InboxEventProcessor#process",
+  "start": "public ProcessingResult process(EventEnvelope event)"
+ },
+ {
+  "id": "dg.inbox-apply",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+  "symbol": "InboxEventProcessor#apply",
+  "start": "private ProcessingResult apply(EventEnvelope event, ConsumerMode mode)"
+ },
+ {
+  "id": "dg.notif-v1",
+  "path": "Project/Backend/notification-service/src/main/resources/db/migration/V1__inbox_projection_notification_intents.sql",
+  "symbol": "V1 inbox_events, registration_projection, notification_intents",
+  "mode": "file"
+ },
+ {
+  "id": "dg.notif-error-handler",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/KafkaConsumerConfig.java",
+  "symbol": "KafkaConsumerConfig#registrationErrorHandler",
+  "start": "DefaultErrorHandler registrationErrorHandler(DltRecoverer recoverer, NotificationProperties properties,",
+  "withDoc": true
+ },
+ {
+  "id": "dg.notif-classify",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/FailureClassifier.java",
+  "symbol": "FailureClassifier#classify",
+  "start": "public static Kind classify(Throwable failure)"
+ },
+ {
+  "id": "dg.notif-dlt",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/DltRecoverer.java",
+  "symbol": "DltRecoverer#accept",
+  "start": "public void accept(ConsumerRecord<?, ?> record, Exception exception)"
+ },
+ {
+  "id": "dg.notif-replay",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/lab/DltReplayService.java",
+  "symbol": "DltReplayService#replay",
+  "start": "public String replay(int partition, long offset)"
+ },
+ {
+  "id": "dg.perf-prometheus",
+  "path": "deploy/perf-lab/prometheus/prometheus.yml",
+  "symbol": "perf-lab prometheus.yml (scrape jobs, rule_files)",
+  "mode": "file"
+ },
+ {
+  "id": "dg.perf-compose-prometheus",
+  "path": "deploy/perf-lab/docker-compose.perf.yml",
+  "symbol": "perf-lab compose: prometheus",
+  "start": "  prometheus:",
+  "end": "--storage.tsdb.retention.size=512MB"
+ },
+ {
+  "id": "dg.perf-compose-grafana",
+  "path": "deploy/perf-lab/docker-compose.perf.yml",
+  "symbol": "perf-lab compose: grafana",
+  "start": "  grafana:",
+  "end": "- perf-grafana-data:/var/lib/grafana"
+ },
+ {
+  "id": "dg.perf-compose-exporters",
+  "path": "deploy/perf-lab/docker-compose.perf.yml",
+  "symbol": "perf-lab compose: postgres-exporter, redis-exporter",
+  "start": "  postgres-exporter:",
+  "end": "- --check-single-keys=groupevent:registrations:dlq"
+ },
+ {
+  "id": "dg.perf-compose-k6",
+  "path": "deploy/perf-lab/docker-compose.perf.yml",
+  "symbol": "perf-lab compose: k6 (Prometheus remote write)",
+  "start": "  k6:",
+  "end": "BASE_URL: http://edge"
+ },
+ {
+  "id": "dg.perf-compose-activity",
+  "path": "deploy/perf-lab/docker-compose.perf.yml",
+  "symbol": "perf-lab compose: activity-service overrides",
+  "start": "  activity-service:",
+  "end": "ACTIVITY_REGISTRATION_MIN_IDLE: 5s"
+ },
+ {
+  "id": "dg.pg-exporter-slots",
+  "path": "deploy/perf-lab/postgres-exporter/queries.yaml",
+  "symbol": "postgres-exporter query pg_cdc_slot",
+  "start": "pg_cdc_slot:",
+  "mode": "lines",
+  "count": 16
+ },
+ {
+  "id": "dg.alerts",
+  "path": "deploy/event-driven/prometheus/alerts.yml",
+  "symbol": "alerts.yml (group otc-event-driven, first rules)",
+  "start": "groups:",
+  "end": "- alert: ConsumerProcessingFailuresElevated"
+ },
+ {
+  "id": "dg.grafana-provisioning",
+  "path": "deploy/perf-lab/grafana/provisioning/dashboards/dashboards.yml",
+  "symbol": "Grafana dashboard provisioning",
+  "mode": "file"
+ },
+ {
+  "id": "dg.obs-compose",
+  "path": "Project/observability/compose.yaml",
+  "symbol": "Project/observability compose (host Prometheus + Grafana)",
+  "mode": "file"
+ },
+ {
+  "id": "dg.obs-prometheus",
+  "path": "Project/observability/prometheus.yml",
+  "symbol": "Project/observability prometheus.yml",
+  "mode": "file"
+ },
+ {
+  "id": "dg.k8s-servicemonitor",
+  "path": "Project/k8s/monitoring/activity-service-servicemonitor.yaml",
+  "symbol": "ServiceMonitor activity-service",
+  "mode": "file"
+ },
+ {
+  "id": "dg.demo-redis",
+  "path": "deploy/local-demo/docker-compose.demo.yml",
+  "symbol": "Local Demo: redis (appendonly)",
+  "start": "  redis:",
+  "end": "retries: 30"
+ },
+ {
+  "id": "dg.demo-activity",
+  "path": "deploy/local-demo/docker-compose.demo.yml",
+  "symbol": "Local Demo: activity-service",
+  "start": "  activity-service:",
+  "end": "test: [\"CMD\", \"wget\", \"-q\", \"-O\", \"/dev/null\", \"http://127.0.0.1:8084/actuator/health\"]"
+ },
+ {
+  "id": "dg.demo-frontend-edge",
+  "path": "deploy/local-demo/docker-compose.demo.yml",
+  "symbol": "Local Demo: frontend and edge",
+  "start": "  frontend:",
+  "end": "- ./edge/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
+ },
+ {
+  "id": "dg.edge-group-events",
+  "path": "deploy/local-demo/edge/nginx.conf",
+  "symbol": "edge nginx: location /api/group-events",
+  "start": "location /api/group-events {",
+  "mode": "lines",
+  "count": 4
+ },
+ {
+  "id": "dg.edge-nginx",
+  "path": "deploy/local-demo/edge/nginx.conf",
+  "symbol": "edge nginx.conf",
+  "mode": "file"
+ },
+ {
+  "id": "dg.k8s-activity",
+  "path": "Project/k8s/activity-deployment.yaml",
+  "symbol": "k8s Deployment activity-service",
+  "mode": "file"
+ },
+ {
+  "id": "dg.k8s-redis",
+  "path": "Project/k8s/redis.yaml",
+  "symbol": "k8s StatefulSet redis",
+  "mode": "file"
+ },
+ {
+  "id": "dg.k8s-gateway",
+  "path": "Project/k8s/gateway.yaml",
+  "symbol": "k8s Gateway outdoor-gateway",
+  "mode": "file"
+ },
+ {
+  "id": "dg.k8s-hpa",
+  "path": "Project/k8s/activity-hpa.yaml",
+  "symbol": "k8s HPA activity-service",
+  "mode": "file"
+ },
+ {
+  "id": "dg.k8s-postgres",
+  "path": "Project/k8s/postgres.yaml",
+  "symbol": "k8s postgres Service + init ConfigMap",
+  "mode": "file"
+ },
+ {
+  "id": "dg.helm-values",
+  "path": "Project/helm/activity-service/values.yaml",
+  "symbol": "Helm chart activity-service values (replicas, poller, config, secret, image)",
+  "start": "replicaCount: 1",
+  "end": "imagePullSecrets: []"
+ },
+ {
+  "id": "dg.deploy-aws",
+  "path": "docs/deployment.md",
+  "symbol": "docs/deployment.md: AWS recommendation",
+  "start": "*Recommendation, not in the repository:*",
+  "mode": "lines",
+  "count": 1
+ },
+ {
+  "id": "dg.deploy-no-aws",
+  "path": "docs/deployment.md",
+  "symbol": "docs/deployment.md: no AWS infrastructure",
+  "start": "**AWS.** The commit",
+  "mode": "lines",
+  "count": 1
+ },
+ {
+  "id": "dg.ci",
+  "path": ".github/workflows/ci.yml",
+  "symbol": "CI workflow (test and build only)",
+  "mode": "file"
+ }
+]

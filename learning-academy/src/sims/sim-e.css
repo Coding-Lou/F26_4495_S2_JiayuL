@@ -1,0 +1,22 @@
+/* Playground E — lock expiration. */
+.sime .sime-lanes { width: 100%; max-width: 680px; height: auto; display: block; margin-bottom: 8px; }
+.sime .sime-label { fill: var(--muted); font-size: 11px; }
+.sime .sime-barlabel { fill: var(--fg); font-size: 9px; }
+.sime .sime-lease { fill: var(--accent); opacity: 0.35; }
+.sime .sime-lease-b { fill: var(--info); opacity: 0.35; }
+.sime .sime-pause { fill: var(--warn); opacity: 0.45; }
+.sime .sime-commit { fill: var(--info); }
+.sime .sime-fence { fill: var(--ok); }
+.sime .sime-write { fill: var(--ok); }
+.sime .sime-badwrite { fill: var(--bad); }
+.sime .sime-now { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 3; }
+.sime .sime-leaders { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
+.sime .sime-leaders li { border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; margin-bottom: 4px; transition: border-color 0.25s ease; }
+.sime .sime-owner { border-color: var(--ok) !important; }
+.sime .sime-deluded { border-color: var(--bad) !important; }
+.sime .sime-flag { color: var(--bad); font-weight: 600; font-size: 0.8rem; }
+.sime .sime-bad { color: var(--bad); font-weight: 700; }
+.sime .sime-result { margin: 6px 0 0; word-break: break-word; }
+.sime .sime-cmds { font-size: 0.75rem; white-space: pre-wrap; word-break: break-word; }
+.playground.reduced .sime, .playground.reduced .sime * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .sime, .sime * { transition: none !important; } }

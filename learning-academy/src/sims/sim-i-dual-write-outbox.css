@@ -1,0 +1,26 @@
+/* Playground I — dual write versus transactional outbox. */
+.simi-lane { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.simi-unsafe { border-top: 3px solid var(--bad); }
+.simi-safe { border-top: 3px solid var(--ok); }
+.simi-activity { font-size: 0.9em; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border); }
+.simi-activity.tone-ok { border-color: var(--ok); }
+.simi-activity.tone-warn { border-color: var(--warn); }
+.simi-activity.tone-bad { border-color: var(--bad); color: var(--bad); }
+.simi-stage { display: flex; flex-direction: column; gap: 6px; }
+.simi-box { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+.simi-box.down { border-style: dashed; border-color: var(--bad); }
+.simi-boxhead { font-size: 0.8em; color: var(--muted); margin-bottom: 4px; }
+.simi-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.simi-chips li { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82em; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); }
+.simi-chips li.ok { border-color: var(--ok); }
+.simi-chips li.pending { border-style: dashed; }
+.simi-chips li.lost { border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+.simi-chips li.dup { border-color: var(--warn); color: var(--warn); }
+.simi-chips li.empty { border: 0; color: var(--muted); }
+.simi-ob { margin-left: 3px; font-size: 0.8em; color: var(--muted); }
+.simi-wal { list-style: none; margin: 0; padding: 0; font-size: 0.8em; display: flex; flex-direction: column; gap: 2px; }
+.simi-wal li.confirmed { color: var(--muted); }
+.simi-wal li.retained { color: var(--warn); font-weight: 600; }
+.simi-note { font-size: 0.78em; color: var(--muted); margin-top: 4px; }
+.simi td.ok { color: var(--ok); }
+.simi td.bad { color: var(--bad); }

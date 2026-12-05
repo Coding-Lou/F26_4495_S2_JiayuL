@@ -1,0 +1,38 @@
+/* Playground H — Kafka partitions. Uses the shared tokens (--fg --muted --border --panel --accent --ok --warn --bad --info --code-bg). */
+.simh { display: flex; flex-direction: column; gap: 12px; }
+.simh-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.9em; color: var(--muted); }
+.simh-parts { overflow: hidden; }
+.simh-row { display: grid; grid-template-columns: 92px 1fr; gap: 4px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+.simh-row:first-of-type { border-top: 0; }
+.simh-rowhead { display: flex; gap: 6px; align-items: center; }
+.simh-owner { font-size: 0.8em; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--accent); color: var(--accent); }
+.simh-owner.none { border-color: var(--border); color: var(--muted); }
+.simh-log { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.simh-rec { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 48px; padding: 2px 4px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.82em; background: var(--panel); transition: opacity 0.2s, box-shadow 0.2s; }
+.simh-rec.done { opacity: 0.55; }
+.simh-rec.focus-produce, .simh-rec.focus-process { box-shadow: 0 0 0 2px var(--accent); opacity: 1; }
+.simh-rec.focus-crash { box-shadow: 0 0 0 2px var(--bad); opacity: 1; }
+.simh-rec.focus-redeliver { box-shadow: 0 0 0 2px var(--warn); opacity: 1; }
+.simh-off { color: var(--muted); font-size: 0.85em; }
+.simh-lab { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.simh-dup { position: absolute; top: -7px; right: -6px; font-size: 0.75em; background: var(--warn); color: #000; border-radius: 8px; padding: 0 4px; }
+.simh-empty { color: var(--muted); font-size: 0.85em; }
+.simh-offsets { grid-column: 2; font-size: 0.8em; color: var(--muted); }
+.simh-offsets .warn { color: var(--warn); }
+.simh-offsets .ok { color: var(--ok); }
+.simh-k-A { border-left: 4px solid hsl(210 70% 55%); }
+.simh-k-B { border-left: 4px solid hsl(150 55% 42%); }
+.simh-k-C { border-left: 4px solid hsl(35 85% 50%); }
+.simh-k-D { border-left: 4px solid hsl(290 50% 58%); }
+.simh-k-E { border-left: 4px solid hsl(0 65% 55%); }
+.simh-cons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.simh-cons li.idle { color: var(--muted); }
+.simh-cons li.dead { color: var(--bad); text-decoration: line-through; }
+.simh td.ok { color: var(--ok); }
+.simh td.warn { color: var(--warn); }
+.simh td.bad { color: var(--bad); }
+@media (max-width: 520px) {
+  .simh-row { grid-template-columns: 1fr; }
+  .simh-offsets { grid-column: 1; }
+}
+.reduced .simh * { transition: none !important; }

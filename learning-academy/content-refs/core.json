@@ -1,0 +1,56 @@
+[
+  {
+    "id": "core.admit-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/admit-group-event.lua",
+    "title": "Atomic admission script",
+    "symbol": "admit-group-event.lua",
+    "mode": "file"
+  },
+  {
+    "id": "core.seatstore-admit",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+    "symbol": "GroupEventSeatStore#admit",
+    "start": "public AdmissionResult admit(UUID eventId, String participantSubject, Instant now)"
+  },
+  {
+    "id": "core.seatstore-keys",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+    "symbol": "GroupEventSeatStore (key layout)",
+    "start": "/**",
+    "end": "private static final String DEAD_LETTER_KEY"
+  },
+  {
+    "id": "core.seatstore-script",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+    "symbol": "GroupEventSeatStore#script",
+    "start": "private static DefaultRedisScript<Long> script(String location)"
+  },
+  {
+    "id": "core.admission-result",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/AdmissionResult.java",
+    "symbol": "AdmissionResult",
+    "mode": "file"
+  },
+  {
+    "id": "core.repo-try-reserve",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/repository/GroupEventRepository.java",
+    "symbol": "GroupEventRepository#tryReserveSeat",
+    "start": "@Modifying",
+    "end": "int tryReserveSeat(",
+    "maxLines": 20
+  },
+  {
+    "id": "core.fulfill",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+    "symbol": "RegistrationFulfillmentService#fulfill",
+    "start": "public Fulfillment fulfill(UUID eventId, String participantSubject)",
+    "withDoc": true
+  },
+  {
+    "id": "core.reg-admit",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService#admit (private)",
+    "start": "private AdmissionResult admit(UUID eventId, String participantSubject)",
+    "withDoc": true
+  }
+]

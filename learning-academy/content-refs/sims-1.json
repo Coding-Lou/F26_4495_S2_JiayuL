@@ -1,0 +1,209 @@
+[
+  {
+    "id": "s1.admit-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/admit-group-event.lua",
+    "title": "Atomic admission script",
+    "symbol": "admit-group-event.lua",
+    "mode": "file"
+  },
+  {
+    "id": "s1.seatstore-admit",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventSeatStore.java",
+    "symbol": "GroupEventSeatStore#admit",
+    "start": "public AdmissionResult admit(UUID eventId, String participantSubject, Instant now)"
+  },
+  {
+    "id": "s1.fulfill",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+    "symbol": "RegistrationFulfillmentService#fulfill",
+    "start": "public Fulfillment fulfill(UUID eventId, String participantSubject)",
+    "withDoc": true
+  },
+  {
+    "id": "s1.record-failure",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+    "symbol": "RegistrationFulfillmentService#recordFailure",
+    "start": "public FailureRecord recordFailure(UUID eventId, String participantSubject, RegistrationFailureReason reason)",
+    "withDoc": true
+  },
+  {
+    "id": "s1.consumer-read-new",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#readNew",
+    "start": "private void readNew(boolean process)"
+  },
+  {
+    "id": "s1.consumer-recover",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#recoverPending",
+    "start": "private void recoverPending()",
+    "withDoc": true
+  },
+  {
+    "id": "s1.consumer-resolve",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#resolve",
+    "start": "private void resolve(String entryId, UUID eventId, String subject)"
+  },
+  {
+    "id": "s1.consumer-fail",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#fail",
+    "start": "private void fail(String entryId, UUID eventId, String subject, RegistrationFailureReason reason,",
+    "withDoc": true
+  },
+  {
+    "id": "s1.consumer-infra-failure",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#handleInfrastructureFailure",
+    "start": "private void handleInfrastructureFailure(String entryId, UUID eventId, String subject,"
+  },
+  {
+    "id": "s1.release-ack-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/release-and-ack-group-event.lua",
+    "title": "Compensation + XACK in one script",
+    "symbol": "release-and-ack-group-event.lua",
+    "mode": "file"
+  },
+  {
+    "id": "s1.consumer-properties",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/RegistrationConsumerProperties.java",
+    "symbol": "RegistrationConsumerProperties (fields)",
+    "start": "public class RegistrationConsumerProperties {",
+    "end": "private long deadLetterMaxLength = 10_000;"
+  },
+  {
+    "id": "s1.yaml-registration",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "title": "activity.registration.* (poller and consumer)",
+    "symbol": "application.yaml activity.registration",
+    "start": "  registration:",
+    "end": "dead-letter-max-length: 10000"
+  },
+  {
+    "id": "s1.yaml-read-cache",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "title": "activity.read-cache.* (TTLs, lock lease, relay, reconcile)",
+    "symbol": "application.yaml activity.read-cache",
+    "start": "  read-cache:",
+    "end": "interval-ms: ${ACTIVITY_READ_CACHE_RECONCILE_INTERVAL_MS:3000}"
+  },
+  {
+    "id": "s1.lab-strategy",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheLabControls.java",
+    "symbol": "CacheLabControls.Strategy",
+    "start": "public enum Strategy {"
+  },
+  {
+    "id": "s1.lab-gate",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheLabControls.java",
+    "symbol": "CacheLabControls#beforePopulate",
+    "start": "void beforePopulate(UUID id, long loadedRevision)",
+    "withDoc": true
+  },
+  {
+    "id": "s1.detail-resolve",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#resolveThroughLayers",
+    "start": "private Resolved resolveThroughLayers(UUID id, CacheLabControls.Strategy mode)"
+  },
+  {
+    "id": "s1.detail-rebuild",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#rebuild",
+    "start": "private Resolved rebuild(UUID id, CacheLabControls.Strategy mode)"
+  },
+  {
+    "id": "s1.detail-distributed-lock",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#rebuildWithDistributedLock",
+    "start": "private Rebuilt rebuildWithDistributedLock(UUID id)"
+  },
+  {
+    "id": "s1.detail-release",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#release",
+    "start": "private void release(UUID id, String token)"
+  },
+  {
+    "id": "s1.local-single-flight",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/LocalSingleFlight.java",
+    "symbol": "LocalSingleFlight#execute",
+    "start": "public Flight<V> execute(K key, Duration followerWait, Supplier<V> loader)"
+  },
+  {
+    "id": "s1.origin-bulkhead",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventOriginLoader.java",
+    "symbol": "EventOriginLoader#withPermit",
+    "start": "public <T> T withPermit(java.util.function.Supplier<T> load)",
+    "withDoc": true
+  },
+  {
+    "id": "s1.try-lock",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache#tryLock / #unlock",
+    "start": "/** SET NX PX with a random ownership token; empty when somebody else holds the lock. */",
+    "end": "return r != null && r == 1L;"
+  },
+  {
+    "id": "s1.unlock-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-unlock.lua",
+    "title": "Compare-and-delete unlock",
+    "symbol": "rc-unlock.lua",
+    "mode": "file"
+  },
+  {
+    "id": "s1.populate-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-populate.lua",
+    "title": "Version-fenced population",
+    "symbol": "rc-populate.lua",
+    "mode": "file"
+  },
+  {
+    "id": "s1.invalidate-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-invalidate.lua",
+    "title": "Fence advance and stale-entry removal",
+    "symbol": "rc-invalidate.lua",
+    "mode": "file"
+  },
+  {
+    "id": "s1.v4-revision-trigger",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V4__event_revision_and_cache_outbox.sql",
+    "title": "Revision trigger and cache invalidation outbox",
+    "symbol": "V4__event_revision_and_cache_outbox.sql",
+    "mode": "file"
+  },
+  {
+    "id": "s1.l1-put-if-newer",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+    "symbol": "CaffeineEventCache#putIfNewer",
+    "start": "public boolean putIfNewer(CacheEnvelope envelope)"
+  },
+  {
+    "id": "s1.l1-invalidate",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CaffeineEventCache.java",
+    "symbol": "CaffeineEventCache#invalidate",
+    "start": "public boolean invalidate(UUID id, long revision)",
+    "withDoc": true
+  },
+  {
+    "id": "s1.relay-run-once",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationRelay.java",
+    "symbol": "CacheInvalidationRelay#runOnce",
+    "start": "public int runOnce()",
+    "withDoc": true
+  },
+  {
+    "id": "s1.subscriber-on-message",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationSubscriber.java",
+    "symbol": "CacheInvalidationSubscriber#onMessage",
+    "start": "public void onMessage(Message message, byte[] pattern)"
+  },
+  {
+    "id": "s1.reconciler-sweep",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/L1Reconciler.java",
+    "symbol": "L1Reconciler#scheduled / #sweep",
+    "start": "@Scheduled(fixedDelayString = \"${activity.read-cache.reconcile.interval-ms:3000}\")",
+    "end": "return removed;"
+  }
+]

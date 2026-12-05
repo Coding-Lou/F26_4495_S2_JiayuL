@@ -1,0 +1,19 @@
+/* Playground G — cross-instance invalidation. */
+.simg .simg-flow { width: 100%; max-width: 680px; height: auto; display: block; margin-bottom: 6px; }
+.simg .simg-step { fill: var(--panel); stroke: var(--border); stroke-width: 1.5; transition: stroke 0.25s ease, fill 0.25s ease; }
+.simg .simg-step.active { stroke: var(--accent); stroke-width: 2.5; }
+.simg .simg-steplabel { fill: var(--fg); font-size: 11px; }
+.simg .simg-arrow { stroke: var(--muted); stroke-width: 1.5; }
+.simg .simg-clock { font-family: var(--mono, monospace); font-weight: 700; margin-bottom: 6px; }
+.simg .simg-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.simg .simg-rep { transition: border-color 0.25s ease; font-size: 0.85rem; }
+.simg .simg-rep.stale { border-color: var(--bad); }
+.simg .simg-rep.missed { border-style: dashed; }
+.simg .simg-l1 { font-family: var(--mono, monospace); }
+.simg .simg-rep.stale .simg-l1 { color: var(--bad); font-weight: 700; }
+.simg .simg-flag { color: var(--bad); font-weight: 600; }
+.simg .simg-last { font-size: 0.8rem; margin: 4px 0; word-break: break-word; }
+.simg .simg-bad { color: var(--bad); font-weight: 700; }
+.simg .simg-cmds { font-size: 0.75rem; white-space: pre-wrap; word-break: break-word; }
+.playground.reduced .simg, .playground.reduced .simg * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .simg, .simg * { transition: none !important; } }

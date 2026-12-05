@@ -1,0 +1,605 @@
+[
+ {
+  "id": "m14.test-postgres",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/support/TestPostgres.java",
+  "symbol": "TestPostgres",
+  "title": "Shared PostgreSQL container (activity-service)",
+  "mode": "file"
+ },
+ {
+  "id": "m14.test-redis",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/support/TestRedis.java",
+  "symbol": "TestRedis",
+  "title": "Shared Redis container (activity-service)",
+  "mode": "file"
+ },
+ {
+  "id": "m14.test-kafka",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/support/TestKafka.java",
+  "symbol": "TestKafka",
+  "title": "Shared single-node KRaft Kafka container",
+  "mode": "file"
+ },
+ {
+  "id": "m14.abstract-it",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/support/AbstractIntegrationTest.java",
+  "symbol": "AbstractIntegrationTest",
+  "title": "Base class: @SpringBootTest + @ServiceConnection + @MockitoBean",
+  "mode": "file"
+ },
+ {
+  "id": "m14.eventually",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/support/Eventually.java",
+  "symbol": "Eventually#await",
+  "title": "Bounded polling assertion (activity-service)",
+  "mode": "file"
+ },
+ {
+  "id": "m14.notif-eventually",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/support/Eventually.java",
+  "symbol": "Eventually#await (notification-service)",
+  "title": "Bounded polling that tolerates exceptions",
+  "mode": "file"
+ },
+ {
+  "id": "m14.notif-kafka-base",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/integration/AbstractKafkaTest.java",
+  "symbol": "AbstractKafkaTest (configuration)",
+  "title": "One shared Spring context, @DynamicPropertySource wiring",
+  "start": "@SpringBootTest(properties = {",
+  "end": "registry.add(\"spring.kafka.bootstrap-servers\""
+ },
+ {
+  "id": "m14.notif-committed-inbox",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/integration/AbstractKafkaTest.java",
+  "symbol": "AbstractKafkaTest#committedInboxRowsFor",
+  "start": "long committedInboxRowsFor(UUID eventId) {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.gate-setup",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/service/EventRegistrationGateTests.java",
+  "symbol": "EventRegistrationGateTests (fields + setUp)",
+  "start": "class EventRegistrationGateTests {",
+  "end": "                transactionManager, seats, metrics);"
+ },
+ {
+  "id": "m14.gate-admitted",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/service/EventRegistrationGateTests.java",
+  "symbol": "EventRegistrationGateTests#admittedIsQueuedWithoutAccessingPostgresOrReleasingSeat",
+  "start": "void admittedIsQueuedWithoutAccessingPostgresOrReleasingSeat() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.gate-cancel-order",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/service/EventRegistrationGateTests.java",
+  "symbol": "EventRegistrationGateTests#cancellationReleasesRedisOnlyAfterPostgresCommit",
+  "start": "void cancellationReleasesRedisOnlyAfterPostgresCommit() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.gate-redis-after-cancel",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/service/EventRegistrationGateTests.java",
+  "symbol": "EventRegistrationGateTests#redisFailureAfterCancelDoesNotChangeCommittedResult",
+  "start": "void redisFailureAfterCancelDoesNotChangeCommittedResult() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.service-test-ctor",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+  "symbol": "EventRegistrationService (constructors)",
+  "start": "/** Without domain events (the behaviour before the domain outbox existed). */",
+  "end": "meterRegistry, DomainOutboxRecorder.disabled());"
+ },
+ {
+  "id": "m14.gear-service-test",
+  "path": "Project/Backend/user-service/src/test/java/com/jay/outdoor/user/service/GearServiceTest.java",
+  "symbol": "GearServiceTest#shouldCreateGearForCurrentUser",
+  "start": "@ExtendWith(MockitoExtension.class)",
+  "end": "        assertEquals(GearCategory.FOOTWEAR, savedGear.getCategory());"
+ },
+ {
+  "id": "m14.trail-webmvc",
+  "path": "Project/Backend/trail-service/src/test/java/com/jay/outdoor/trail/controller/TrailPublicApiTest.java",
+  "symbol": "TrailPublicApiTest (slice setup)",
+  "start": "@WebMvcTest(TrailController.class)",
+  "end": "@MockitoBean JwtDecoder jwtDecoder;"
+ },
+ {
+  "id": "m14.redis-unavailable-503",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/controller/GroupEventRedisUnavailableControllerTests.java",
+  "symbol": "GroupEventRedisUnavailableControllerTests",
+  "title": "MockMvc + JWT post-processor + @MockitoSpyBean against real containers",
+  "mode": "file"
+ },
+ {
+  "id": "m14.execute-then-timeout",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/controller/GroupEventAmbiguousAdmissionTests.java",
+  "symbol": "GroupEventAmbiguousAdmissionTests#executeThenTimeOut",
+  "start": "private void executeThenTimeOut(UUID eventId, String user) {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.executed-timeout-test",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/controller/GroupEventAmbiguousAdmissionTests.java",
+  "symbol": "GroupEventAmbiguousAdmissionTests#commandExecutedButClientTimedOutIsQueuedThenConfirmed",
+  "start": "void commandExecutedButClientTimedOutIsQueuedThenConfirmed() throws Exception {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.real-redis-pause",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/controller/GroupEventAmbiguousAdmissionTests.java",
+  "symbol": "GroupEventAmbiguousAdmissionTests#realRedisPauseShowsTheTimedOutAdmissionStillExecutes",
+  "start": "void realRedisPauseShowsTheTimedOutAdmissionStillExecutes() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.concurrently-helper",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConcurrencyTests.java",
+  "symbol": "GroupEventRegistrationConcurrencyTests#concurrently",
+  "start": "private <T> List<T> concurrently(List<Callable<T>> tasks) throws Exception {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.two-consumers-drain",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConcurrencyTests.java",
+  "symbol": "GroupEventRegistrationConcurrencyTests#twoHundredUsersWhileTwoConsumersDrainConfirmExactlyCapacityAndLeakNothing",
+  "start": "void twoHundredUsersWhileTwoConsumersDrainConfirmExactlyCapacityAndLeakNothing() throws Exception {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.singleflight-200",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/readcache/LocalSingleFlightTests.java",
+  "symbol": "LocalSingleFlightTests#twoHundredConcurrentCallersOfOneColdKeyRunTheLoaderOnce",
+  "start": "void twoHundredConcurrentCallersOfOneColdKeyRunTheLoaderOnce() throws Exception {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.singleflight-barrier",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/readcache/LocalSingleFlightTests.java",
+  "symbol": "LocalSingleFlightTests#unrelatedKeysRebuildConcurrentlyBecauseThereIsNoGlobalLock",
+  "start": "void unrelatedKeysRebuildConcurrentlyBecauseThereIsNoGlobalLock() throws Exception {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.singleflight-timeout",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/readcache/LocalSingleFlightTests.java",
+  "symbol": "LocalSingleFlightTests#aFollowerThatTimesOutGivesUpAloneAndTheSharedWorkIsNotCancelled",
+  "start": "void aFollowerThatTimesOutGivesUpAloneAndTheSharedWorkIsNotCancelled() throws Exception {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.fault-injector",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/lab/FaultInjector.java",
+  "symbol": "FaultInjector",
+  "title": "Counted, armable fault hooks in the Kafka consumer",
+  "mode": "file"
+ },
+ {
+  "id": "m14.process-halter",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/lab/ProcessHalter.java",
+  "symbol": "ProcessHalter",
+  "mode": "file"
+ },
+ {
+  "id": "m14.simulated-halt",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/support/SimulatedHalt.java",
+  "symbol": "SimulatedHalt",
+  "mode": "file"
+ },
+ {
+  "id": "m14.test-halter-config",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/support/TestHalterConfig.java",
+  "symbol": "TestHalterConfig",
+  "mode": "file"
+ },
+ {
+  "id": "m14.fault-injector-unit",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/lab/FaultInjectorTest.java",
+  "symbol": "FaultInjectorTest#crashBeforeCommitHaltsOnceThenClearsItself",
+  "start": "void crashBeforeCommitHaltsOnceThenClearsItself() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.crash-after-commit",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/integration/KafkaConsumerIntegrationTest.java",
+  "symbol": "KafkaConsumerIntegrationTest#commitSucceededButTheAcknowledgmentWasLostThenRestartGivesExactlyOneEffect",
+  "start": "void commitSucceededButTheAcknowledgmentWasLostThenRestartGivesExactlyOneEffect() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.crash-before-commit",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/integration/KafkaConsumerIntegrationTest.java",
+  "symbol": "KafkaConsumerIntegrationTest#aCrashBeforeTheCommitLeavesNothingAndTheRestartAppliesTheEventOnce",
+  "start": "void aCrashBeforeTheCommitLeavesNothingAndTheRestartAppliesTheEventOnce() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.offset-after-tx",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/integration/KafkaConsumerIntegrationTest.java",
+  "symbol": "KafkaConsumerIntegrationTest#theOffsetIsCommittedOnlyAfterTheTransactionAndNotBeforeIt",
+  "start": "void theOffsetIsCommittedOnlyAfterTheTransactionAndNotBeforeIt() throws Exception {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.db-outage",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/integration/KafkaConsumerIntegrationTest.java",
+  "symbol": "KafkaConsumerIntegrationTest#aDatabaseOutageIsRetriedBeyondTheBoundedRetriesAndNeverDropped",
+  "start": "void aDatabaseOutageIsRetriedBeyondTheBoundedRetriesAndNeverDropped() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.perf-fault-switch",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/perflab/PerfLabFaultSwitch.java",
+  "symbol": "PerfLabFaultSwitch",
+  "title": "Lab-only consumer fault with auto-reset",
+  "start": "@Component",
+  "end": "    public Instant autoResetAt() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.consumer-fault-gate",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/perflab/ConsumerFaultGate.java",
+  "symbol": "ConsumerFaultGate",
+  "mode": "file"
+ },
+ {
+  "id": "m14.consumer-fault-mode",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/perflab/ConsumerFaultMode.java",
+  "symbol": "ConsumerFaultMode",
+  "mode": "file"
+ },
+ {
+  "id": "m14.consumer-poll-once",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+  "symbol": "GroupEventRegistrationConsumer#pollOnce / #cycle",
+  "start": "void pollOnce() {",
+  "end": "        readNew(true);"
+ },
+ {
+  "id": "m14.stop-after-read-test",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/redis/PerfLabConsumerFaultTests.java",
+  "symbol": "PerfLabConsumerFaultTests#stopAfterReadLeavesEntriesPendingAndRecoveryCompletesThemExactlyOnce",
+  "start": "void stopAfterReadLeavesEntriesPendingAndRecoveryCompletesThemExactlyOnce() {",
+  "withDoc": true
+ },
+ {
+  "id": "m14.e2e-harness-scenario",
+  "path": "Project/Frontend/e2e/group-events/run.mjs",
+  "symbol": "run.mjs#scenario",
+  "title": "Live-stack E2E harness: one scenario = many checks",
+  "start": "async function scenario(id, name, fn) {"
+ },
+ {
+  "id": "m14.e2e-last-seat",
+  "path": "Project/Frontend/e2e/group-events/run.mjs",
+  "symbol": "run.mjs scenario 3 (last seat)",
+  "start": "await scenario(3, \"Concurrent requests for the last seat\"",
+  "mode": "lines",
+  "count": 20
+ },
+ {
+  "id": "m14.verifier-test",
+  "path": "perf-lab/server/test/verifier.test.js",
+  "symbol": "verifier.test.js (INCONCLUSIVE rule)",
+  "start": "test(\"not quiescent or unreadable data is INCONCLUSIVE, never PASS\"",
+  "mode": "lines",
+  "count": 13
+ },
+ {
+  "id": "m14.stale-save-regression",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/service/GroupEventServiceTests.java",
+  "symbol": "GroupEventServiceTests#savingStaleEventShouldNotOverwriteSeatsTaken",
+  "start": "void savingStaleEventShouldNotOverwriteSeatsTaken()",
+  "withDoc": true
+ },
+ {
+  "id": "m15.registration-meters",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+  "symbol": "EventRegistrationService (meter registration)",
+  "start": "this.redisReleaseFailed = meterRegistry.counter(\"groupevent.redis.release.failed\");",
+  "end": "            return registry.counter(name, tags);"
+ },
+ {
+  "id": "m15.admission-timer-use",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+  "symbol": "EventRegistrationService#join (timing)",
+  "start": "Timer.Sample admissionSample = Timer.start();",
+  "end": "recordAdmission(admissionResult);"
+ },
+ {
+  "id": "m15.consumer-metrics",
+  "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/ConsumerMetrics.java",
+  "symbol": "ConsumerMetrics (constructor)",
+  "start": "public ConsumerMetrics(MeterRegistry registry) {"
+ },
+ {
+  "id": "m15.read-cache-metrics",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/ReadCacheMetrics.java",
+  "symbol": "ReadCacheMetrics (bounded labels)",
+  "start": "public class ReadCacheMetrics {",
+  "withDoc": true,
+  "end": "registry.counter(\"otc.cache.reads\", \"resource\", RESOURCE_DETAIL, \"source\", source).increment();"
+ },
+ {
+  "id": "m15.read-cache-timer",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/ReadCacheMetrics.java",
+  "symbol": "ReadCacheMetrics#timer",
+  "start": "private Timer timer(String name, String description, String... tags) {"
+ },
+ {
+  "id": "m15.stream-metrics",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventStreamMetrics.java",
+  "symbol": "GroupEventStreamMetrics (gauges)",
+  "start": "public class GroupEventStreamMetrics {",
+  "withDoc": true,
+  "end": ".description(\"Entries in the dead-letter stream (XLEN)\").register(meters);"
+ },
+ {
+  "id": "m15.stream-refresh",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventStreamMetrics.java",
+  "symbol": "GroupEventStreamMetrics#refreshIfStale",
+  "start": "private void refreshIfStale() {"
+ },
+ {
+  "id": "m15.activity-management-yaml",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "application.yaml (management)",
+  "start": "management:",
+  "end": "groupevent.registration.latency: 30s"
+ },
+ {
+  "id": "m15.notification-management-yaml",
+  "path": "Project/Backend/notification-service/src/main/resources/application.yaml",
+  "symbol": "notification application.yaml (probes + histograms)",
+  "start": "management:",
+  "end": "otc.consumer.lag.commit_to_effect: 10m"
+ },
+ {
+  "id": "m15.prometheus-yml",
+  "path": "deploy/perf-lab/prometheus/prometheus.yml",
+  "symbol": "prometheus.yml (lab)",
+  "mode": "file"
+ },
+ {
+  "id": "m15.alert-consumer-lag",
+  "path": "deploy/event-driven/prometheus/alerts.yml",
+  "symbol": "alerts.yml#KafkaConsumerLagSustained",
+  "start": "- alert: KafkaConsumerLagSustained",
+  "mode": "lines",
+  "count": 13
+ },
+ {
+  "id": "m15.alert-slot-lag",
+  "path": "deploy/event-driven/prometheus/alerts.yml",
+  "symbol": "alerts.yml#ReplicationSlotLagHigh + RetainedWalGrowthHigh",
+  "start": "- alert: ReplicationSlotLagHigh",
+  "mode": "lines",
+  "count": 45
+ },
+ {
+  "id": "m15.alert-cache-latency",
+  "path": "deploy/event-driven/prometheus/alerts.yml",
+  "symbol": "alerts.yml#CacheInvalidationLatencyHigh",
+  "start": "- alert: CacheInvalidationLatencyHigh",
+  "mode": "lines",
+  "count": 13
+ },
+ {
+  "id": "m15.alert-failures",
+  "path": "deploy/event-driven/prometheus/alerts.yml",
+  "symbol": "alerts.yml#ConsumerProcessingFailuresElevated",
+  "start": "- alert: ConsumerProcessingFailuresElevated",
+  "mode": "lines",
+  "count": 15
+ },
+ {
+  "id": "m15.k6-s04",
+  "path": "perf-lab/k6/s04.js",
+  "symbol": "s04.js (k6 options)",
+  "start": "export const options = {"
+ },
+ {
+  "id": "m15.stats-js",
+  "path": "perf-lab/server/lib/stats.js",
+  "symbol": "stats.js (nearest-rank, bucketQuantile)",
+  "mode": "file"
+ },
+ {
+  "id": "m15.obs-gauge-cache-test",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/redis/GroupEventObservabilityTests.java",
+  "symbol": "GroupEventObservabilityTests#gaugeValuesAreCachedForAboutOneSecondAndRefreshedAfterwards",
+  "start": "void gaugeValuesAreCachedForAboutOneSecondAndRefreshedAfterwards() {",
+  "withDoc": true
+ },
+ {
+  "id": "m15.obs-scrape-test",
+  "path": "Project/Backend/activity-service/src/test/java/com/jay/outdoor/activity/redis/GroupEventObservabilityTests.java",
+  "symbol": "GroupEventObservabilityTests#prometheusScrapeExportsTheLabMetricNamesWithBuckets",
+  "start": "void prometheusScrapeExportsTheLabMetricNamesWithBuckets() throws Exception {",
+  "withDoc": true
+ },
+ {
+  "id": "m15.correlation-id",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxRecorder.java",
+  "symbol": "DomainOutboxRecorder (correlationId from MDC)",
+  "start": "String correlationId = MDC.get(CORRELATION_MDC_KEY);",
+  "mode": "lines",
+  "count": 4
+ },
+ {
+  "id": "m16.ci-yml",
+  "path": ".github/workflows/ci.yml",
+  "symbol": "ci.yml",
+  "title": "CI: test and build only",
+  "mode": "file"
+ },
+ {
+  "id": "m16.activity-dockerfile",
+  "path": "Project/Backend/activity-service/Dockerfile",
+  "symbol": "activity-service Dockerfile",
+  "mode": "file"
+ },
+ {
+  "id": "m16.frontend-dockerfile",
+  "path": "Project/Frontend/Dockerfile",
+  "symbol": "Frontend Dockerfile",
+  "mode": "file"
+ },
+ {
+  "id": "m16.k8s-deployment",
+  "path": "Project/k8s/activity-deployment.yaml",
+  "symbol": "activity-deployment.yaml",
+  "title": "Deployment with startup, liveness and readiness probes",
+  "mode": "file"
+ },
+ {
+  "id": "m16.k8s-hpa",
+  "path": "Project/k8s/activity-hpa.yaml",
+  "symbol": "activity-hpa.yaml",
+  "mode": "file"
+ },
+ {
+  "id": "m16.redis-timeouts",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "application.yaml (Redis timeouts)",
+  "start": "host: ${ACTIVITY_REDIS_HOST:localhost}",
+  "mode": "lines",
+  "count": 4
+ },
+ {
+  "id": "m16.read-cache-yaml",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "application.yaml (read-cache budgets)",
+  "start": "read-cache:",
+  "end": "max-concurrent: ${ACTIVITY_READ_CACHE_ORIGIN_MAX_CONCURRENT:8}"
+ },
+ {
+  "id": "m16.scheduler-pool",
+  "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+  "symbol": "application.yaml (scheduler pool isolation)",
+  "start": "task:",
+  "end": "size: 4"
+ },
+ {
+  "id": "m16.origin-bulkhead",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventOriginLoader.java",
+  "symbol": "EventOriginLoader#withPermit",
+  "start": "public <T> T withPermit(java.util.function.Supplier<T> load) {",
+  "withDoc": true
+ },
+ {
+  "id": "m16.handler-503",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/controller/GroupEventExceptionHandler.java",
+  "symbol": "GroupEventExceptionHandler (503 + Retry-After)",
+  "start": "@ExceptionHandler(SeatCounterNotReadyException.class)",
+  "end": "                .body(problem);"
+ },
+ {
+  "id": "m16.notif-kafka-yaml",
+  "path": "Project/Backend/notification-service/src/main/resources/application.yaml",
+  "symbol": "notification application.yaml (Kafka + Hikari timeouts)",
+  "start": "hikari:",
+  "end": "session.timeout.ms: ${NOTIFICATION_KAFKA_SESSION_TIMEOUT_MS:10000}"
+ },
+ {
+  "id": "m16.kafka-unavailable-test",
+  "path": "Project/Backend/notification-service/src/test/java/com/jay/outdoor/notification/integration/KafkaUnavailableTest.java",
+  "symbol": "KafkaUnavailableTest",
+  "mode": "file"
+ },
+ {
+  "id": "m16.v2-migration",
+  "path": "Project/Backend/activity-service/src/main/resources/db/migration/V2__event_registrations.sql",
+  "symbol": "V2__event_registrations.sql (add, backfill, constrain)",
+  "start": "ALTER TABLE group_events",
+  "end": "          );"
+ },
+ {
+  "id": "m16.v3-migration",
+  "path": "Project/Backend/activity-service/src/main/resources/db/migration/V3__registration_failure_reason.sql",
+  "symbol": "V3__registration_failure_reason.sql",
+  "mode": "file"
+ },
+ {
+  "id": "m16.v4-revision",
+  "path": "Project/Backend/activity-service/src/main/resources/db/migration/V4__event_revision_and_cache_outbox.sql",
+  "symbol": "V4 (revision column with DEFAULT)",
+  "start": "ALTER TABLE group_events",
+  "mode": "lines",
+  "count": 2
+ },
+ {
+  "id": "m17.v1-group-events",
+  "path": "Project/Backend/activity-service/src/main/resources/db/migration/V1__create_group_events.sql",
+  "symbol": "group_events table",
+  "start": "CREATE TABLE group_events (",
+  "end": ");"
+ },
+ {
+  "id": "m17.v2-registrations",
+  "path": "Project/Backend/activity-service/src/main/resources/db/migration/V2__event_registrations.sql",
+  "symbol": "event_registrations + partial unique index",
+  "start": "CREATE TABLE event_registrations (",
+  "end": "WHERE status in ('CONFIRMED', 'PENDING', 'WAITLISTED', 'REVIEW');"
+ },
+ {
+  "id": "m17.join",
+  "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+  "symbol": "EventRegistrationService#join",
+  "start": "public MyRegistrationStatusResponse join(UUID eventId, String participantSubject) {",
+  "withDoc": true
+ },
+ {
+  "id": "m15.pg-slot-query",
+  "path": "deploy/perf-lab/postgres-exporter/queries.yaml",
+  "symbol": "queries.yaml#pg_cdc_slot",
+  "title": "Replication slot lag and retained WAL (postgres-exporter custom query)",
+  "start": "pg_cdc_slot:",
+  "mode": "lines",
+  "count": 11
+ },
+ {
+  "id": "m15.k6-s04-check",
+  "path": "perf-lab/k6/s04.js",
+  "symbol": "s04.js (classification of responses)",
+  "start": "export default function () {",
+  "mode": "lines",
+  "count": 25
+ },
+ {
+  "id": "m16.runbook-rollback",
+  "path": "docs/EVENT_DRIVEN_RUNBOOK.md",
+  "symbol": "EVENT_DRIVEN_RUNBOOK.md §4.6–4.7",
+  "title": "Rollback by configuration; Kafka down",
+  "start": "### 4.6 Rolling back to the polling relay",
+  "mode": "lines",
+  "count": 10
+ },
+ {
+  "id": "m16.adr-d18",
+  "path": "docs/engineering-decisions.md",
+  "symbol": "engineering-decisions.md D18",
+  "title": "ADR: CI scope",
+  "start": "## D18. CI scope: test and build only",
+  "mode": "lines",
+  "count": 9
+ },
+ {
+  "id": "m16.adr-d9",
+  "path": "docs/engineering-decisions.md",
+  "symbol": "engineering-decisions.md D9",
+  "title": "ADR: 503 outcome semantics",
+  "start": "## D9. `503` `outcome` semantics",
+  "mode": "lines",
+  "count": 16
+ },
+ {
+  "id": "m16.adr8-design",
+  "path": "docs/EVENT_DRIVEN_ARCHITECTURE_DESIGN.md",
+  "symbol": "EVENT_DRIVEN_ARCHITECTURE_DESIGN.md ADR-8",
+  "start": "### ADR-8 Cache consistency versus availability",
+  "mode": "lines",
+  "count": 2
+ }
+]
