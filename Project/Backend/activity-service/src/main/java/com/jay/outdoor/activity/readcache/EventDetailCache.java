@@ -120,7 +120,7 @@ public class EventDetailCache {
         }
         try {
             LocalSingleFlight.Flight<Resolved> flight =
-                    flights.execute(id, properties.origin().localFollowerWait(), () -> rebuild(id, mode));
+                    flights.execute(id, properties.origin().localFollowerWait(), () -> rebuildUnlessL1Filled(id, mode));
             if (flight.role() == LocalSingleFlight.Role.FOLLOWER) {
                 metrics.read("coalesced");
                 return new Resolved(flight.value().envelope(), "coalesced");
@@ -134,6 +134,20 @@ public class EventDetailCache {
             metrics.read("origin");
             return new Resolved(envelope, "origin");
         }
+    }
+
+    /**
+     * The leader's loader. A caller can miss L1, be descheduled while an earlier leader finishes,
+     * fills L1 and leaves the in-flight map, and then become a new leader of its own. Re-checking L1
+     * here closes that window, so a burst of cold reads costs one rebuild even when Redis is down.
+     */
+    private Resolved rebuildUnlessL1Filled(UUID id, CacheLabControls.Strategy mode) {
+        Optional<CacheEnvelope> late = l1.get(id);
+        if (late.isPresent()) {
+            metrics.read("l1");
+            return new Resolved(late.get(), "l1");
+        }
+        return rebuild(id, mode);
     }
 
     // ---- L2, distributed single-flight, L3 -----------------------------------------------------
