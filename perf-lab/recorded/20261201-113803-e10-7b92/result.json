@@ -1,0 +1,462 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-113803-e10-7b92",
+  "scenario": {
+    "id": "E10",
+    "key": "cdc-version-fencing-race",
+    "title": "CDC and version-fencing race"
+  },
+  "startedAt": "2026-12-01T19:38:03.672Z",
+  "endedAt": "2026-12-01T19:38:11.627Z",
+  "durationMs": 7955,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        3.61,
+        4.41,
+        8.46
+      ],
+      "atEnd": [
+        4.29,
+        4.53,
+        8.45
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "gateOn": "consumer",
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E10",
+    "pipelines": [
+      "cdc-cache"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "redis",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 1,
+      "fenceAdvancements": 1,
+      "staleRejected": 1
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": {
+        "n": 1,
+        "p50": 116,
+        "p95": 116,
+        "p99": 116,
+        "max": 116
+      },
+      "endToEnd": {
+        "n": 1,
+        "p50": 121,
+        "p95": 129,
+        "p99": 129,
+        "max": 129
+      },
+      "semantics": "commitToFence = THE ASYNCHRONOUS CONSISTENCY WINDOW of this run: the lab's first observation of the Redis fence at revision 2 and L1 watermark 2 (poll corrected by the measured clock offset -1 ms +-1) minus Debezium's source.ts_ms of the revision-2 record (the commit timestamp). endToEnd (single sample, shown as p50 = middle, p95/max = upper bound) = the same fence observation minus the moment the cancel request was sent (upper bound) / answered (lower bound: 112 ms) from the SAME lab clock, so it needs no offset. Poll granularity about 20-40 ms."
+    },
+    "trace": [
+      {
+        "label": "race",
+        "eventId": "6101eef8-228a-4d51-b12e-b8446e8f3e25",
+        "notes": "reader A loaded revision 1 before the commit",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T19:38:06.630Z",
+            "source": "Debezium source.ts_ms of the revision-2 record",
+            "note": "cancel answered HTTP 204"
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:38:06.703Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T19:38:06.746Z",
+            "source": "Redis fence poll, server-clock corrected",
+            "note": "116 ms after the commit"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:38:06.746Z",
+            "source": "L1 watermark poll",
+            "note": "",
+            "replica": "replica-2"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:03.692Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:03.692Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:05.162Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:05.162Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "LOADED_REVISION",
+        "expected": "1",
+        "observed": "1"
+      },
+      {
+        "id": "COMMITTED",
+        "expected": "revision 2, CANCELLED",
+        "observed": "2 CANCELLED"
+      },
+      {
+        "id": "WINDOW",
+        "expected": "the fence advances after the commit (asynchronous)",
+        "observed": "116 ms (commit to fence)"
+      },
+      {
+        "id": "STALE_REJECTED",
+        "expected": "1",
+        "observed": "1"
+      },
+      {
+        "id": "ADMISSION",
+        "expected": "409 CANCELLED",
+        "observed": "409 CANCELLED"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 3.61, 4.41, 8.46; at the end: 4.29, 4.53, 8.45.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E10 race",
+      "id": "6101eef8-228a-4d51-b12e-b8446e8f3e25",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 1,
+    "byStatus": {
+      "409": 1
+    },
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "A_LOADED_V1",
+      "name": "Reader A loaded revision 1 and was paused",
+      "expected": "gate reached with loaded revision 1; L1 and L2 empty while paused",
+      "observed": "loaded revision 1; L1 present false; L2 revision none",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T19:38:11.577Z"
+    },
+    {
+      "id": "B_COMMITTED_V2",
+      "name": "Revision 2 committed",
+      "expected": "PostgreSQL revision 2, status CANCELLED",
+      "observed": "cancel HTTP 204; revision 2, status CANCELLED",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T19:38:11.577Z"
+    },
+    {
+      "id": "FENCE_ADVANCED_BY_CDC",
+      "name": "The fence advanced to 2 through CDC before A resumed",
+      "expected": "fence 2 and watermark 2 observed while A was paused; a Kafka record with revision 2; relay processed 0",
+      "observed": "fence observed (L2 2, watermark 2); Kafka revision-2 records 1; relay processed 0; cdc processed counter delta relay 0",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T19:38:11.577Z"
+    },
+    {
+      "id": "STALE_POPULATION_REJECTED",
+      "name": "The population of revision 1 was rejected",
+      "expected": "fence.rejected{stale_version} +1 on the replica where reader A ran",
+      "observed": "rejected stale 1, total 1; accepted 1",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:38:11.577Z"
+    },
+    {
+      "id": "OBSOLETE_NEVER_CACHED",
+      "name": "Revision 1 was never held by L1 or L2",
+      "expected": "no sample showed revision 1 (~15 ms sampling), none after the fence advanced",
+      "observed": "revisions observed: L1:2, L2:2; revision 1 after the fence: 0 sample(s)",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T19:38:11.577Z"
+    },
+    {
+      "id": "NEXT_READ_V2",
+      "name": "The next read returns revision 2",
+      "expected": "CANCELLED on every replica; L1 and L2 revision 2",
+      "observed": "reader A: CANCELLED; next read: replica-2 CANCELLED, replica-1 CANCELLED; replica-2 L1 revision 2, L2 revision 2",
+      "result": "PASS",
+      "source": "HTTP responses",
+      "at": "2026-12-01T19:38:11.577Z"
+    },
+    {
+      "id": "ADMISSION_AUTHORITATIVE",
+      "name": "Admission refuses the cancelled event on its own authority",
+      "expected": "409 CANCELLED",
+      "observed": "join answered HTTP 409 CANCELLED",
+      "result": "PASS",
+      "source": "Registration API (admission)",
+      "at": "2026-12-01T19:38:11.577Z"
+    }
+  ],
+  "kpis": {
+    "cdcCapturedEvents": 1,
+    "fenceAdvancements": 1,
+    "staleRejected": 1
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T19:38:05.436Z",
+      "tMs": 1764,
+      "label": "CDC consumer observed on replica-2; reader A and the gate run on replica-2 (the consumer's own JVM)"
+    },
+    {
+      "at": "2026-12-01T19:38:06.586Z",
+      "tMs": 2914,
+      "label": "gate armed on replica-2"
+    },
+    {
+      "at": "2026-12-01T19:38:06.618Z",
+      "tMs": 2946,
+      "label": "reader A loaded revision 1 and is paused (gate reached)"
+    },
+    {
+      "at": "2026-12-01T19:38:06.665Z",
+      "tMs": 2993,
+      "label": "revision 2 committed: cancel answered HTTP 204; PostgreSQL revision 2, status CANCELLED"
+    },
+    {
+      "at": "2026-12-01T19:38:06.750Z",
+      "tMs": 3078,
+      "label": "fence advanced (129 ms after the cancel request was sent)"
+    },
+    {
+      "at": "2026-12-01T19:38:06.752Z",
+      "tMs": 3080,
+      "label": "gate released: reader A resumes and attempts to populate revision 1"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 3.61, 4.41, 8.46; at the end: 4.29, 4.53, 8.45.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796153878672,
+    "to": 1796153906627
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "CONTROLLED RACE: the pause is a lab-only gate between the origin load and the population (as in C06). The window between the commit and the fence advance is measured, not removed: a population racing INSIDE that window would be accepted by design and bounded by the L1/L2 TTLs.",
+    "'L1 and L2 never held revision 1' is established by sampling replica-1's state every ~15 ms; a state shorter than that could be missed. The authoritative check is the rejection counter.",
+    "If the fence does not advance within 20 s while the gate holds reader A (the gate itself auto-releases after 30 s, so the wait must stay below that), the race precondition never held: that invariant and the ones that depend on it are INCONCLUSIVE, not PASS. On this laptop the Docker VM stalls under host load (observed: a Redis health call of 73 s, VM clock jumps of 25-49 s, a commit-to-Kafka interval of 6.5 s in one run), which can exceed any bound.",
+    "The commit time of the window is Debezium's source.ts_ms (container clock); the fence time is the lab's poll corrected by the measured clock offset (+-poll interval)."
+  ],
+  "measurementGaps": [],
+  "summary": "commit-to-fence window 116 ms; stale population rejected +1; revision 1 sampled 0 time(s)",
+  "log": [
+    {
+      "t": 20,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 3 ms)"
+    },
+    {
+      "t": 20,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 14 ms)"
+    },
+    {
+      "t": 20,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 20,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1490,
+      "level": "info",
+      "message": "streaming preflight (cache-cdc): streaming (attempt 1)"
+    },
+    {
+      "t": 1518,
+      "level": "info",
+      "message": "run 20261201-113803-e10-7b92 (E10 CDC and version-fencing race); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-1)"
+    },
+    {
+      "t": 1670,
+      "level": "info",
+      "message": "event \"E10 race\" created (capacity 50)"
+    },
+    {
+      "t": 1764,
+      "level": "info",
+      "message": "CDC consumer observed on replica-2; reader A and the gate run on replica-2 (the consumer's own JVM)"
+    },
+    {
+      "t": 2914,
+      "level": "info",
+      "message": "gate armed on replica-2"
+    },
+    {
+      "t": 2946,
+      "level": "info",
+      "message": "reader A loaded revision 1 and is paused (gate reached)"
+    },
+    {
+      "t": 2993,
+      "level": "info",
+      "message": "revision 2 committed: cancel answered HTTP 204; PostgreSQL revision 2, status CANCELLED"
+    },
+    {
+      "t": 3078,
+      "level": "info",
+      "message": "fence advanced (129 ms after the cancel request was sent)"
+    },
+    {
+      "t": 3080,
+      "level": "info",
+      "message": "gate released: reader A resumes and attempts to populate revision 1"
+    },
+    {
+      "t": 3627,
+      "level": "info",
+      "message": "users: 0 created, 1 reused"
+    }
+  ]
+}

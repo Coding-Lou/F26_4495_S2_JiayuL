@@ -1,0 +1,7 @@
+section,name,value,detail
+run,runId,20261201-123615-e17-9c0a,
+run,scenario,E17 Registration correctness under a messaging outage,
+run,status,STOPPED,
+run,startedAt,2026-12-01T20:36:15.880Z,
+run,durationMs,17338,
+run,gitCommit,9d4b42cb3d32,dirty

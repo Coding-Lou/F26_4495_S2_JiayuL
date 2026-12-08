@@ -1,0 +1,15 @@
+section,name,value,detail
+run,runId,20261201-113433-e09-94b4,
+run,scenario,E09 Stale and out-of-order invalidation,
+run,status,PASS,
+run,startedAt,2026-12-01T19:34:33.005Z,
+run,durationMs,12072,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,cdcCapturedEvents,5,
+kpi,fenceAdvancements,3,
+kpi,staleRejected,4,
+invariant,ALL_PROCESSED,PASS,"5 records handled, none dead-lettered | 5/5 handled; dead-lettered or invalid: 0 | activity-service lab state and application meters (per-replica before/after delta)"
+invariant,FENCE_MONOTONIC,PASS,"10, 12, 12, 12, 13 | observed fence after each record: 10, 12, 12, 12, 13 | Replica lab state endpoint (L1, L2, fence)"
+invariant,DUPLICATE_HARMLESS,PASS,"outcome noop, fence unchanged (12) | record 4 (12): noop, fence 12 | activity-service lab state and application meters (per-replica before/after delta)"
+invariant,OLDER_IGNORED,PASS,"outcome noop, fence stays 12 | record 3 (11): noop, fence 12 | activity-service lab state and application meters (per-replica before/after delta)"
+invariant,NO_STATE_REGRESSION,PASS,"the stale rebuild is rejected (DB revision 1 < fence 13); no layer holds a revision below 13 | DB revision 1; read HTTP 200; stale rejections +4; L1/L2 hold a revision below 13: false | activity-service lab state and application meters (per-replica before/after delta); Replica lab state endpoint (L1, L2, fence)"

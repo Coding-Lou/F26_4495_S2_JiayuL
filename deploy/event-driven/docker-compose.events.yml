@@ -1,0 +1,231 @@
+# Event-driven architecture lab: Kafka, Kafka Connect with Debezium, the downstream notification-service.
+#
+# Use it TOGETHER with the demo and perf-lab files, in the same Compose project (scripts/events-up.sh does):
+#
+#   docker compose --env-file deploy/local-demo/.env.demo --env-file deploy/perf-lab/.env.perf \
+#     --env-file deploy/event-driven/.env.events \
+#     -f deploy/local-demo/docker-compose.demo.yml -f deploy/perf-lab/docker-compose.perf.yml \
+#     -f deploy/event-driven/docker-compose.events.yml --profile monitoring up -d
+#
+# Relative paths below are resolved against deploy/local-demo/ (the first -f file's directory).
+# The project name comes from COMPOSE_PROJECT_NAME (default outdoor-demo).
+#
+# What it changes in existing services:
+#   - postgres:         starts with logical replication settings (the data volume is kept; the container is
+#                       recreated ONCE, on the first events-up.sh).
+#   - activity-service: gets ACTIVITY_EVENTS_DOMAIN_OUTBOX_ENABLED, SPRING_KAFKA_BOOTSTRAP_SERVERS and the
+#                       cache invalidation mode. It does NOT depend on Kafka: registration never waits for it.
+# Everything else here is added services. Nothing here is part of the product or of a production deployment.
+#
+# IMPORTANT: scripts/perf-lab-up.sh and scripts/perf-lab-down.sh use only the demo and perf-lab files, so running
+# them recreates activity-service (and postgres, if the config hash differs) WITHOUT this overlay's settings.
+# Run scripts/events-up.sh again afterwards.
+
+services:
+  postgres:
+    # Logical decoding for Debezium (publications dbz_cache_pub, dbz_outbox_pub; slots dbz_cache_slot,
+    # dbz_outbox_slot). The official image has no command arguments, so this only appends the settings.
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+      # SAFETY NET, NOT A FEATURE. A replication slot makes PostgreSQL keep every WAL segment the slot
+      # has not confirmed yet, so a stopped connector would fill the disk. With this limit a slot that
+      # falls more than 2 GB behind is INVALIDATED (wal_status = 'lost'): the WAL is released and the
+      # disk is safe, but the slot's position is gone, so the connector can no longer resume from it and
+      # must be re-snapshotted (changes in the gap are lost to Kafka). Watch pg_replication_slots
+      # (metrics pg_cdc_slot_*) and never rely on this limit as part of normal operation.
+      - -c
+      - max_slot_wal_keep_size=2GB
+
+  kafka:
+    image: apache/kafka:4.2.2
+    # KRaft, one node that is both broker and controller. Lab only: replication factor 1 everywhere.
+    environment:
+      CLUSTER_ID: "${KAFKA_CLUSTER_ID:-5L6g3nShT-eMCtK--X86sw}"
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:9092,HOST://:29092,CONTROLLER://:9093
+      # INTERNAL is what containers use (kafka:9092); HOST is for tools on the laptop (127.0.0.1:29092).
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://127.0.0.1:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Topics are created explicitly by kafka-init; a typo in a topic name must fail, not create a topic.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: "6"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # Bounded memory: the Docker VM is shared with the whole demo.
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    ports:
+      - "127.0.0.1:29092:29092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    mem_limit: 768m
+    restart: unless-stopped
+    # A clean shutdown flushes and closes the log segments; a kill triggers a (harmless) recovery pass.
+    stop_grace_period: 60s
+    healthcheck:
+      # The client JVM started by the check gets a small heap (the broker keeps its own).
+      test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xmx96m' /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 20s
+      retries: 18
+      start_period: 15s
+
+  # One-shot: creates the topics (idempotent: --if-not-exists, and a rerun never changes existing ones).
+  kafka-init:
+    image: apache/kafka:4.2.2
+    restart: "no"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ../event-driven/kafka/create-topics.sh:/scripts/create-topics.sh:ro
+    entrypoint: ["/bin/bash", "/scripts/create-topics.sh"]
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_HEAP_OPTS: -Xmx96m
+    mem_limit: 256m
+
+  kafka-connect:
+    image: quay.io/debezium/connect:3.5.2.Final
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: otc-connect
+      CONFIG_STORAGE_TOPIC: connect-configs
+      OFFSET_STORAGE_TOPIC: connect-offsets
+      STATUS_STORAGE_TOPIC: connect-status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      # JSON without the schema wrapper: the records are the plain Debezium envelope / the event envelope.
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      # Producer reliability: wait for the broker's acknowledgement, no duplicates from retries.
+      CONNECT_PRODUCER_ACKS: all
+      CONNECT_PRODUCER_ENABLE_IDEMPOTENCE: "true"
+      # Offsets of the source connectors are flushed every 5 s (the image default is 60 s), so a
+      # restart replays at most a few seconds of changes (Debezium is at-least-once by design).
+      OFFSET_FLUSH_INTERVAL_MS: "5000"
+      HEAP_OPTS: -Xms256m -Xmx512m
+      # Prometheus JMX exporter (downloaded by scripts/events-up.sh into deploy/event-driven/jmx/).
+      KAFKA_OPTS: -javaagent:/jmx/jmx_prometheus_javaagent-1.0.1.jar=9404:/jmx/connect-rules.yml
+    ports:
+      # Connect REST API: loopback only. It can read and change connector configs: never publish it wider.
+      - "127.0.0.1:8183:8083"
+    volumes:
+      - ../event-driven/jmx:/jmx:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    mem_limit: 1g
+    restart: unless-stopped
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8083/connectors >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # Consumer-group lag measured from the broker side (kafka_consumergroup_lag, kafka_topic_partition_*).
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.9.0
+    command:
+      - --kafka.server=kafka:9092
+      - --web.listen-address=:9308
+      - --topic.filter=^(otc|events|otcob|__debezium).*
+      - --group.filter=.*
+    mem_limit: 64m
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  # One-shot: registers or updates the connectors with PUT /connectors/<name>/config (idempotent).
+  # The Debezium password is read from the environment and substituted at registration time; no file
+  # holds it. Run by scripts/events-up.sh:  compose run --rm connector-init
+  connector-init:
+    profiles: ["init"]
+    image: quay.io/debezium/connect:3.5.2.Final
+    restart: "no"
+    entrypoint: ["/bin/bash", "/scripts/register-connectors.sh"]
+    environment:
+      CONNECT_URL: http://kafka-connect:8083
+      DEBEZIUM_DB_HOST: postgres
+      DEBEZIUM_DB_PASSWORD: "${DEBEZIUM_DB_PASSWORD:?DEBEZIUM_DB_PASSWORD is missing - run scripts/events-up.sh (it creates deploy/event-driven/.env.events)}"
+      # "true" only when registration_domain_outbox exists (Flyway V5); events-up.sh decides.
+      REGISTER_OUTBOX_CONNECTOR: "${EVENTS_REGISTER_OUTBOX:-false}"
+    volumes:
+      - ../event-driven/connect/register-connectors.sh:/scripts/register-connectors.sh:ro
+      - ../event-driven/connectors:/connectors:ro
+    depends_on:
+      kafka-connect:
+        condition: service_healthy
+    mem_limit: 128m
+
+  # Downstream consumer of events.Registration (module Project/Backend/notification-service).
+  # NOTE: its image (outdoor/notification-service) is built by another worker; this definition has no
+  # build key on purpose. scripts/events-up.sh starts it only when the image exists locally.
+  notification-service:
+    image: outdoor/notification-service:${IMAGE_TAG:-local}
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-outdoor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-outdoor-demo}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notification_db
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # Test-only lab endpoints and fault switches (header X-Perf-Lab-Key), reachable only on the loopback port.
+      NOTIFICATION_PERF_LAB_ENABLED: "true"
+      NOTIFICATION_PERF_LAB_KEY: "${PERF_LAB_KEY:?PERF_LAB_KEY must be set}"
+      JAVA_TOOL_OPTIONS: ${DEMO_JAVA_OPTS:--Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k}
+    ports:
+      - "127.0.0.1:8087:8087"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 384m
+    # A crash (for example exit 137 from the lab's kill switch) restarts it; a clean stop stays stopped.
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8087/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
+
+  # Both replicas (scripts/perf-lab-up.sh --instances 2 scales the same service).
+  activity-service:
+    environment:
+      ACTIVITY_EVENTS_DOMAIN_OUTBOX_ENABLED: "true"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # OUTBOX_RELAY (default, verified polling relay), CDC (Debezium + Kafka) or BOTH. Switch with
+      # ACTIVITY_READ_CACHE_INVALIDATION_MODE=CDC scripts/events-up.sh (or put it in .env.events).
+      ACTIVITY_READ_CACHE_INVALIDATION_MODE: ${ACTIVITY_READ_CACHE_INVALIDATION_MODE:-OUTBOX_RELAY}
+
+  # Alert rules (deploy/event-driven/prometheus/alerts.yml). Mounted as a DIRECTORY, read-only: a single-file bind
+  # mount keeps pointing at the old inode after the file is rewritten on the host, a directory mount does not.
+  # The perf-lab prometheus.yml lists /etc/prometheus/rules.d/*.yml under rule_files.
+  prometheus:
+    volumes:
+      - ../event-driven/prometheus:/etc/prometheus/rules.d:ro
+
+volumes:
+  kafka-data:

@@ -1,0 +1,533 @@
+[
+  {
+    "id": "ev.consumer-recover-pending",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#recoverPending",
+    "start": "private void recoverPending() {",
+    "withDoc": true
+  },
+  {
+    "id": "ev.consumer-resolve",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#resolve",
+    "start": "private void resolve(String entryId, UUID eventId, String subject) {"
+  },
+  {
+    "id": "ev.consumer-fail",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer#fail",
+    "start": "private void fail(String entryId, UUID eventId, String subject, RegistrationFailureReason reason,",
+    "withDoc": true
+  },
+  {
+    "id": "ev.consumer-meters",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventRegistrationConsumer.java",
+    "symbol": "GroupEventRegistrationConsumer (meters)",
+    "start": "this.latency = Timer.builder(\"groupevent.registration.latency\")",
+    "end": "meters.gauge(\"groupevent.stream.pending\", pendingEntries);"
+  },
+  {
+    "id": "ev.release-and-ack-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/release-and-ack-group-event.lua",
+    "symbol": "release-and-ack-group-event.lua",
+    "mode": "file"
+  },
+  {
+    "id": "ev.admit-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/admit-group-event.lua",
+    "symbol": "admit-group-event.lua",
+    "mode": "file"
+  },
+  {
+    "id": "ev.fulfill",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+    "symbol": "RegistrationFulfillmentService#fulfill",
+    "start": "public Fulfillment fulfill(UUID eventId, String participantSubject) {"
+  },
+  {
+    "id": "ev.try-reserve-seat",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/repository/GroupEventRepository.java",
+    "symbol": "GroupEventRepository#tryReserveSeat",
+    "start": "@Modifying",
+    "end": "@Param(\"now\") Instant now);"
+  },
+  {
+    "id": "ev.admission-meters",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService (meters)",
+    "start": "this.redisReleaseFailed = meterRegistry.counter(\"groupevent.redis.release.failed\");",
+    "end": "this.compensation = new Meters(meterRegistry, \"groupevent.compensation\", \"result\", \"path\");"
+  },
+  {
+    "id": "ev.stream-metrics",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/redis/GroupEventStreamMetrics.java",
+    "symbol": "GroupEventStreamMetrics (gauges)",
+    "start": "Gauge.builder(\"groupevent.stream.length\", this, m -> m.value(() -> m.length))",
+    "end": ".description(\"Entries in the dead-letter stream (XLEN)\").register(meters);"
+  },
+  {
+    "id": "ev.local-single-flight",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/LocalSingleFlight.java",
+    "symbol": "LocalSingleFlight#execute",
+    "start": "public Flight<V> execute(K key, Duration followerWait, Supplier<V> loader) {",
+    "mode": "lines",
+    "count": 52
+  },
+  {
+    "id": "ev.rebuild-distributed-lock",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#rebuildWithDistributedLock",
+    "start": "private Rebuilt rebuildWithDistributedLock(UUID id) {"
+  },
+  {
+    "id": "ev.populate-fence-recovery",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/EventDetailCache.java",
+    "symbol": "EventDetailCache#populateWithFenceRecovery",
+    "start": "private PopulateResult populateWithFenceRecovery(UUID id, CacheEnvelope envelope, String lockToken) {",
+    "withDoc": true
+  },
+  {
+    "id": "ev.rc-populate-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-populate.lua",
+    "symbol": "rc-populate.lua",
+    "mode": "file"
+  },
+  {
+    "id": "ev.rc-init-fence-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-init-fence.lua",
+    "symbol": "rc-init-fence.lua",
+    "mode": "file"
+  },
+  {
+    "id": "ev.rc-unlock-lua",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/readcache/rc-unlock.lua",
+    "symbol": "rc-unlock.lua",
+    "mode": "file"
+  },
+  {
+    "id": "ev.readcache-l2-connection",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/RedisReadCache.java",
+    "symbol": "RedisReadCache (dedicated L2 connection)",
+    "start": "RedisConnectionFactory factory = primary;",
+    "end": "this.ownedFactory = owned;"
+  },
+  {
+    "id": "ev.relay-run-once",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/CacheInvalidationRelay.java",
+    "symbol": "CacheInvalidationRelay#runOnce",
+    "start": "public int runOnce() {"
+  },
+  {
+    "id": "ev.scheduling-pool",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "symbol": "application.yaml (spring.task.scheduling)",
+    "start": "  task:",
+    "mode": "lines",
+    "count": 7
+  },
+  {
+    "id": "ev.readcache-metrics-access",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/ReadCacheMetrics.java",
+    "symbol": "ReadCacheMetrics (access and origin meters)",
+    "start": "/** One lookup in one layer. */",
+    "end": "sample.stop(timer(\"otc.cache.origin.load.duration\""
+  },
+  {
+    "id": "ev.readcache-metrics-all",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/readcache/ReadCacheMetrics.java",
+    "symbol": "ReadCacheMetrics (single-flight, lock, fence, invalidation, fallback meters)",
+    "start": "// ---- single-flight",
+    "end": "registry.counter(\"otc.cache.fallback.rejected\").increment();"
+  },
+  {
+    "id": "ev.cdc-consumer-apply",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+    "symbol": "CdcCacheInvalidationConsumer#onRecord / #apply",
+    "start": "@KafkaListener(id = LISTENER_ID, idIsGroup = false,",
+    "end": "metrics.record(op, \"NOOP\".equals(code) ? \"noop\" : \"applied\");"
+  },
+  {
+    "id": "ev.cdc-metrics",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcMetrics.java",
+    "symbol": "CdcMetrics",
+    "start": "public CdcMetrics(MeterRegistry registry, Supplier<Boolean> running) {",
+    "mode": "lines",
+    "count": 70
+  },
+  {
+    "id": "ev.domain-outbox-recorder",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxRecorder.java",
+    "symbol": "DomainOutboxRecorder#record",
+    "start": "public void recordConfirmed(UUID registrationId, UUID groupEventId, String participantSubject) {",
+    "end": "public void afterCommit() {"
+  },
+  {
+    "id": "ev.domain-outbox-metrics",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxMetrics.java",
+    "symbol": "DomainOutboxMetrics",
+    "start": "public DomainOutboxMetrics(MeterRegistry registry, DomainOutboxProperties properties, java.time.Clock clock) {"
+  },
+  {
+    "id": "ev.inbox-process",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+    "symbol": "InboxEventProcessor#process / #apply",
+    "start": "public ProcessingResult process(EventEnvelope event) {",
+    "end": "return new ProcessingResult(false, projectionRows, intentRows);"
+  },
+  {
+    "id": "ev.listener-ack",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/RegistrationEventListener.java",
+    "symbol": "RegistrationEventListener#onRecord",
+    "start": "public void onRecord(ConsumerRecord<String, byte[]> record, Acknowledgment acknowledgment,"
+  },
+  {
+    "id": "ev.consumer-metrics-notif",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/ConsumerMetrics.java",
+    "symbol": "ConsumerMetrics (notification-service)",
+    "start": "public ConsumerMetrics(MeterRegistry registry) {"
+  },
+  {
+    "id": "ev.alert-connector-down",
+    "path": "deploy/event-driven/prometheus/alerts.yml",
+    "symbol": "alerts.yml KafkaConnectorDown",
+    "start": "      - alert: KafkaConnectorDown",
+    "mode": "lines",
+    "count": 13
+  },
+  {
+    "id": "ev.alert-slot-rules",
+    "path": "deploy/event-driven/prometheus/alerts.yml",
+    "symbol": "alerts.yml ReplicationSlotLagHigh / RetainedWalGrowthHigh",
+    "start": "      - alert: ReplicationSlotLagHigh",
+    "mode": "lines",
+    "count": 44
+  },
+  {
+    "id": "ev.pg-cdc-slot-query",
+    "path": "deploy/perf-lab/postgres-exporter/queries.yaml",
+    "symbol": "queries.yaml pg_cdc_slot",
+    "start": "pg_cdc_slot:",
+    "mode": "lines",
+    "count": 36
+  },
+  {
+    "id": "ev.pg-invariants-query",
+    "path": "deploy/perf-lab/postgres-exporter/queries.yaml",
+    "symbol": "queries.yaml pg_groupevent_invariants",
+    "start": "pg_groupevent_invariants:",
+    "mode": "lines",
+    "count": 44
+  },
+  {
+    "id": "ev.postgres-logical-config",
+    "path": "deploy/event-driven/docker-compose.events.yml",
+    "symbol": "docker-compose.events.yml postgres command",
+    "start": "  postgres:",
+    "mode": "lines",
+    "count": 20
+  },
+  {
+    "id": "ev.scn-s01",
+    "path": "perf-lab/server/scenarios/s01.js",
+    "symbol": "S01 scenario definition",
+    "start": "export default {",
+    "mode": "lines",
+    "count": 16
+  },
+  {
+    "id": "ev.scn-s02",
+    "path": "perf-lab/server/scenarios/s02.js",
+    "symbol": "S02 scenario definition",
+    "start": "export default {",
+    "mode": "lines",
+    "count": 16
+  },
+  {
+    "id": "ev.scn-s03",
+    "path": "perf-lab/server/scenarios/s03.js",
+    "symbol": "S03 scenario definition",
+    "start": "export default {",
+    "mode": "lines",
+    "count": 16
+  },
+  {
+    "id": "ev.scn-s04",
+    "path": "perf-lab/server/scenarios/s04.js",
+    "symbol": "S04 scenario definition",
+    "start": "export default {",
+    "mode": "lines",
+    "count": 16
+  },
+  {
+    "id": "ev.scn-s05",
+    "path": "perf-lab/server/scenarios/s05.js",
+    "symbol": "S05 scenario definition",
+    "start": "export default {",
+    "mode": "lines",
+    "count": 16
+  },
+  {
+    "id": "ev.scn-s06",
+    "path": "perf-lab/server/scenarios/s06.js",
+    "symbol": "S06 scenario definition",
+    "start": "export default {",
+    "mode": "lines",
+    "count": 16
+  },
+  {
+    "id": "ev.scn-s07",
+    "path": "perf-lab/server/scenarios/s07.js",
+    "symbol": "S07 scenario definition",
+    "start": "export default {",
+    "mode": "lines",
+    "count": 16
+  },
+  {
+    "id": "ev.scn-s08",
+    "path": "perf-lab/server/scenarios/s08.js",
+    "symbol": "S08 scenario definition",
+    "start": "export default {",
+    "mode": "lines",
+    "count": 16
+  },
+  {
+    "id": "ev.scn-c01",
+    "path": "perf-lab/server/scenarios/cache-a.js",
+    "symbol": "C01 scenario definition",
+    "start": "export const C01 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c02",
+    "path": "perf-lab/server/scenarios/cache-a.js",
+    "symbol": "C02 scenario definition",
+    "start": "export const C02 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c03",
+    "path": "perf-lab/server/scenarios/cache-a.js",
+    "symbol": "C03 scenario definition",
+    "start": "export const C03 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c04",
+    "path": "perf-lab/server/scenarios/cache-a.js",
+    "symbol": "C04 scenario definition",
+    "start": "export const C04 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c05",
+    "path": "perf-lab/server/scenarios/cache-a.js",
+    "symbol": "C05 scenario definition",
+    "start": "export const C05 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c06",
+    "path": "perf-lab/server/scenarios/cache-a.js",
+    "symbol": "C06 scenario definition",
+    "start": "export const C06 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c07",
+    "path": "perf-lab/server/scenarios/cache-b.js",
+    "symbol": "C07 scenario definition",
+    "start": "export const C07 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c08",
+    "path": "perf-lab/server/scenarios/cache-b.js",
+    "symbol": "C08 scenario definition",
+    "start": "export const C08 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c09",
+    "path": "perf-lab/server/scenarios/cache-b.js",
+    "symbol": "C09 scenario definition",
+    "start": "export const C09 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c10",
+    "path": "perf-lab/server/scenarios/cache-b.js",
+    "symbol": "C10 scenario definition",
+    "start": "export const C10 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c11",
+    "path": "perf-lab/server/scenarios/cache-b.js",
+    "symbol": "C11 scenario definition",
+    "start": "export const C11 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-c12",
+    "path": "perf-lab/server/scenarios/cache-b.js",
+    "symbol": "C12 scenario definition",
+    "start": "export const C12 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e01",
+    "path": "perf-lab/server/scenarios/events-a.js",
+    "symbol": "E01 scenario definition",
+    "start": "export const E01 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e02",
+    "path": "perf-lab/server/scenarios/events-a.js",
+    "symbol": "E02 scenario definition",
+    "start": "export const E02 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e03",
+    "path": "perf-lab/server/scenarios/events-a.js",
+    "symbol": "E03 scenario definition",
+    "start": "export const E03 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e04",
+    "path": "perf-lab/server/scenarios/events-b.js",
+    "symbol": "E04 scenario definition",
+    "start": "export const E04 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e09",
+    "path": "perf-lab/server/scenarios/events-b.js",
+    "symbol": "E09 scenario definition",
+    "start": "export const E09 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e10",
+    "path": "perf-lab/server/scenarios/events-b.js",
+    "symbol": "E10 scenario definition",
+    "start": "export const E10 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e11",
+    "path": "perf-lab/server/scenarios/events-b.js",
+    "symbol": "E11 scenario definition",
+    "start": "export const E11 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e05",
+    "path": "perf-lab/server/scenarios/events-c.js",
+    "symbol": "E05 scenario definition",
+    "start": "export const E05 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e06",
+    "path": "perf-lab/server/scenarios/events-c.js",
+    "symbol": "E06 scenario definition",
+    "start": "export const E06 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e07",
+    "path": "perf-lab/server/scenarios/events-c.js",
+    "symbol": "E07 scenario definition",
+    "start": "export const E07 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e08",
+    "path": "perf-lab/server/scenarios/events-d.js",
+    "symbol": "E08 scenario definition",
+    "start": "export const E08 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e12",
+    "path": "perf-lab/server/scenarios/events-d.js",
+    "symbol": "E12 scenario definition",
+    "start": "export const E12 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e13",
+    "path": "perf-lab/server/scenarios/events-d.js",
+    "symbol": "E13 scenario definition",
+    "start": "export const E13 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e14",
+    "path": "perf-lab/server/scenarios/events-e.js",
+    "symbol": "E14 scenario definition",
+    "start": "export const E14 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e17",
+    "path": "perf-lab/server/scenarios/events-e.js",
+    "symbol": "E17 scenario definition",
+    "start": "export const E17 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e15",
+    "path": "perf-lab/server/scenarios/events-f.js",
+    "symbol": "E15 scenario definition",
+    "start": "export const E15 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e16",
+    "path": "perf-lab/server/scenarios/events-g.js",
+    "symbol": "E16 scenario definition",
+    "start": "export const E16 = {",
+    "mode": "lines",
+    "count": 10
+  },
+  {
+    "id": "ev.scn-e18",
+    "path": "perf-lab/server/scenarios/events-h.js",
+    "symbol": "E18 scenario definition",
+    "start": "export const E18 = {",
+    "mode": "lines",
+    "count": 10
+  }
+]

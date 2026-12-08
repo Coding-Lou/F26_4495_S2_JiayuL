@@ -1,0 +1,4122 @@
+{
+ "meta": {
+  "commit": "a8359068e7d0875d3d08892f8ff2f48089de75da",
+  "shortCommit": "a835906",
+  "branch": "Dev_Event_Driven_Architecture",
+  "dirty": false,
+  "generatedAt": "2026-12-05T08:37:48.942Z"
+ },
+ "dashboards": [
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/01-group-event-business-correctness.json",
+   "id": "01-group-event-business-correctness",
+   "title": "1 - Group Event Business Correctness",
+   "uid": "perf-business",
+   "description": "Is registration correct? Authoritative PostgreSQL state (activity_db, read-only) and the application's own admission / fulfilment counters. No overselling, no duplicates, seats conserved.",
+   "panels": [
+    {
+     "title": "How to read this dashboard",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "Confirmed registrations",
+     "type": "stat",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "Registrations in status CONFIRMED in PostgreSQL for the chosen scope (authoritative).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(pg_groupevent_registrations_count{scope=\"$scope\",status=\"CONFIRMED\"}) or (max(pg_up) == 1) * 0",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Total capacity",
+     "type": "stat",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "Sum of group_events.capacity (authoritative capacity) for events in scope, all statuses.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(pg_groupevent_events_capacity{scope=\"$scope\"}) or (max(pg_up) == 1) * 0",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Seats taken (persisted)",
+     "type": "stat",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "Sum of group_events.seats_taken. Equals the CONFIRMED count when no work is in flight.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(pg_groupevent_events_seats_taken{scope=\"$scope\"}) or (max(pg_up) == 1) * 0",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Oversold seats",
+     "type": "stat",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "Sum over events of max(0, active registrations - capacity). MUST be 0. Red = overselling.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(pg_groupevent_invariants_oversold_seats{scope=\"$scope\"}) or (max(pg_up) == 1) * 0",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Duplicate active registrations",
+     "type": "stat",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "Participants holding more than one active registration for one event. MUST be 0 (also enforced by a partial unique index).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(pg_groupevent_invariants_duplicate_active_registrations{scope=\"$scope\"}) or (max(pg_up) == 1) * 0",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Events: seats_taken != CONFIRMED",
+     "type": "stat",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "Events whose persisted seats_taken differs from their CONFIRMED registrations. Must be 0 when quiescent; may flicker non-zero for an instant while a registration is being committed.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(pg_groupevent_invariants_seats_taken_mismatch_events{scope=\"$scope\"}) or (max(pg_up) == 1) * 0",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Registrations by status (PostgreSQL)",
+     "type": "timeseries",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "Registrations per status over time, from PostgreSQL. CONFIRMED rises as the consumer fulfils admissions; FAILED are permanent rejections that released their seat.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (status) (pg_groupevent_registrations_count{scope=\"$scope\"})",
+       "legend": "{{status}}"
+      }
+     ]
+    },
+    {
+     "title": "Seats: capacity vs persisted seats taken (PostgreSQL)",
+     "type": "timeseries",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "Seats taken must never exceed capacity (a DB CHECK enforces it), and must equal confirmed registrations once the consumer has caught up.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(pg_groupevent_events_capacity{scope=\"$scope\"})",
+       "legend": "capacity"
+      },
+      {
+       "expr": "sum(pg_groupevent_events_seats_taken{scope=\"$scope\"})",
+       "legend": "seats taken"
+      },
+      {
+       "expr": "sum(pg_groupevent_registrations_count{scope=\"$scope\",status=\"CONFIRMED\"})",
+       "legend": "confirmed registrations"
+      }
+     ]
+    },
+    {
+     "title": "Failed registrations by reason (PostgreSQL)",
+     "type": "timeseries",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "FAILED registrations by failure_reason (CANCELLED, NOT_OPEN, CLOSED, FULL, EVENT_NOT_FOUND, PROCESSING_FAILED). Each one released its seat (compensation).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (reason) (pg_groupevent_failed_count{scope=\"$scope\"})",
+       "legend": "{{reason}}"
+      }
+     ]
+    },
+    {
+     "title": "Events by status (PostgreSQL)",
+     "type": "timeseries",
+     "row": "Authoritative state: PostgreSQL (scope = $scope)",
+     "description": "Number of events in scope per status (OPEN, CANCELLED, COMPLETED).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (status) (pg_groupevent_events_events{scope=\"$scope\"})",
+       "legend": "{{status}}"
+      }
+     ]
+    },
+    {
+     "title": "Admission outcomes per second (application-wide)",
+     "type": "timeseries",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Result of the atomic Redis admission per second. admitted = seat reserved; full/not_open/closed/cancelled = business rejections (HTTP 409, expected); duplicate = idempotent repeat; unavailable = Redis unreachable (503).",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum by (outcome) (rate(groupevent_admission_total[$__rate_interval]))",
+       "legend": "{{outcome}}"
+      }
+     ]
+    },
+    {
+     "title": "Admitted vs confirmed (application-wide, increase per interval)",
+     "type": "timeseries",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Every admission should be followed by a confirmation (or a permanent failure). The confirmed line trails the admitted line while the consumer works through the stream.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(increase(groupevent_admission_total{outcome=\"admitted\"}[$__rate_interval]))",
+       "legend": "admitted (seat reserved in Redis)"
+      },
+      {
+       "expr": "sum(increase(groupevent_fulfillment_total{result=\"confirmed\"}[$__rate_interval]))",
+       "legend": "confirmed (committed in PostgreSQL)"
+      }
+     ]
+    },
+    {
+     "title": "Admitted (range)",
+     "type": "stat",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Admissions that reserved a seat, over the selected time range.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(groupevent_admission_total{outcome=\"admitted\"}[$__range]))) or ((sum(increase(groupevent_admission_total[$__range]))) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Rejected: FULL (range)",
+     "type": "stat",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Joins rejected because no seat was left (HTTP 409 FULL). A business rule, not an error.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(groupevent_admission_total{outcome=\"full\"}[$__range]))) or ((sum(increase(groupevent_admission_total[$__range]))) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Duplicates (idempotent) (range)",
+     "type": "stat",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Repeat joins by an already-admitted participant (HTTP 200).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(groupevent_admission_total{outcome=\"duplicate\"}[$__range]))) or ((sum(increase(groupevent_admission_total[$__range]))) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Admission unavailable (range)",
+     "type": "stat",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Redis unreachable during admission (HTTP 503). Infrastructure failure: should be 0.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(groupevent_admission_total{outcome=\"unavailable\"}[$__range]))) or ((sum(increase(groupevent_admission_total[$__range]))) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Release failures (range)",
+     "type": "stat",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Redis seat release failed after a committed cancel/failure: a seat may be short until repaired. Should be 0.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(increase(groupevent_redis_release_failed_total[$__range]))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Dead-lettered (range)",
+     "type": "stat",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Stream entries that exhausted their delivery attempts and were moved to the dead-letter stream.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(increase(groupevent_fulfillment_dead_lettered_total[$__range]))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Fulfilment results per second (application-wide)",
+     "type": "timeseries",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "What the stream consumer did with admissions: confirmed = new registration committed; already_active = redelivered duplicate (no new seat); not_admitted = admission withdrawn before fulfilment.",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum by (result) (rate(groupevent_fulfillment_total[$__rate_interval]))",
+       "legend": "{{result}}"
+      }
+     ]
+    },
+    {
+     "title": "Permanent failures and compensation per second (application-wide)",
+     "type": "timeseries",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "A failed fulfilment records FAILED and releases the Redis seat (compensation applied). skipped = nothing to release (idempotent).",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum by (reason) (rate(groupevent_fulfillment_failed_total[$__rate_interval]))",
+       "legend": "failed: {{reason}}"
+      },
+      {
+       "expr": "sum by (result, path) (rate(groupevent_compensation_total[$__rate_interval]))",
+       "legend": "compensation {{result}} ({{path}})"
+      }
+     ]
+    },
+    {
+     "title": "Registration latency: admission to CONFIRMED (application-wide)",
+     "type": "timeseries",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Time from the stream entry (admission) to the committed registration, from the real histogram. Only CONFIRMED fulfilments are timed. Series appear after the first confirmation.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(groupevent_registration_latency_seconds_bucket{}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(groupevent_registration_latency_seconds_bucket{}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(groupevent_registration_latency_seconds_bucket{}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Mean registration latency (application-wide)",
+     "type": "timeseries",
+     "row": "Application-wide counters (whole activity-service process, all events; NOT a single run)",
+     "description": "Mean and recent maximum of the admission-to-confirmed time.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "rate(groupevent_registration_latency_seconds_sum[$__rate_interval]) / clamp_min(rate(groupevent_registration_latency_seconds_count[$__rate_interval]), 1e-9)",
+       "legend": "mean"
+      },
+      {
+       "expr": "max_over_time(groupevent_registration_latency_seconds_max[1m])",
+       "legend": "max (1 min window)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/02-load-test-and-api-performance.json",
+   "id": "02-load-test-and-api-performance",
+   "title": "2 - Load Test and API Performance",
+   "uid": "perf-load",
+   "description": "How fast and how stable is the API under load? k6 client-side metrics next to the server-side HTTP metrics. Business rejections (409) are shown apart from infrastructure errors (5xx).",
+   "panels": [
+    {
+     "title": "How to read this dashboard",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "Virtual users now",
+     "type": "stat",
+     "row": "k6 load generator (client side)",
+     "description": "Active k6 virtual users (latest sample).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(k6_vus{testid=~\"$run\"})",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Requests sent (range)",
+     "type": "stat",
+     "row": "k6 load generator (client side)",
+     "description": "HTTP requests k6 sent in the selected time range and run.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(increase(k6_http_reqs_total{testid=~\"$run\"}[$__range]))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Peak request rate",
+     "type": "stat",
+     "row": "k6 load generator (client side)",
+     "description": "Highest request rate k6 reached (30 s window). Hardware dependent: a laptop figure, not a production claim.",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "max(sum(rate(k6_http_reqs_total{testid=~\"$run\"}[30s])))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "p95 latency (max over range)",
+     "type": "stat",
+     "row": "k6 load generator (client side)",
+     "description": "Worst k6-measured p95 request duration in the range (client-observed, includes the edge proxy).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "max(max_over_time(k6_http_req_duration_p95{testid=~\"$run\"}[$__range]))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "k6 failed-request rate",
+     "type": "stat",
+     "row": "k6 load generator (client side)",
+     "description": "Share of requests k6 counted as failed. Includes 409 business rejections unless the script declares them expected.",
+     "unit": "percentunit",
+     "targets": [
+      {
+       "expr": "max(k6_http_req_failed_rate{testid=~\"$run\"})",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "k6 checks passed",
+     "type": "stat",
+     "row": "k6 load generator (client side)",
+     "description": "Share of k6 checks that passed (lowest sample).",
+     "unit": "percentunit",
+     "targets": [
+      {
+       "expr": "min(k6_checks_rate{testid=~\"$run\"})",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "k6 request rate by HTTP status",
+     "type": "timeseries",
+     "row": "k6 load generator (client side)",
+     "description": "Client-side requests per second by status. 202 = accepted for processing, 200 = idempotent repeat, 409 = business rejection, 5xx = infrastructure error.",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum by (status) (rate(k6_http_reqs_total{testid=~\"$run\"}[$__rate_interval]))",
+       "legend": "{{status}}"
+      }
+     ]
+    },
+    {
+     "title": "k6 request duration (client side)",
+     "type": "timeseries",
+     "row": "k6 load generator (client side)",
+     "description": "Request duration as measured by k6 (trend stats p50/p95/p99/max pushed every 5 s).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "max(k6_http_req_duration_p50{testid=~\"$run\"})",
+       "legend": "p50"
+      },
+      {
+       "expr": "max(k6_http_req_duration_p95{testid=~\"$run\"})",
+       "legend": "p95"
+      },
+      {
+       "expr": "max(k6_http_req_duration_p99{testid=~\"$run\"})",
+       "legend": "p99"
+      },
+      {
+       "expr": "max(k6_http_req_duration_max{testid=~\"$run\"})",
+       "legend": "max"
+      }
+     ]
+    },
+    {
+     "title": "k6 virtual users and iterations",
+     "type": "timeseries",
+     "row": "k6 load generator (client side)",
+     "description": "Load shape: concurrent virtual users and completed iterations per second.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(k6_vus{testid=~\"$run\"})",
+       "legend": "virtual users"
+      },
+      {
+       "expr": "sum(rate(k6_iterations_total{testid=~\"$run\"}[$__rate_interval]))",
+       "legend": "iterations/s"
+      }
+     ]
+    },
+    {
+     "title": "k6 data sent / received",
+     "type": "timeseries",
+     "row": "k6 load generator (client side)",
+     "description": "Network volume of the load generator.",
+     "unit": "Bps",
+     "targets": [
+      {
+       "expr": "sum(rate(k6_data_sent_total{testid=~\"$run\"}[$__rate_interval]))",
+       "legend": "sent"
+      },
+      {
+       "expr": "sum(rate(k6_data_received_total{testid=~\"$run\"}[$__rate_interval]))",
+       "legend": "received"
+      }
+     ]
+    },
+    {
+     "title": "Requests per second by outcome class",
+     "type": "timeseries",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "Server-side request rate split by outcome. 409 is an expected business rule; only the 5xx series is an infrastructure error.",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",uri=~\"/api/group-events.*\",status=~\"2..\"}[$__rate_interval]))",
+       "legend": "success (2xx: 200 / 201 / 202 / 204)"
+      },
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",uri=~\"/api/group-events.*\",status=\"409\"}[$__rate_interval]))",
+       "legend": "business rejection (409)"
+      },
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",uri=~\"/api/group-events.*\",status=~\"4..\",status!=\"409\"}[$__rate_interval]))",
+       "legend": "other client error (400/401/403/404)"
+      },
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",uri=~\"/api/group-events.*\",status=~\"5..\"}[$__rate_interval]))",
+       "legend": "INFRASTRUCTURE ERROR (5xx)"
+      }
+     ]
+    },
+    {
+     "title": "Join (POST registrations) requests per second by status",
+     "type": "timeseries",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "The registration endpoint only: 202 accepted (QUEUED), 200 idempotent, 409 business rejection, 503 Redis unavailable.",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"activity-service\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__rate_interval]))",
+       "legend": "{{status}}"
+      }
+     ]
+    },
+    {
+     "title": "Infrastructure error rate (range)",
+     "type": "stat",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "5xx responses as a share of all /api/group-events requests in the range. 409 is NOT counted.",
+     "unit": "percent",
+     "targets": [
+      {
+       "expr": "100 * ((sum(increase(http_server_requests_seconds_count{application=\"activity-service\",uri=~\"/api/group-events.*\",status=~\"5..\"}[$__range]))) or ((sum(increase(http_server_requests_seconds_count{application=\"activity-service\",uri=~\"/api/group-events.*\"}[$__range]))) * 0)) / clamp_min((sum(increase(http_server_requests_seconds_count{application=\"activity-service\",uri=~\"/api/group-events.*\"}[$__range]))), 1)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Business rejections (409), range",
+     "type": "stat",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "409 responses (FULL / NOT_OPEN / CLOSED / CANCELLED) in the range: expected behaviour once seats run out.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(increase(http_server_requests_seconds_count{application=\"activity-service\",uri=~\"/api/group-events.*\",status=\"409\"}[$__range]))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Join requests (range)",
+     "type": "stat",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "POST /api/group-events/{id}/registrations requests handled in the range.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(increase(http_server_requests_seconds_count{application=\"activity-service\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__range]))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Join p95 latency (range)",
+     "type": "stat",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "Server-side p95 of the join request over the range (HTTP handling time inside activity-service, excludes the edge).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (increase(http_server_requests_seconds_bucket{application=\"activity-service\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__range])))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Join p99 latency (range)",
+     "type": "stat",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "Server-side p99 of the join request over the range.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (increase(http_server_requests_seconds_bucket{application=\"activity-service\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__range])))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Join max latency (range)",
+     "type": "stat",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "Slowest single join recorded in the range (Micrometer rolling maximum).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "max(max_over_time(http_server_requests_seconds_max{application=\"activity-service\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__range]))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Requests in flight (server side)",
+     "type": "timeseries",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "HTTP requests being handled at the same moment by activity-service (includes the metrics scrape, about 1). Shows real server-side concurrency.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(http_server_requests_active_seconds_gcount{application=\"activity-service\"})",
+       "legend": "in flight"
+      }
+     ]
+    },
+    {
+     "title": "Join latency percentiles (server side)",
+     "type": "timeseries",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "p50 / p95 / p99 of POST /registrations, from the real histogram buckets (all statuses).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Join latency distribution (server side)",
+     "type": "heatmap",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "Distribution of join durations over time (histogram buckets).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "sum by (le) (increase(http_server_requests_seconds_bucket{application=\"activity-service\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__rate_interval]))",
+       "legend": "{{le}}"
+      }
+     ]
+    },
+    {
+     "title": "Admission time inside the service (Redis Lua call)",
+     "type": "timeseries",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "Time of the admission call alone (Redis Lua script). Needs the instrumented activity-service image (groupevent_admission_seconds_bucket); empty on older images.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(groupevent_admission_seconds_bucket{}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(groupevent_admission_seconds_bucket{}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(groupevent_admission_seconds_bucket{}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Read API latency (list / detail / my registrations)",
+     "type": "timeseries",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "Server-side latency of the read endpoints, including the status poll of a registration.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",method=\"GET\",uri=~\"/api/group-events.*\"}[$__rate_interval])))",
+       "legend": "GET p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",method=\"GET\",uri=~\"/api/group-events.*\"}[$__rate_interval])))",
+       "legend": "GET p99"
+      }
+     ]
+    },
+    {
+     "title": "Requests by endpoint and status (range)",
+     "type": "table",
+     "row": "activity-service HTTP API (server side, /api/group-events/**)",
+     "description": "Every /api/group-events endpoint and status code in the selected range. 409 rows are business rejections.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (method, uri, status) (increase(http_server_requests_seconds_count{application=\"activity-service\",uri=~\"/api/group-events.*\"}[$__range])) > 0",
+       "legend": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/03-redis-streams-and-reliability.json",
+   "id": "03-redis-streams-and-reliability",
+   "title": "3 - Redis Streams and Reliability",
+   "uid": "perf-redis-streams",
+   "description": "Is no accepted registration lost? The admission stream, its consumer group (backlog, pending, reclaimed, dead-lettered), compensation, and the test-only fault switch.",
+   "panels": [
+    {
+     "title": "How to read this dashboard",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "Stream length",
+     "type": "stat",
+     "row": "Stream state now (activity-service gauges, read from Redis at most once per second)",
+     "description": "XLEN of groupevent:registrations: entries in the stream (acknowledged entries stay until trimmed).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(groupevent_stream_length)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Unread lag",
+     "type": "stat",
+     "row": "Stream state now (activity-service gauges, read from Redis at most once per second)",
+     "description": "Entries not yet delivered to the consumer group (XINFO GROUPS lag). Grows when the consumer is paused.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(groupevent_stream_lag)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Pending",
+     "type": "stat",
+     "row": "Stream state now (activity-service gauges, read from Redis at most once per second)",
+     "description": "Delivered but not acknowledged entries (XPENDING). Non-zero after a consumer crash until recovery.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(groupevent_stream_pending)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Dead-letter queue",
+     "type": "stat",
+     "row": "Stream state now (activity-service gauges, read from Redis at most once per second)",
+     "description": "Entries in groupevent:registrations:dlq. MUST be 0 in a healthy run.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(groupevent_stream_dlq_length)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Reclaimed (range)",
+     "type": "stat",
+     "row": "Stream state now (activity-service gauges, read from Redis at most once per second)",
+     "description": "Pending entries taken over by XCLAIM in the selected range (recovery after a lost consumer).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(increase(groupevent_fulfillment_reclaimed_total[$__range]))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Fault switch",
+     "type": "stat",
+     "row": "Stream state now (activity-service gauges, read from Redis at most once per second)",
+     "description": "1 while a Lab fault (consumer paused / stopped after read) is active. Auto-resets to NONE after a bounded time.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(groupevent_perf_fault)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Stream backlog over time",
+     "type": "timeseries",
+     "row": "Stream state now (activity-service gauges, read from Redis at most once per second)",
+     "description": "Backlog of the registration stream. Lag climbs while the consumer is paused, then drains on recovery; pending climbs when entries are read but not acknowledged, then is reclaimed.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(groupevent_stream_length)",
+       "legend": "length"
+      },
+      {
+       "expr": "max(groupevent_stream_lag)",
+       "legend": "unread lag"
+      },
+      {
+       "expr": "max(groupevent_stream_pending)",
+       "legend": "pending"
+      },
+      {
+       "expr": "max(groupevent_stream_dlq_length)",
+       "legend": "dead-lettered"
+      }
+     ]
+    },
+    {
+     "title": "Active fault mode (Lab only)",
+     "type": "timeseries",
+     "row": "Stream state now (activity-service gauges, read from Redis at most once per second)",
+     "description": "groupevent_perf_fault{mode}: 1 for the active fault. Only present when the test-only switch is enabled (never in production).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max by (mode) (groupevent_perf_fault)",
+       "legend": "{{mode}}"
+      }
+     ]
+    },
+    {
+     "title": "Stream length and consumer-group state (Redis exporter)",
+     "type": "timeseries",
+     "row": "Independent view from the Redis exporter (redis_stream_*)",
+     "description": "Same stream seen by the Redis exporter (XINFO STREAM / GROUPS), scraped every 5 s.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(redis_stream_length{stream=\"groupevent:registrations\"})",
+       "legend": "length"
+      },
+      {
+       "expr": "max(redis_stream_group_lag{stream=\"groupevent:registrations\"})",
+       "legend": "group lag"
+      },
+      {
+       "expr": "max(redis_stream_group_messages_pending{stream=\"groupevent:registrations\"})",
+       "legend": "group pending"
+      },
+      {
+       "expr": "max(redis_key_size{key=\"groupevent:registrations:dlq\"})",
+       "legend": "DLQ length"
+      }
+     ]
+    },
+    {
+     "title": "Consumers in the group (Redis exporter)",
+     "type": "timeseries",
+     "row": "Independent view from the Redis exporter (redis_stream_*)",
+     "description": "Consumer-group membership of the stream.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(redis_stream_group_consumers{stream=\"groupevent:registrations\"})",
+       "legend": "consumers"
+      },
+      {
+       "expr": "max(redis_stream_groups{stream=\"groupevent:registrations\"})",
+       "legend": "groups"
+      }
+     ]
+    },
+    {
+     "title": "Fulfilment results per second (application-wide)",
+     "type": "timeseries",
+     "row": "Fulfilment, retries and compensation (application-wide counters)",
+     "description": "Outcome of each stream entry handled: confirmed, already_active (duplicate/redelivered), not_admitted.",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum by (result) (rate(groupevent_fulfillment_total[$__rate_interval]))",
+       "legend": "{{result}}"
+      }
+     ]
+    },
+    {
+     "title": "Retries, reclaims and dead-letters per second (application-wide)",
+     "type": "timeseries",
+     "row": "Fulfilment, retries and compensation (application-wide counters)",
+     "description": "Reliability machinery at work. Reclaimed needs the instrumented image. Dead-lettered must stay 0.",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum(rate(groupevent_fulfillment_retries_total[$__rate_interval]))",
+       "legend": "retries (infrastructure failure, will retry)"
+      },
+      {
+       "expr": "sum(rate(groupevent_fulfillment_reclaimed_total[$__rate_interval]))",
+       "legend": "reclaimed (XCLAIM)"
+      },
+      {
+       "expr": "sum(rate(groupevent_fulfillment_dead_lettered_total[$__rate_interval]))",
+       "legend": "dead-lettered"
+      }
+     ]
+    },
+    {
+     "title": "Permanent failures by reason (application-wide)",
+     "type": "timeseries",
+     "row": "Fulfilment, retries and compensation (application-wide counters)",
+     "description": "Entries failed permanently (event cancelled / closed / not open / full / event missing / retries exhausted).",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum by (reason) (rate(groupevent_fulfillment_failed_total[$__rate_interval]))",
+       "legend": "{{reason}}"
+      }
+     ]
+    },
+    {
+     "title": "Inventory compensation (application-wide)",
+     "type": "timeseries",
+     "row": "Fulfilment, retries and compensation (application-wide counters)",
+     "description": "Redis seat released after a permanent failure or cancel (applied) or already released (skipped: idempotent). A release failure leaves a seat short until repaired and must stay 0.",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum by (result, path) (rate(groupevent_compensation_total[$__rate_interval]))",
+       "legend": "{{result}} - {{path}}"
+      },
+      {
+       "expr": "sum(rate(groupevent_redis_release_failed_total[$__rate_interval]))",
+       "legend": "RELEASE FAILED"
+      }
+     ]
+    },
+    {
+     "title": "Admission to CONFIRMED latency (application-wide)",
+     "type": "timeseries",
+     "row": "Fulfilment, retries and compensation (application-wide counters)",
+     "description": "Includes any reclaim delay: after a consumer loss the recovered entries show the min-idle wait.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(groupevent_registration_latency_seconds_bucket{}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(groupevent_registration_latency_seconds_bucket{}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(groupevent_registration_latency_seconds_bucket{}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Seat counters vs PostgreSQL (all events)",
+     "type": "timeseries",
+     "row": "Fulfilment, retries and compensation (application-wide counters)",
+     "description": "Persisted side of the Redis/PostgreSQL pair. Per-event Redis counters are checked by the Lab verifier, not exported as metrics.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(pg_groupevent_registrations_count{scope=\"all\",status=\"CONFIRMED\"})",
+       "legend": "CONFIRMED in PostgreSQL"
+      },
+      {
+       "expr": "sum(pg_groupevent_events_seats_taken{scope=\"all\"})",
+       "legend": "seats_taken in PostgreSQL"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/04-application-and-infrastructure.json",
+   "id": "04-application-and-infrastructure",
+   "title": "4 - Application and Infrastructure",
+   "uid": "perf-infra",
+   "description": "Is the machine healthy under load? JVM, GC, threads, CPU and connection pool of activity-service, plus PostgreSQL and Redis servers.",
+   "panels": [
+    {
+     "title": "Scope",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "Heap memory",
+     "type": "timeseries",
+     "row": "activity-service: JVM",
+     "description": "JVM heap. The demo caps the heap at 512 MiB (-Xmx512m).",
+     "unit": "bytes",
+     "targets": [
+      {
+       "expr": "sum(jvm_memory_used_bytes{application=\"activity-service\",area=\"heap\"})",
+       "legend": "heap used"
+      },
+      {
+       "expr": "sum(jvm_memory_committed_bytes{application=\"activity-service\",area=\"heap\"})",
+       "legend": "heap committed"
+      },
+      {
+       "expr": "sum(jvm_memory_max_bytes{application=\"activity-service\",area=\"heap\"})",
+       "legend": "heap max"
+      }
+     ]
+    },
+    {
+     "title": "Memory pools",
+     "type": "timeseries",
+     "row": "activity-service: JVM",
+     "description": "Used bytes per memory pool (heap and non-heap).",
+     "unit": "bytes",
+     "targets": [
+      {
+       "expr": "sum by (id) (jvm_memory_used_bytes{application=\"activity-service\"})",
+       "legend": "{{id}}"
+      }
+     ]
+    },
+    {
+     "title": "GC pause",
+     "type": "timeseries",
+     "row": "activity-service: JVM",
+     "description": "Garbage-collection pause time per second of wall clock (first series) and the longest single pause.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "sum by (cause) (rate(jvm_gc_pause_seconds_sum{application=\"activity-service\"}[$__rate_interval]))",
+       "legend": "time paused/s: {{cause}}"
+      },
+      {
+       "expr": "max(jvm_gc_pause_seconds_max{application=\"activity-service\"})",
+       "legend": "longest pause"
+      }
+     ]
+    },
+    {
+     "title": "Threads",
+     "type": "timeseries",
+     "row": "activity-service: JVM",
+     "description": "JVM threads. Blocked threads indicate lock contention.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "jvm_threads_live_threads{application=\"activity-service\"}",
+       "legend": "live"
+      },
+      {
+       "expr": "jvm_threads_peak_threads{application=\"activity-service\"}",
+       "legend": "peak"
+      },
+      {
+       "expr": "sum(jvm_threads_states_threads{application=\"activity-service\",state=\"blocked\"})",
+       "legend": "blocked"
+      }
+     ]
+    },
+    {
+     "title": "Requests in flight (HTTP)",
+     "type": "timeseries",
+     "row": "activity-service: JVM",
+     "description": "HTTP requests being handled right now (long-task timer). Includes the metrics scrape itself (about 1). Tomcat thread-pool metrics are not exported by this service, so there is no thread-pool panel.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(http_server_requests_active_seconds_gcount{application=\"activity-service\"})",
+       "legend": "in flight"
+      }
+     ]
+    },
+    {
+     "title": "CPU",
+     "type": "timeseries",
+     "row": "activity-service: JVM",
+     "description": "CPU use of the JVM process and of the Docker VM it runs in (shared with every other container).",
+     "unit": "percentunit",
+     "targets": [
+      {
+       "expr": "process_cpu_usage{application=\"activity-service\"}",
+       "legend": "activity-service process"
+      },
+      {
+       "expr": "system_cpu_usage{application=\"activity-service\"}",
+       "legend": "whole Docker VM"
+      }
+     ]
+    },
+    {
+     "title": "Connections",
+     "type": "timeseries",
+     "row": "activity-service: database connection pool (HikariCP)",
+     "description": "Pool state. Pending > 0 means requests wait for a database connection: the pool is the bottleneck.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "hikaricp_connections_active{application=\"activity-service\"}",
+       "legend": "active"
+      },
+      {
+       "expr": "hikaricp_connections_idle{application=\"activity-service\"}",
+       "legend": "idle"
+      },
+      {
+       "expr": "hikaricp_connections_pending{application=\"activity-service\"}",
+       "legend": "pending (waiting threads)"
+      },
+      {
+       "expr": "hikaricp_connections_max{application=\"activity-service\"}",
+       "legend": "max"
+      }
+     ]
+    },
+    {
+     "title": "Connection acquire time and timeouts",
+     "type": "timeseries",
+     "row": "activity-service: database connection pool (HikariCP)",
+     "description": "How long a thread waits for a connection. Timeouts are failures.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "rate(hikaricp_connections_acquire_seconds_sum{application=\"activity-service\"}[$__rate_interval]) / clamp_min(rate(hikaricp_connections_acquire_seconds_count{application=\"activity-service\"}[$__rate_interval]), 1e-9)",
+       "legend": "mean acquire time"
+      },
+      {
+       "expr": "max(hikaricp_connections_acquire_seconds_max{application=\"activity-service\"})",
+       "legend": "max acquire time"
+      },
+      {
+       "expr": "sum(rate(hikaricp_connections_timeout_total{application=\"activity-service\"}[$__rate_interval]))",
+       "legend": "timeouts/s"
+      }
+     ]
+    },
+    {
+     "title": "Redis client command latency (Lettuce, mean per command)",
+     "type": "timeseries",
+     "row": "activity-service: database connection pool (HikariCP)",
+     "description": "Client-observed Redis command latency of activity-service, mean per command (EVALSHA = the admission script, XADD = stream append, XREADGROUP/XACK = the consumer). Lettuce exports a summary, so no percentiles.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "sum by (db_operation) (rate(lettuce_seconds_sum{application=\"activity-service\"}[$__rate_interval])) / clamp_min(sum by (db_operation) (rate(lettuce_seconds_count{application=\"activity-service\"}[$__rate_interval])), 1e-9)",
+       "legend": "{{db_operation}}"
+      }
+     ]
+    },
+    {
+     "title": "Log events by level",
+     "type": "timeseries",
+     "row": "activity-service: database connection pool (HikariCP)",
+     "description": "Application log lines per second by level: a rising ERROR rate accompanies failures.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (level) (rate(logback_events_total{application=\"activity-service\"}[$__rate_interval]))",
+       "legend": "{{level}}"
+      }
+     ]
+    },
+    {
+     "title": "PostgreSQL up",
+     "type": "stat",
+     "row": "PostgreSQL (activity_db)",
+     "description": "1 when the exporter can connect to PostgreSQL.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "min(pg_up)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Database size",
+     "type": "stat",
+     "row": "PostgreSQL (activity_db)",
+     "description": "Size of activity_db.",
+     "unit": "bytes",
+     "targets": [
+      {
+       "expr": "max(pg_database_size_bytes{datname=\"activity_db\"})",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Connections by state",
+     "type": "timeseries",
+     "row": "PostgreSQL (activity_db)",
+     "description": "Backends connected to activity_db (idle, active, idle in transaction).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (state) (pg_stat_activity_count{datname=\"activity_db\"})",
+       "legend": "{{state}}"
+      },
+      {
+       "expr": "max(pg_settings_max_connections)",
+       "legend": "max_connections"
+      }
+     ]
+    },
+    {
+     "title": "Transactions per second",
+     "type": "timeseries",
+     "row": "PostgreSQL (activity_db)",
+     "description": "Commit and rollback rate. A rollback is normal for failed fulfilments but should be rare.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "commits"
+      },
+      {
+       "expr": "sum(rate(pg_stat_database_xact_rollback{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "rollbacks"
+      }
+     ]
+    },
+    {
+     "title": "Rows per second",
+     "type": "timeseries",
+     "row": "PostgreSQL (activity_db)",
+     "description": "Row activity in activity_db: inserts are new registrations, updates are seats_taken and status changes.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(pg_stat_database_tup_inserted{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "inserted"
+      },
+      {
+       "expr": "sum(rate(pg_stat_database_tup_updated{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "updated"
+      },
+      {
+       "expr": "sum(rate(pg_stat_database_tup_fetched{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "fetched"
+      }
+     ]
+    },
+    {
+     "title": "Locks and deadlocks",
+     "type": "timeseries",
+     "row": "PostgreSQL (activity_db)",
+     "description": "Held locks by mode and the deadlock rate (must be 0).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (mode) (pg_locks_count{datname=\"activity_db\"})",
+       "legend": "locks: {{mode}}"
+      },
+      {
+       "expr": "sum(rate(pg_stat_database_deadlocks{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "deadlocks/s"
+      }
+     ]
+    },
+    {
+     "title": "Buffer cache hit ratio",
+     "type": "timeseries",
+     "row": "PostgreSQL (activity_db)",
+     "description": "Share of block reads served from memory.",
+     "unit": "percentunit",
+     "targets": [
+      {
+       "expr": "sum(rate(pg_stat_database_blks_hit{datname=\"activity_db\"}[$__rate_interval])) / clamp_min(sum(rate(pg_stat_database_blks_hit{datname=\"activity_db\"}[$__rate_interval])) + sum(rate(pg_stat_database_blks_read{datname=\"activity_db\"}[$__rate_interval])), 1e-9)",
+       "legend": "hit ratio"
+      }
+     ]
+    },
+    {
+     "title": "Redis up",
+     "type": "stat",
+     "row": "Redis (demo server)",
+     "description": "1 when the exporter can reach Redis.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "min(redis_up)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Keys",
+     "type": "stat",
+     "row": "Redis (demo server)",
+     "description": "Keys in the demo Redis (seat counters, admitted sets, stream).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(redis_db_keys)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Commands per second",
+     "type": "timeseries",
+     "row": "Redis (demo server)",
+     "description": "Redis throughput. Each join is one Lua EVAL; each fulfilment adds stream commands.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(redis_commands_processed_total[$__rate_interval]))",
+       "legend": "all commands"
+      }
+     ]
+    },
+    {
+     "title": "Command time by command (top)",
+     "type": "timeseries",
+     "row": "Redis (demo server)",
+     "description": "Server time spent per command per second. High eval/evalsha = admission script cost.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "topk(5, sum by (cmd) (rate(redis_commands_duration_seconds_total[$__rate_interval])))",
+       "legend": "{{cmd}}"
+      }
+     ]
+    },
+    {
+     "title": "Memory",
+     "type": "timeseries",
+     "row": "Redis (demo server)",
+     "description": "Redis memory use (no maxmemory configured in the demo, so no limit line).",
+     "unit": "bytes",
+     "targets": [
+      {
+       "expr": "max(redis_memory_used_bytes)",
+       "legend": "used"
+      },
+      {
+       "expr": "max(redis_memory_max_bytes) > 0",
+       "legend": "maxmemory"
+      }
+     ]
+    },
+    {
+     "title": "Clients",
+     "type": "timeseries",
+     "row": "Redis (demo server)",
+     "description": "Connected and blocked client connections.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(redis_connected_clients)",
+       "legend": "connected"
+      },
+      {
+       "expr": "max(redis_blocked_clients)",
+       "legend": "blocked"
+      }
+     ]
+    },
+    {
+     "title": "Evictions and rejected connections",
+     "type": "timeseries",
+     "row": "Redis (demo server)",
+     "description": "Must stay 0: an evicted seat counter would corrupt admission.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(redis_evicted_keys_total[$__rate_interval]))",
+       "legend": "evicted keys/s"
+      },
+      {
+       "expr": "sum(rate(redis_rejected_connections_total[$__rate_interval]))",
+       "legend": "rejected connections/s"
+      }
+     ]
+    },
+    {
+     "title": "Scrape targets",
+     "type": "table",
+     "row": "Monitoring pipeline",
+     "description": "1 = Prometheus can scrape the target; 0 = down.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "up",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Scrape duration",
+     "type": "timeseries",
+     "row": "Monitoring pipeline",
+     "description": "How long each scrape takes: a slow scrape of activity-service can mean it is saturated.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "scrape_duration_seconds",
+       "legend": "{{job}}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/05-multi-layer-cache-performance.json",
+   "id": "05-multi-layer-cache-performance",
+   "title": "5 - Multi-Layer Cache Performance",
+   "uid": "otc-cache-performance",
+   "description": "Group Event detail read path: L0 request scope, L1 Caffeine, L2 Redis, L3 PostgreSQL. Hit ratios, origin (PostgreSQL) load, latency. All series come from the activity-service replicas chosen by Instance.",
+   "panels": [
+    {
+     "title": "How to read this dashboard",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "End-to-end cache effectiveness (selected range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Share of logical event-detail reads that caused no PostgreSQL origin load (L0, L1, L2 hits and coalesced followers) in the SELECTED range. It includes any UNCACHED or UNCOALESCED Lab strategy that ran in the range; use a Lab run's own time window for one experiment.",
+     "unit": "percent",
+     "targets": [
+      {
+       "expr": "100 * (1 - ((sum(increase(otc_cache_reads_total{application=\"activity-service\",instance=~\"$instance\",source=\"origin\"}[$__range]))) or ((sum(increase(otc_cache_reads_total{application=\"activity-service\",instance=~\"$instance\"}[$__range]))) * 0)) / clamp_min(sum(increase(otc_cache_reads_total{application=\"activity-service\",instance=~\"$instance\"}[$__range])), 1))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "L0 hit ratio",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Request-scoped cache. The detail endpoint reads once per request, so L0 only hits in request compositions that read the same resource twice (see the design document).",
+     "unit": "percent",
+     "targets": [
+      {
+       "expr": "100 * ((sum(increase(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l0\",outcome=\"hit\"}[$__range]))) or ((sum(increase(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l0\",outcome=~\"hit|miss\"}[$__range]))) * 0)) / clamp_min(sum(increase(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l0\",outcome=~\"hit|miss\"}[$__range])), 1)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "L1 hit ratio (Caffeine)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Hits / (hits + misses) of the JVM-local Caffeine cache.",
+     "unit": "percent",
+     "targets": [
+      {
+       "expr": "100 * ((sum(increase(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l1\",outcome=\"hit\"}[$__range]))) or ((sum(increase(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l1\",outcome=~\"hit|miss\"}[$__range]))) * 0)) / clamp_min(sum(increase(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l1\",outcome=~\"hit|miss\"}[$__range])), 1)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "L2 hit ratio (Redis)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Of the reads that missed L1 and reached Redis, the share found there. Redis errors are not counted as misses.",
+     "unit": "percent",
+     "targets": [
+      {
+       "expr": "100 * ((sum(increase(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l2\",outcome=\"hit\"}[$__range]))) or ((sum(increase(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l2\",outcome=~\"hit|miss\"}[$__range]))) * 0)) / clamp_min(sum(increase(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l2\",outcome=~\"hit|miss\"}[$__range])), 1)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Metadata origin loads/s (event_detail only)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Metadata loads only: cache misses that reached the origin. NOT fence-recovery queries (event_revision) and NOT all database activity; see the PostgreSQL work row.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_cache_origin_loads_total{application=\"activity-service\",instance=~\"$instance\",resource=\"event_detail\"}[$__rate_interval]))) or (sum(up{job=\"activity-service\",instance=~\"$instance\"}) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Read requests/s",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "GET /api/group-events/{eventId} as seen by Spring MVC (application-wide).",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",instance=~\"$instance\",uri=\"/api/group-events/{eventId}\",method=\"GET\"}[$__rate_interval]))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Read P95 latency",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Server-side latency of the event detail endpoint (excludes the client and the edge).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",uri=\"/api/group-events/{eventId}\",method=\"GET\"}[$__rate_interval])))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Read P99 latency",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "99th percentile of the same endpoint; the tail is where cache rebuilds show.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",uri=\"/api/group-events/{eventId}\",method=\"GET\"}[$__rate_interval])))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Logical reads by serving layer (reads/s)",
+     "type": "timeseries",
+     "row": "Where reads are served",
+     "description": "source: l0 (request scope), l1 (Caffeine), l2 (Redis), origin (PostgreSQL), coalesced (follower of a rebuild leader).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (source) (rate(otc_cache_reads_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{source}}"
+      }
+     ]
+    },
+    {
+     "title": "Cache lookups: hits and misses per layer (/s)",
+     "type": "timeseries",
+     "row": "Where reads are served",
+     "description": "outcome=error means the layer could not answer (for L2: Redis unavailable); it is not a miss.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (layer, outcome) (rate(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=~\"l0|l1|l2\"}[$__rate_interval]))",
+       "legend": "{{layer}} {{outcome}}"
+      }
+     ]
+    },
+    {
+     "title": "Cache hit ratios over time (per layer and end-to-end)",
+     "type": "timeseries",
+     "row": "Where reads are served",
+     "description": "Rate-based, so each point describes that moment, not the whole range. A drop to 0 % while load continues is usually a Lab strategy switch (UNCACHED) or a cold burst, not a defect. Per-layer ratios only count requests that reached the layer.",
+     "unit": "percent",
+     "targets": [
+      {
+       "expr": "100 * sum(rate(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l1\",outcome=\"hit\"}[$__rate_interval])) / clamp_min(sum(rate(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l1\",outcome=~\"hit|miss\"}[$__rate_interval])), 1e-9)",
+       "legend": "L1 Caffeine hit ratio"
+      },
+      {
+       "expr": "100 * sum(rate(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l2\",outcome=\"hit\"}[$__rate_interval])) / clamp_min(sum(rate(otc_cache_requests_total{application=\"activity-service\",instance=~\"$instance\",layer=\"l2\",outcome=~\"hit|miss\"}[$__rate_interval])), 1e-9)",
+       "legend": "L2 Redis hit ratio (of reads that missed L1)"
+      },
+      {
+       "expr": "100 * (1 - sum(rate(otc_cache_reads_total{application=\"activity-service\",instance=~\"$instance\",source=\"origin\"}[$__rate_interval])) / clamp_min(sum(rate(otc_cache_reads_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])), 1e-9))",
+       "legend": "end-to-end: reads with no origin load"
+      }
+     ]
+    },
+    {
+     "title": "1. Metadata origin loads (event_detail) /s",
+     "type": "timeseries",
+     "row": "PostgreSQL work: four different measurements (do not add them up)",
+     "description": "One SELECT of the event payload and revision for a cache miss that reached the origin. This is the number the single-flight experiments (C04, C05) count.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_cache_origin_loads_total{application=\"activity-service\",instance=~\"$instance\",resource=\"event_detail\"}[$__rate_interval]))) or (sum(up{job=\"activity-service\",instance=~\"$instance\"}) * 0)",
+       "legend": "metadata loads"
+      }
+     ]
+    },
+    {
+     "title": "2. Fence-recovery queries (event_revision) /s",
+     "type": "timeseries",
+     "row": "PostgreSQL work: four different measurements (do not add them up)",
+     "description": "A second, small SELECT (revision only) made when the Redis fence of a key is missing: the first population of every key, a Redis restart or eviction, and every unknown id once. It is NOT a metadata load, but it is a real database query.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_cache_origin_loads_total{application=\"activity-service\",instance=~\"$instance\",resource=\"event_revision\"}[$__rate_interval]))) or (sum(up{job=\"activity-service\",instance=~\"$instance\"}) * 0)",
+       "legend": "revision queries"
+      }
+     ]
+    },
+    {
+     "title": "3. All statements issued by the cache /s",
+     "type": "timeseries",
+     "row": "PostgreSQL work: four different measurements (do not add them up)",
+     "description": "Everything the cache sent to PostgreSQL: event_detail, event_revision (fence recovery), event_seats (1 s seat cache), event_list (list cache). Registrations and admin writes are not in this panel.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (resource) (rate(otc_cache_origin_loads_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{resource}}"
+      }
+     ]
+    },
+    {
+     "title": "4. Actual PostgreSQL scans of group_events /s (database-side)",
+     "type": "timeseries",
+     "row": "PostgreSQL work: four different measurements (do not add them up)",
+     "description": "Counted by PostgreSQL itself (postgres exporter, independent of the application). The table is tiny, so scans are mostly sequential. It includes registrations, admin calls and about 0.6/s of exporter background, and PostgreSQL flushes statistics of idle backends only every ~10 s, so it lags and is a cross-check of the order of magnitude, not an exact match of panels 1 to 3.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(pg_stat_user_tables_seq_scan{relname=\"group_events\"}[$__rate_interval])) + sum(rate(pg_stat_user_tables_idx_scan{relname=\"group_events\"}[$__rate_interval]))",
+       "legend": "seq_scan + idx_scan"
+      }
+     ]
+    },
+    {
+     "title": "Metadata origin load duration (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "PostgreSQL work: four different measurements (do not add them up)",
+     "description": "Time of the PostgreSQL statement that loads one event (payload and revision in one query).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cache_origin_load_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",resource=\"event_detail\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cache_origin_load_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",resource=\"event_detail\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cache_origin_load_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",resource=\"event_detail\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Event detail API latency (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Latency",
+     "description": "Server-side, all replicas selected. Compare a cold key (rebuild) with a warm key (L1).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",uri=\"/api/group-events/{eventId}\",method=\"GET\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",uri=\"/api/group-events/{eventId}\",method=\"GET\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",uri=\"/api/group-events/{eventId}\",method=\"GET\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Read duration by serving layer (P95)",
+     "type": "timeseries",
+     "row": "Latency",
+     "description": "Time inside the cache orchestrator by the layer that served the read.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.95, sum by (le,source) (rate(otc_cache_read_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "{{source}}"
+      }
+     ]
+    },
+    {
+     "title": "Cache rebuild duration (leader, P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Latency",
+     "description": "Local scope: whole rebuild in one JVM. Distributed scope: while holding the Redis lock.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le,scope) (rate(otc_cache_rebuild_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p50 {{scope}}"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le,scope) (rate(otc_cache_rebuild_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p95 {{scope}}"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le,scope) (rate(otc_cache_rebuild_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p99 {{scope}}"
+      }
+     ]
+    },
+    {
+     "title": "Redis read-cache latency (GET, P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Latency",
+     "description": "Latency of the dedicated read-cache Redis connection (bounded command timeout 300 ms).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cache_redis_latency_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",op=\"get\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cache_redis_latency_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",op=\"get\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cache_redis_latency_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",op=\"get\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Caffeine estimated size",
+     "type": "timeseries",
+     "row": "Caffeine (L1)",
+     "description": "Entries held by each replica's Caffeine. event_detail is bounded by activity.read-cache.l1.max-size (5000).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max by (cache, instance) (cache_size{application=\"activity-service\",instance=~\"$instance\",cache=~\"otc_event.*\"})",
+       "legend": "{{cache}} {{instance}}"
+      }
+     ]
+    },
+    {
+     "title": "Caffeine evictions (/s)",
+     "type": "timeseries",
+     "row": "Caffeine (L1)",
+     "description": "Size or expiry evictions reported by Caffeine itself.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (cache) (rate(cache_evictions_total{application=\"activity-service\",instance=~\"$instance\",cache=~\"otc_event.*\"}[$__rate_interval]))",
+       "legend": "{{cache}}"
+      }
+     ]
+    },
+    {
+     "title": "Caffeine native hit ratio",
+     "type": "timeseries",
+     "row": "Caffeine (L1)",
+     "description": "Caffeine's own statistics (a cross-check of the per-layer counters). The seat cache is loaded through get(key, loader).",
+     "unit": "percent",
+     "targets": [
+      {
+       "expr": "100 * sum by (cache) (rate(cache_gets_total{application=\"activity-service\",instance=~\"$instance\",cache=~\"otc_event.*\",result=\"hit\"}[$__rate_interval])) / clamp_min(sum by (cache) (rate(cache_gets_total{application=\"activity-service\",instance=~\"$instance\",cache=~\"otc_event.*\",result=~\"hit|miss\"}[$__rate_interval])), 1e-9)",
+       "legend": "{{cache}}"
+      }
+     ]
+    },
+    {
+     "title": "Redis fallbacks to PostgreSQL (/s)",
+     "type": "timeseries",
+     "row": "Degradation",
+     "description": "Origin loads made because Redis could not serve or coordinate: redis_unavailable, lock_timeout, local_wait_timeout.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (reason) (rate(otc_cache_fallback_origin_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{reason}}"
+      }
+     ]
+    },
+    {
+     "title": "Read-cache Redis errors (/s)",
+     "type": "timeseries",
+     "row": "Degradation",
+     "description": "Failed or timed-out read-cache Redis calls by operation. circuit_open = skipped while the circuit breaker is open.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (op) (rate(otc_cache_redis_errors_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{op}}"
+      }
+     ]
+    },
+    {
+     "title": "Origin bulkhead refusals (/s)",
+     "type": "timeseries",
+     "row": "Degradation",
+     "description": "Origin loads refused because every permit was busy (HTTP 503 EVENT_READ_UNAVAILABLE): the database is protected.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_fallback_rejected_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "refused loads"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/06-cache-reliability-and-consistency.json",
+   "id": "06-cache-reliability-and-consistency",
+   "title": "6 - Cache Reliability and Consistency",
+   "uid": "otc-cache-reliability",
+   "description": "Single-flight rebuilds, distributed lock, version fence, reliable invalidation and Redis degradation of the Group Event read cache.",
+   "panels": [
+    {
+     "title": "How to read this dashboard",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "Local leaders and followers (/s)",
+     "type": "timeseries",
+     "row": "Local single-flight (one rebuild leader per key inside one JVM)",
+     "description": "Callers inside one JVM share one leader per key. Followers are reads served without their own origin load.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_rebuild_leaders_total{application=\"activity-service\",instance=~\"$instance\",scope=\"local\"}[$__rate_interval]))",
+       "legend": "leaders (local)"
+      },
+      {
+       "expr": "sum(rate(otc_cache_rebuild_followers_total{application=\"activity-service\",instance=~\"$instance\",scope=\"local\"}[$__rate_interval]))",
+       "legend": "followers (local)"
+      }
+     ]
+    },
+    {
+     "title": "Coalesced reads (/s) and rebuilds in flight",
+     "type": "timeseries",
+     "row": "Local single-flight (one rebuild leader per key inside one JVM)",
+     "description": "Reads answered by a leader that was already rebuilding. In-flight is a gauge: it must return to 0.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_reads_total{application=\"activity-service\",instance=~\"$instance\",source=\"coalesced\"}[$__rate_interval]))",
+       "legend": "coalesced reads/s"
+      },
+      {
+       "expr": "sum(otc_cache_rebuild_inflight{application=\"activity-service\",instance=~\"$instance\"})",
+       "legend": "local rebuilds in flight"
+      }
+     ]
+    },
+    {
+     "title": "Rebuild failures (/s)",
+     "type": "timeseries",
+     "row": "Local single-flight (one rebuild leader per key inside one JVM)",
+     "description": "A leader whose origin load or population failed (local or distributed scope). A failure is never cached and never poisons later callers.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (scope) (rate(otc_cache_rebuild_failures_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{scope}}"
+      }
+     ]
+    },
+    {
+     "title": "Distributed leaders and followers (/s)",
+     "type": "timeseries",
+     "row": "Distributed single-flight (Redis SET NX PX + ownership token, across instances)",
+     "description": "Distributed leader = the instance that holds the Redis lock and loads PostgreSQL. Followers (other instances, or other callers after the local leader) wait for its entry in Redis.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_rebuild_leaders_total{application=\"activity-service\",instance=~\"$instance\",scope=\"distributed\"}[$__rate_interval]))",
+       "legend": "leaders (lock holders)"
+      },
+      {
+       "expr": "sum(rate(otc_cache_rebuild_followers_total{application=\"activity-service\",instance=~\"$instance\",scope=\"distributed\"}[$__rate_interval]))",
+       "legend": "followers (waited for the holder)"
+      }
+     ]
+    },
+    {
+     "title": "Lock acquisitions, contention, timeouts (/s)",
+     "type": "timeseries",
+     "row": "Distributed single-flight (Redis SET NX PX + ownership token, across instances)",
+     "description": "Contention is normal during a stampede across instances; timeouts fall back to one bounded origin load.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_lock_acquired_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "acquired"
+      },
+      {
+       "expr": "sum(rate(otc_cache_lock_contention_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "contention (lock held by another)"
+      },
+      {
+       "expr": "sum(rate(otc_cache_lock_timeout_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "timeouts"
+      }
+     ]
+    },
+    {
+     "title": "Lock wait duration (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Distributed single-flight (Redis SET NX PX + ownership token, across instances)",
+     "description": "How long a follower waited for the lock holder's entry to appear in Redis.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cache_lock_wait_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cache_lock_wait_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cache_lock_wait_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Ownership rejections (/s)",
+     "type": "timeseries",
+     "row": "Distributed single-flight (Redis SET NX PX + ownership token, across instances)",
+     "description": "populate: a former lock holder tried to write after its lease expired. release: it tried to delete a lock it no longer owns.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (where) (rate(otc_cache_lock_ownership_rejected_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{where}}"
+      }
+     ]
+    },
+    {
+     "title": "Fence outcomes (/s)",
+     "type": "timeseries",
+     "row": "Version fence (monotonic revision)",
+     "description": "rejected stale_version = an older rebuild result arrived after a newer revision was committed; superseded = Redis already holds a newer entry; not_owner = the lock lease was lost.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_fence_accepted_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "population accepted"
+      },
+      {
+       "expr": "sum(rate(otc_cache_fence_advanced_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "fence advanced by a population"
+      },
+      {
+       "expr": "sum by (reason) (rate(otc_cache_fence_rejected_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "rejected: {{reason}}"
+      }
+     ]
+    },
+    {
+     "title": "Fence recoveries (/s)",
+     "type": "timeseries",
+     "row": "Version fence (monotonic revision)",
+     "description": "A missing fence (Redis restart or eviction) is never trusted: it is rebuilt from the database revision.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_fence_recovery_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "fence re-initialised from PostgreSQL"
+      }
+     ]
+    },
+    {
+     "title": "Invalidations published and processed (/s)",
+     "type": "timeseries",
+     "row": "Reliable invalidation (outbox -> Redis fence -> pub/sub -> Caffeine)",
+     "description": "source relay = applied by the instance that relays the outbox; pubsub = received from another instance; reconcile = removed by the anti-entropy sweep (a missed message was healed).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_invalidation_published_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "published by the relay"
+      },
+      {
+       "expr": "sum by (source) (rate(otc_cache_invalidation_processed_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "processed: {{source}}"
+      }
+     ]
+    },
+    {
+     "title": "Invalidation lag, commit to applied (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Reliable invalidation (outbox -> Redis fence -> pub/sub -> Caffeine)",
+     "description": "From the database commit of a change to a JVM applying its invalidation (clocks of the same host).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cache_invalidation_lag_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cache_invalidation_lag_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cache_invalidation_lag_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Outbox backlog and failures",
+     "type": "timeseries",
+     "row": "Reliable invalidation (outbox -> Redis fence -> pub/sub -> Caffeine)",
+     "description": "Pending is the last relay batch size. Failures (relay: Redis unavailable, the batch is retried) leave the rows in the outbox.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(otc_cache_invalidation_outbox_pending{application=\"activity-service\",instance=~\"$instance\"})",
+       "legend": "outbox rows seen unpublished"
+      },
+      {
+       "expr": "sum by (stage) (rate(otc_cache_invalidation_failed_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "failed: {{stage}}"
+      }
+     ]
+    },
+    {
+     "title": "Read-cache Redis errors (/s)",
+     "type": "timeseries",
+     "row": "Redis degradation and negative caching",
+     "description": "Failed or timed-out read-cache Redis calls; the registration admission connection is separate and is not counted here.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (op) (rate(otc_cache_redis_errors_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{op}}"
+      }
+     ]
+    },
+    {
+     "title": "Fallback origin loads (/s)",
+     "type": "timeseries",
+     "row": "Redis degradation and negative caching",
+     "description": "Bounded PostgreSQL loads made when Redis could not be used.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (reason) (rate(otc_cache_fallback_origin_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{reason}}"
+      }
+     ]
+    },
+    {
+     "title": "Negative cache hits (/s)",
+     "type": "timeseries",
+     "row": "Redis degradation and negative caching",
+     "description": "Reads of a non-existent event answered from a short-lived negative entry (cache penetration protection).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (layer) (rate(otc_cache_negative_hits_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{layer}}"
+      }
+     ]
+    },
+    {
+     "title": "Event read endpoint outcomes (/s)",
+     "type": "timeseries",
+     "row": "Outcomes: infrastructure errors versus expected business rejections",
+     "description": "A 404 for an unknown id is a correct answer (and what the penetration experiment sends); only 5xx counts as an infrastructure failure.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",instance=~\"$instance\",uri=\"/api/group-events/{eventId}\",method=\"GET\",status=\"200\"}[$__rate_interval]))",
+       "legend": "200 served"
+      },
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",instance=~\"$instance\",uri=\"/api/group-events/{eventId}\",method=\"GET\",status=\"404\"}[$__rate_interval]))",
+       "legend": "404 EVENT_NOT_FOUND (expected business answer)"
+      },
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",instance=~\"$instance\",uri=\"/api/group-events/{eventId}\",method=\"GET\",status=~\"5..\"}[$__rate_interval]))",
+       "legend": "5xx infrastructure error (503 = DB bulkhead refusal)"
+      }
+     ]
+    },
+    {
+     "title": "Registration endpoint outcomes (/s)",
+     "type": "timeseries",
+     "row": "Outcomes: infrastructure errors versus expected business rejections",
+     "description": "Registration admission is NOT served from the read cache. 409 is the authoritative decision of Redis Lua / PostgreSQL, not an error.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",instance=~\"$instance\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\",status=~\"2..\"}[$__rate_interval]))",
+       "legend": "2xx accepted (202 QUEUED, 200 existing)"
+      },
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",instance=~\"$instance\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\",status=\"409\"}[$__rate_interval]))",
+       "legend": "409 FULL / NOT_OPEN / CLOSED / CANCELLED (expected business rejection)"
+      },
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",instance=~\"$instance\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\",status=~\"401|403\"}[$__rate_interval]))",
+       "legend": "401 / 403 security rejection"
+      },
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",instance=~\"$instance\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\",status=~\"5..\"}[$__rate_interval]))",
+       "legend": "5xx infrastructure error (e.g. 503 Redis admission unavailable)"
+      }
+     ]
+    },
+    {
+     "title": "Cache-side infrastructure errors (/s)",
+     "type": "timeseries",
+     "row": "Outcomes: infrastructure errors versus expected business rejections",
+     "description": "Separate from business rejections. Lab-injected faults are labelled so they are not mistaken for real failures.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_redis_errors_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "read-cache Redis errors (injected by C08 when the Lab fault is on)"
+      },
+      {
+       "expr": "sum(rate(otc_cache_fallback_rejected_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "origin bulkhead refusals"
+      },
+      {
+       "expr": "sum(rate(otc_cache_rebuild_failures_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "rebuild failures"
+      },
+      {
+       "expr": "sum(rate(otc_cache_invalidation_failed_total{application=\"activity-service\",instance=~\"$instance\",stage!=\"dropped_by_lab\"}[$__rate_interval]))",
+       "legend": "invalidation failures (real)"
+      },
+      {
+       "expr": "sum(rate(otc_cache_invalidation_failed_total{application=\"activity-service\",instance=~\"$instance\",stage=\"dropped_by_lab\"}[$__rate_interval]))",
+       "legend": "invalidations dropped by the Lab (simulated, C11)"
+      }
+     ]
+    },
+    {
+     "title": "Where the experiment results are",
+     "type": "text",
+     "row": "Experiment verification",
+     "description": null,
+     "unit": null,
+     "targets": []
+    }
+   ]
+  },
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/07-kafka-event-pipeline.json",
+   "id": "07-kafka-event-pipeline",
+   "title": "7 - Kafka Event Pipeline Overview",
+   "uid": "otc-kafka-pipeline",
+   "description": "Registration domain events (outbox, Debezium, Kafka, notification-service) and CDC cache invalidation: creation, consumption, lag, processing, retries, dead letters, consumer health and delivery latency.",
+   "panels": [
+    {
+     "title": "How to read this dashboard",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "Domain events created (range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Registration transitions committed with an outbox row (activity-service, selected replicas), over the selected range.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_events_outbox_committed_total{application=\"activity-service\",instance=~\"$instance\"}[$__range]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Events processed by the consumer (range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Unique logical events whose business effect was committed by notification-service (outcome=processed). Duplicates are not counted here.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_consumer_events_total{application=\"notification-service\",outcome=\"processed\"}[$__range]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Backlog now: notification-service",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Records on events.Registration not yet committed by the group, as of the last broker-side read. A backlog, not a latency.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(kafka_consumergroup_lag_sum{consumergroup=\"notification-service\"})) or ((max(up{job=\"kafka-exporter\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Backlog now: cache-invalidation",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Records on otc.public.group_events not yet committed by the CDC cache-invalidation group (broker-side).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(kafka_consumergroup_lag_sum{consumergroup=\"cache-invalidation\"})) or ((max(up{job=\"kafka-exporter\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Dead-lettered records (range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Records published to a dead-letter topic by either consumer over the range. Any dead letter needs a human decision.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "((sum(increase(otc_consumer_events_total{application=\"notification-service\",outcome=\"dlt\"}[$__range]))) or ((sum(up{job=\"notification-service\"})) * 0)) + ((sum(increase(otc_cdc_dlt_total{application=\"activity-service\",instance=~\"$instance\"}[$__range]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Alerts firing now (lab defaults)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only (mixed workloads unless opened from a Lab run)",
+     "description": "Firing instances of the otc-event-driven rules. Lab defaults, not production SLOs.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "count(ALERTS{component=\"event-driven\",alertstate=\"firing\"}) or (max(up{job=\"prometheus\"}) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Event creation rate: domain outbox rows committed (/s)",
+     "type": "timeseries",
+     "row": "Event creation and consumption",
+     "description": "Registration transitions committed together with their domain outbox row, by event type (activity-service). Counted at commit in the database, before Debezium and Kafka.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (type)(rate(otc_events_outbox_committed_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{type}}"
+      }
+     ]
+    },
+    {
+     "title": "Consumption rate: notification-service (/s by outcome)",
+     "type": "timeseries",
+     "row": "Event creation and consumption",
+     "description": "processed = unique event applied; duplicate = redelivered copy absorbed by the inbox; failed = one failed attempt; dlt = record sent to the DLT; invalid = parser rejection.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (outcome)(rate(otc_consumer_events_total{application=\"notification-service\"}[$__rate_interval]))",
+       "legend": "{{outcome}}"
+      }
+     ]
+    },
+    {
+     "title": "CDC records consumed by cache-invalidation (/s by outcome)",
+     "type": "timeseries",
+     "row": "Event creation and consumption",
+     "description": "applied = Redis fence advanced; noop = fence already at or above that revision (duplicate/older, harmless); irrelevant = update without a revision change (for example seats_taken); tombstone/invalid.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (outcome)(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{outcome}}"
+      }
+     ]
+    },
+    {
+     "title": "Processing throughput: business effects committed (/s)",
+     "type": "timeseries",
+     "row": "Event creation and consumption",
+     "description": "Business effects written by notification-service in the same transaction as the inbox row (projection, notification intent).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (effect)(rate(otc_consumer_effects_committed_total{application=\"notification-service\"}[$__rate_interval]))",
+       "legend": "{{effect}}"
+      }
+     ]
+    },
+    {
+     "title": "Broker-side: records produced vs committed by consumers (/s)",
+     "type": "timeseries",
+     "row": "Event creation and consumption",
+     "description": "Physical records appended to each topic versus the committed-offset advance of each group (from the broker, via kafka-exporter, which refreshes offsets about every 30 s, so these rates are coarse). Produced counts physical records, duplicates included.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (topic) (rate(kafka_topic_partition_current_offset{topic=~\"events[.]Registration|otc[.]public[.]group_events\"}[$__rate_interval]))",
+       "legend": "produced to {{topic}}"
+      },
+      {
+       "expr": "sum by (consumergroup, topic) (rate(kafka_consumergroup_current_offset_sum{consumergroup=~\"cache-invalidation|notification-service\"}[$__rate_interval]))",
+       "legend": "committed by {{consumergroup}}"
+      }
+     ]
+    },
+    {
+     "title": "Consumer lag over time, broker-side (records)",
+     "type": "timeseries",
+     "row": "Lag and backlog (a count of records, NOT a duration)",
+     "description": "Records produced but not yet committed by the group. This is a BACKLOG: it is not the time a record spent waiting or being processed. Recovery time = time from the lag peak until it returns to 0.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag_sum{consumergroup=~\"cache-invalidation|notification-service\"})",
+       "legend": "{{consumergroup}} / {{topic}}"
+      }
+     ]
+    },
+    {
+     "title": "Consumer lag, client-side (latest per partition, records)",
+     "type": "timeseries",
+     "row": "Lag and backlog (a count of records, NOT a duration)",
+     "description": "The consumer's own view (kafka_consumer_fetch_manager_records_lag). Only notification-service exports Kafka client metrics; the cache-invalidation group has the broker-side panel only.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (topic) (kafka_consumer_fetch_manager_records_lag{application=\"notification-service\",topic=~\"events[.]Registration|otc[.]public[.]group_events\"})",
+       "legend": "{{topic}}"
+      }
+     ]
+    },
+    {
+     "title": "Backlog drain estimate (seconds, indicative)",
+     "type": "timeseries",
+     "row": "Lag and backlog (a count of records, NOT a duration)",
+     "description": "Current backlog divided by the recent committed-offset rate: how long the backlog would take to drain if no new records arrived. With producers still active the real recovery is slower. Not a measurement; the Lab records the actual recovery.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "sum by (consumergroup) (kafka_consumergroup_lag_sum{consumergroup=~\"cache-invalidation|notification-service\"}) / (sum by (consumergroup) (rate(kafka_consumergroup_current_offset_sum{consumergroup=~\"cache-invalidation|notification-service\"}[$__rate_interval])) > 0)",
+       "legend": "{{consumergroup}}"
+      }
+     ]
+    },
+    {
+     "title": "Seconds since the notification-service consumer last polled",
+     "type": "timeseries",
+     "row": "Lag and backlog (a count of records, NOT a duration)",
+     "description": "A growing value means the consumer thread is stuck or paused (a rebalance follows once max.poll.interval is exceeded).",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "max(kafka_consumer_last_poll_seconds_ago{application=\"notification-service\"})",
+       "legend": "last poll age"
+      }
+     ]
+    },
+    {
+     "title": "Consumer processing time P50 / P95 / P99 (notification-service)",
+     "type": "timeseries",
+     "row": "Processing latency and errors (per record, NOT lag)",
+     "description": "Duration of one processing attempt, database transaction included (parse excluded). It is independent of Kafka lag: a consumer can be fast per record and still far behind.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_consumer_processing_duration_seconds_bucket{application=\"notification-service\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_consumer_processing_duration_seconds_bucket{application=\"notification-service\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_consumer_processing_duration_seconds_bucket{application=\"notification-service\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "CDC apply time P50 / P95 / P99 (cache-invalidation)",
+     "type": "timeseries",
+     "row": "Processing latency and errors (per record, NOT lag)",
+     "description": "Time spent applying one CDC record (local L1, Redis fence Lua, Pub/Sub publish). Per-record work, not lag.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cdc_processing_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cdc_processing_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cdc_processing_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Processing error rate (/s)",
+     "type": "timeseries",
+     "row": "Processing latency and errors (per record, NOT lag)",
+     "description": "One failed processing attempt counts once. Series that never occurred have no data (a counter appears on first use).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_consumer_events_total{application=\"notification-service\",outcome=\"failed\"}[$__rate_interval]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": "notification: failed attempts"
+      },
+      {
+       "expr": "(sum(rate(otc_consumer_events_total{application=\"notification-service\",outcome=\"invalid\"}[$__rate_interval]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": "notification: invalid records"
+      },
+      {
+       "expr": "sum by (stage)(rate(otc_cdc_failures_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "cache-invalidation failures: {{stage}}"
+      },
+      {
+       "expr": "sum by (application)(rate(spring_kafka_listener_seconds_count{result=\"failure\"}[$__rate_interval]))",
+       "legend": "listener exceptions: {{application}}"
+      }
+     ]
+    },
+    {
+     "title": "Retry rate (/s)",
+     "type": "timeseries",
+     "row": "Processing latency and errors (per record, NOT lag)",
+     "description": "Processing attempts that redeliver a previously failed record (in place, order preserved).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_consumer_retries_total{application=\"notification-service\"}[$__rate_interval]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": "notification-service retries"
+      },
+      {
+       "expr": "(sum(rate(otc_cdc_retries_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "cache-invalidation retries"
+      }
+     ]
+    },
+    {
+     "title": "Dead-letter rate (/s), both consumers",
+     "type": "timeseries",
+     "row": "Processing latency and errors (per record, NOT lag)",
+     "description": "Records published to the dead-letter topics. Should be 0 outside poison-record experiments.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_consumer_events_total{application=\"notification-service\",outcome=\"dlt\"}[$__rate_interval]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": "notification-service -> events.Registration.DLT"
+      },
+      {
+       "expr": "(sum(rate(otc_cdc_dlt_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "cache-invalidation -> otc.public.group_events.DLT"
+      }
+     ]
+    },
+    {
+     "title": "Records held by the DLT topics (end offset minus oldest offset)",
+     "type": "timeseries",
+     "row": "Processing latency and errors (per record, NOT lag)",
+     "description": "Broker-side count of records currently retained on each DLT topic (independent of the application counters).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (topic) (kafka_topic_partition_current_offset{topic=~\".*[.]DLT\"} - kafka_topic_partition_oldest_offset{topic=~\".*[.]DLT\"})",
+       "legend": "{{topic}}"
+      }
+     ]
+    },
+    {
+     "title": "CDC consumer running (per replica)",
+     "type": "stat",
+     "row": "Consumer health",
+     "description": "otc_cdc_consumer_running: 1 while the CDC listener container of that replica runs. Absent unless the invalidation mode is CDC or BOTH.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "otc_cdc_consumer_running{application=\"activity-service\",instance=~\"$instance\"}",
+       "legend": "{{instance}}"
+      }
+     ]
+    },
+    {
+     "title": "notification-service up",
+     "type": "stat",
+     "row": "Consumer health",
+     "description": "Prometheus scrape of notification-service. There is no dedicated 'listener running' gauge: use group members and assigned partitions for the consumer itself.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "up{job=\"notification-service\"}",
+       "legend": "{{instance}}"
+      }
+     ]
+    },
+    {
+     "title": "Group members (broker view)",
+     "type": "stat",
+     "row": "Consumer health",
+     "description": "Members the broker sees in each group. 0 means no live consumer.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "kafka_consumergroup_members{consumergroup=~\"cache-invalidation|notification-service\"}",
+       "legend": "{{consumergroup}}"
+      }
+     ]
+    },
+    {
+     "title": "Partitions assigned (notification-service)",
+     "type": "stat",
+     "row": "Consumer health",
+     "description": "events.Registration has 3 partitions; 3 means the single consumer owns all of them.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(kafka_consumer_coordinator_assigned_partitions{application=\"notification-service\"})",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Group members over time",
+     "type": "timeseries",
+     "row": "Consumer health",
+     "description": "Membership changes show restarts and rebalances. cache-invalidation has one member per activity-service replica.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (consumergroup) (kafka_consumergroup_members{consumergroup=~\"cache-invalidation|notification-service\"})",
+       "legend": "{{consumergroup}}"
+      }
+     ]
+    },
+    {
+     "title": "Rebalance callbacks (range)",
+     "type": "stat",
+     "row": "Rebalances",
+     "description": "Partition assign/revoke callbacks of notification-service over the range (the first start counts one assignment).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_consumer_rebalances_total{application=\"notification-service\"}[$__range]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Kafka Connect worker rebalances (range)",
+     "type": "stat",
+     "row": "Rebalances",
+     "description": "Completed rebalances of the Kafka Connect worker group over the range.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(kafka_connect_connect_worker_rebalance_metrics_completed_rebalances[$__range]))) or ((max(up{job=\"kafka-connect\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Rebalances, cumulative since process start",
+     "type": "timeseries",
+     "row": "Rebalances",
+     "description": "Cumulative counts; a step marks a rebalance. Counters restart from 0 when the process restarts.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (event) (otc_consumer_rebalances_total{application=\"notification-service\"})",
+       "legend": "notification-service {{event}}"
+      },
+      {
+       "expr": "sum(kafka_connect_connect_worker_rebalance_metrics_completed_rebalances)",
+       "legend": "Connect worker completed"
+      }
+     ]
+    },
+    {
+     "title": "Domain event: occurredAt to business effect committed (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "End-to-end delivery latency (includes everything before the consumer)",
+     "description": "otc_consumer_lag_commit_to_effect: consumer's database commit time minus the envelope's occurredAt, which is the PRODUCER's application clock. It spans outbox, WAL, Debezium, Kafka, waiting in any backlog and processing; a lower bound and sensitive to clock skew. Not Kafka lag, not processing time alone.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_consumer_lag_commit_to_effect_seconds_bucket{application=\"notification-service\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_consumer_lag_commit_to_effect_seconds_bucket{application=\"notification-service\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_consumer_lag_commit_to_effect_seconds_bucket{application=\"notification-service\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "CDC record: database commit to consumer received (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "End-to-end delivery latency (includes everything before the consumer)",
+     "description": "From the database commit (Debezium source.ts_ms) to the cache-invalidation consumer receiving the record. Replayed records (a new group reading from the earliest offset, or a consumer that was down) carry old commit times and inflate it.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cdc_latency_commit_to_received_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cdc_latency_commit_to_received_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cdc_latency_commit_to_received_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Alerts (lab defaults)",
+     "type": "table",
+     "row": "Alerts (lab defaults, not production SLOs)",
+     "description": "Prometheus ALERTS series of the rule group otc-event-driven (deploy/event-driven/prometheus/alerts.yml). pending = condition true but not for long enough; firing = notified state. Empty means nothing is pending or firing. The thresholds are LAB DEFAULTS chosen for a developer laptop, not production SLOs.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "ALERTS{component=\"event-driven\"}",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Alerts over time (lab defaults)",
+     "type": "timeseries",
+     "row": "Alerts (lab defaults, not production SLOs)",
+     "description": "Count of pending/firing alert instances per rule. Lab experiments that inject faults (stopping Kafka Connect, pausing a consumer, poison records) are expected to trip the matching rule; a rule firing in the idle state is a defect or a threshold to re-tune.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (alertname, alertstate) (ALERTS{component=\"event-driven\"})",
+       "legend": "{{alertname}} {{alertstate}}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/08-debezium-cdc-wal.json",
+   "id": "08-debezium-cdc-wal",
+   "title": "8 - Debezium CDC and PostgreSQL WAL",
+   "uid": "otc-cdc-wal",
+   "description": "Debezium connectors on Kafka Connect, their replication slots and the WAL they retain, change-capture rates and freshness, Connect restarts and rebalances, CDC-to-cache latency and PostgreSQL resource use.",
+   "panels": [
+    {
+     "title": "How to read this dashboard",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "Connector status",
+     "type": "stat",
+     "row": "Connector and task status",
+     "description": "1 = the connector reports RUNNING. When Kafka Connect itself is down the series disappear and the panel shows no data; the KafkaConnectorDown alert covers that case.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum by (connector) (kafka_connect_connector_status{status=\"running\"})) or (sum by (connector) (kafka_connect_connector_status) * 0)",
+       "legend": "{{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "Task status",
+     "type": "stat",
+     "row": "Connector and task status",
+     "description": "Task state per connector (each connector has one task).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum by (connector, task) (kafka_connect_task_status{status=\"running\"})) or (sum by (connector, task) (kafka_connect_task_status) * 0)",
+       "legend": "{{connector}} task {{task}}"
+      }
+     ]
+    },
+    {
+     "title": "Failed tasks",
+     "type": "stat",
+     "row": "Connector and task status",
+     "description": "Tasks in FAILED state across the worker.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(kafka_connect_connect_worker_metrics_connector_failed_task_count)) or ((max(up{job=\"kafka-connect\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Debezium connected to PostgreSQL",
+     "type": "stat",
+     "row": "Connector and task status",
+     "description": "debezium_postgres_connector_metrics_connected (streaming context): the replication connection is open. server otc = otc-cache-cdc, otcob = otc-domain-outbox.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "label_replace(label_replace(max by (server) (debezium_postgres_connector_metrics_connected{context=\"streaming\"}), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "{{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "Snapshot completed",
+     "type": "stat",
+     "row": "Connector and task status",
+     "description": "Snapshot of the current Connect process. 0 is normal after a restart: a previous offset exists, so the snapshot is skipped.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "label_replace(label_replace(max by (server) (debezium_postgres_connector_metrics_snapshotcompleted{context=\"snapshot\"}), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "{{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "Snapshot running / aborted",
+     "type": "stat",
+     "row": "Connector and task status",
+     "description": "Sum of the snapshot running and aborted flags: 0 when no snapshot is in progress and none failed.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(label_replace(label_replace(max by (server) (debezium_postgres_connector_metrics_snapshotrunning{context=\"snapshot\"}), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")) + (label_replace(label_replace(max by (server) (debezium_postgres_connector_metrics_snapshotaborted{context=\"snapshot\"}), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\"))",
+       "legend": "{{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "Connector and task state over time",
+     "type": "timeseries",
+     "row": "Connector and task status",
+     "description": "A value of 1 marks the state the connector or task is in at that time. Any state other than running is a fault or a deliberate Lab pause.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (connector, status) (kafka_connect_task_status)",
+       "legend": "task {{connector}}: {{status}}"
+      },
+      {
+       "expr": "sum by (connector, status) (kafka_connect_connector_status)",
+       "legend": "connector {{connector}}: {{status}}"
+      }
+     ]
+    },
+    {
+     "title": "Connectors and tasks by state (worker view)",
+     "type": "timeseries",
+     "row": "Connector and task status",
+     "description": "Kafka Connect worker metrics.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(kafka_connect_connect_worker_metrics_connector_running_task_count)",
+       "legend": "running tasks"
+      },
+      {
+       "expr": "sum(kafka_connect_connect_worker_metrics_connector_failed_task_count)",
+       "legend": "failed tasks"
+      },
+      {
+       "expr": "sum(kafka_connect_connect_worker_metrics_connector_paused_task_count)",
+       "legend": "paused tasks"
+      },
+      {
+       "expr": "sum(kafka_connect_connect_worker_metrics_connector_unassigned_task_count)",
+       "legend": "unassigned tasks"
+      },
+      {
+       "expr": "sum(kafka_connect_connect_worker_metrics_connector_count)",
+       "legend": "connectors"
+      }
+     ]
+    },
+    {
+     "title": "CDC events seen by operation (/s)",
+     "type": "timeseries",
+     "row": "Change capture throughput and freshness",
+     "description": "Change events Debezium read from the WAL, by operation. The outbox publication carries inserts only, so otc-domain-outbox shows creates only. Includes updates that do not change the revision (seats_taken).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "label_replace(label_replace(sum by (server) (rate(debezium_postgres_connector_metrics_totalnumberofcreateeventsseen{context=\"streaming\"}[$__rate_interval])), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "create {{connector}}"
+      },
+      {
+       "expr": "label_replace(label_replace(sum by (server) (rate(debezium_postgres_connector_metrics_totalnumberofupdateeventsseen{context=\"streaming\"}[$__rate_interval])), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "update {{connector}}"
+      },
+      {
+       "expr": "label_replace(label_replace(sum by (server) (rate(debezium_postgres_connector_metrics_totalnumberofdeleteeventsseen{context=\"streaming\"}[$__rate_interval])), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "delete {{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "Committed transactions, filtered and erroneous events (/s)",
+     "type": "timeseries",
+     "row": "Change capture throughput and freshness",
+     "description": "Erroneous events must stay 0. Filtered events are changes the connector deliberately skipped.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "label_replace(label_replace(sum by (server) (rate(debezium_postgres_connector_metrics_numberofcommittedtransactions{context=\"streaming\"}[$__rate_interval])), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "committed transactions {{connector}}"
+      },
+      {
+       "expr": "label_replace(label_replace(sum by (server) (rate(debezium_postgres_connector_metrics_numberofeventsfiltered{context=\"streaming\"}[$__rate_interval])), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "filtered {{connector}}"
+      },
+      {
+       "expr": "label_replace(label_replace(sum by (server) (rate(debezium_postgres_connector_metrics_numberoferroneousevents{context=\"streaming\"}[$__rate_interval])), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "erroneous {{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "MilliSecondsBehindSource",
+     "type": "timeseries",
+     "row": "Change capture throughput and freshness",
+     "description": "Distance between the source commit time of the last event and the connector's clock when it processed it. Hidden while -1 (no event yet). Reflects the connector's reading freshness, not the application consumers' lag.",
+     "unit": "ms",
+     "targets": [
+      {
+       "expr": "label_replace(label_replace(max by (server) (debezium_postgres_connector_metrics_millisecondsbehindsource{context=\"streaming\"} >= 0), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "{{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "MilliSecondsSinceLastEvent",
+     "type": "timeseries",
+     "row": "Change capture throughput and freshness",
+     "description": "Time since the connector last saw a change event. It grows while the database is quiet; a large value alone is not a fault.",
+     "unit": "ms",
+     "targets": [
+      {
+       "expr": "label_replace(label_replace(max by (server) (debezium_postgres_connector_metrics_millisecondssincelastevent{context=\"streaming\"} >= 0), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "{{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "Debezium internal queue in use (events waiting to be written to Kafka)",
+     "type": "timeseries",
+     "row": "Change capture throughput and freshness",
+     "description": "Capacity minus remaining capacity of the streaming queue. A sustained non-zero value means Kafka writes are slower than capture.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "label_replace(label_replace(max by (server) (debezium_postgres_connector_metrics_queuetotalcapacity{context=\"streaming\"}), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\") - label_replace(label_replace(max by (server) (debezium_postgres_connector_metrics_queueremainingcapacity{context=\"streaming\"}), \"connector\", \"otc-cache-cdc\", \"server\", \"otc\"), \"connector\", \"otc-domain-outbox\", \"server\", \"otcob\")",
+       "legend": "{{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "Connect source records: polled and written (/s), in flight",
+     "type": "timeseries",
+     "row": "Change capture throughput and freshness",
+     "description": "Polled = taken from the connector; written = acknowledged by Kafka; in flight = polled and not yet written. Includes heartbeat records.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (connector) (kafka_connect_source_task_metrics_source_record_poll_rate)",
+       "legend": "polled {{connector}}"
+      },
+      {
+       "expr": "sum by (connector) (kafka_connect_source_task_metrics_source_record_write_rate)",
+       "legend": "written to Kafka {{connector}}"
+      },
+      {
+       "expr": "sum by (connector) (kafka_connect_source_task_metrics_source_record_active_count)",
+       "legend": "in flight {{connector}}"
+      }
+     ]
+    },
+    {
+     "title": "Connect task errors and producer errors (/s)",
+     "type": "timeseries",
+     "row": "Change capture throughput and freshness",
+     "description": "Errors inside Connect and in the connectors' own Kafka producers. Should be 0.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (connector) (rate(kafka_connect_task_error_metrics_total_record_errors[$__rate_interval]))",
+       "legend": "record errors {{connector}}"
+      },
+      {
+       "expr": "sum by (connector) (rate(kafka_connect_task_error_metrics_total_retries[$__rate_interval]))",
+       "legend": "retries {{connector}}"
+      },
+      {
+       "expr": "sum by (client_id) (kafka_producer_producer_metrics_record_error_rate{client_id=~\"connector-producer-.*\"})",
+       "legend": "producer record errors {{client_id}}"
+      }
+     ]
+    },
+    {
+     "title": "Slot active",
+     "type": "stat",
+     "row": "Replication slots and WAL (PostgreSQL view)",
+     "description": "pg_cdc_slot_active: 1 while a connector is attached to the slot.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "pg_cdc_slot_active",
+       "legend": "{{slot_name}}"
+      }
+     ]
+    },
+    {
+     "title": "Slot WAL status",
+     "type": "table",
+     "row": "Replication slots and WAL (PostgreSQL view)",
+     "description": "reserved / extended = healthy; unreserved = at risk; lost = the slot was invalidated beyond max_slot_wal_keep_size.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "pg_replication_slot_wal_status == 1",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Slot lag: WAL bytes behind (database vs connector)",
+     "type": "timeseries",
+     "row": "Replication slots and WAL (PostgreSQL view)",
+     "description": "pg_current_wal_lsn minus the slot's confirmed_flush_lsn. A DATABASE-to-CONNECTOR distance in bytes. It is NOT the application consumers' Kafka lag. After a Connect restart it stays up until the next real change confirms a flush.",
+     "unit": "bytes",
+     "targets": [
+      {
+       "expr": "pg_cdc_slot_lag_bytes",
+       "legend": "{{slot_name}}"
+      }
+     ]
+    },
+    {
+     "title": "WAL retained by the slot (bytes)",
+     "type": "timeseries",
+     "row": "Replication slots and WAL (PostgreSQL view)",
+     "description": "pg_current_wal_lsn minus the slot's restart_lsn: WAL PostgreSQL must keep for this slot. Threshold lines at 25 % and 50 % of the 2 GB max_slot_wal_keep_size lab setting (the alert rules compute the ratio from pg_settings).",
+     "unit": "bytes",
+     "targets": [
+      {
+       "expr": "pg_cdc_slot_retained_bytes",
+       "legend": "{{slot_name}}"
+      }
+     ]
+    },
+    {
+     "title": "Retained WAL as % of max_slot_wal_keep_size",
+     "type": "timeseries",
+     "row": "Replication slots and WAL (PostgreSQL view)",
+     "description": "100 % would invalidate the slot and lose the connector position (re-snapshot needed). Never drop a slot as a shortcut.",
+     "unit": "percent",
+     "targets": [
+      {
+       "expr": "100 * pg_cdc_slot_retained_bytes / scalar(max(pg_settings_max_slot_wal_keep_size_bytes))",
+       "legend": "{{slot_name}}"
+      }
+     ]
+    },
+    {
+     "title": "WAL still available before the cap (safe_wal_size, bytes)",
+     "type": "timeseries",
+     "row": "Replication slots and WAL (PostgreSQL view)",
+     "description": "Remaining WAL before the slot is invalidated; -1 means unlimited. Shrinks as retained WAL grows.",
+     "unit": "bytes",
+     "targets": [
+      {
+       "expr": "pg_cdc_slot_safe_wal_size_bytes",
+       "legend": "{{slot_name}}"
+      }
+     ]
+    },
+    {
+     "title": "WAL generation rate, whole database (bytes/s)",
+     "type": "timeseries",
+     "row": "Replication slots and WAL (PostgreSQL view)",
+     "description": "Rate of pg_current_wal_lsn: all WAL the server writes (not only the captured tables, and including the 10 s Debezium heartbeat messages). A WAL growth that outpaces slot confirmation shows as rising retained WAL.",
+     "unit": "Bps",
+     "targets": [
+      {
+       "expr": "sum(rate(pg_cdc_wal_lsn_bytes[$__rate_interval]))",
+       "legend": "WAL bytes/s"
+      }
+     ]
+    },
+    {
+     "title": "Connect process restarts (range)",
+     "type": "stat",
+     "row": "Kafka Connect worker: restarts and rebalances",
+     "description": "Number of times the Kafka Connect JVM started within the range.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(changes(process_start_time_seconds{job=\"kafka-connect\"}[$__range])) or ((max(up{job=\"kafka-connect\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Connector startup attempts (range)",
+     "type": "stat",
+     "row": "Kafka Connect worker: restarts and rebalances",
+     "description": "Connector starts or restarts (including restarts requested through the REST API).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(kafka_connect_connect_worker_metrics_connector_startup_attempts[$__range]))) or ((max(up{job=\"kafka-connect\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Startup failures: connector + task (range)",
+     "type": "stat",
+     "row": "Kafka Connect worker: restarts and rebalances",
+     "description": "Failed connector or task start attempts. Should be 0.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(kafka_connect_connect_worker_metrics_connector_startup_failure[$__range])) + sum(increase(kafka_connect_connect_worker_metrics_task_startup_failure[$__range]))) or ((max(up{job=\"kafka-connect\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Worker rebalances (range)",
+     "type": "stat",
+     "row": "Kafka Connect worker: restarts and rebalances",
+     "description": "Completed Connect group rebalances. The first start counts.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(kafka_connect_connect_worker_rebalance_metrics_completed_rebalances[$__range]))) or ((max(up{job=\"kafka-connect\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Connect process uptime (s)",
+     "type": "timeseries",
+     "row": "Kafka Connect worker: restarts and rebalances",
+     "description": "Drops to 0 when the Kafka Connect process restarts.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "time() - process_start_time_seconds{job=\"kafka-connect\"}",
+       "legend": "uptime"
+      }
+     ]
+    },
+    {
+     "title": "Rebalancing now and time since last rebalance",
+     "type": "timeseries",
+     "row": "Kafka Connect worker: restarts and rebalances",
+     "description": "Two different units on one axis: the first series is 0/1, the second is in seconds.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(kafka_connect_connect_worker_rebalance_metrics_rebalancing)",
+       "legend": "rebalancing (1 = in progress)"
+      },
+      {
+       "expr": "max(kafka_connect_connect_worker_rebalance_metrics_time_since_last_rebalance_ms) / 1000",
+       "legend": "seconds since last rebalance"
+      }
+     ]
+    },
+    {
+     "title": "Database commit to consumer receiving the record (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "CDC to cache invalidation latency (the change-capture side of the cache path)",
+     "description": "Debezium source commit time to the cache-invalidation consumer receiving the record. A change-propagation latency, not an API latency.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cdc_latency_commit_to_received_seconds_bucket{application=\"activity-service\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cdc_latency_commit_to_received_seconds_bucket{application=\"activity-service\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cdc_latency_commit_to_received_seconds_bucket{application=\"activity-service\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Database commit to Redis fence advanced (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "CDC to cache invalidation latency (the change-capture side of the cache path)",
+     "description": "Commit to the Redis fence having advanced (invalidation effective). The clocks of database/connector and application are not corrected for skew. Replayed old records inflate it.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cdc_latency_commit_to_fence_seconds_bucket{application=\"activity-service\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cdc_latency_commit_to_fence_seconds_bucket{application=\"activity-service\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cdc_latency_commit_to_fence_seconds_bucket{application=\"activity-service\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "PostgreSQL up",
+     "type": "stat",
+     "row": "PostgreSQL resource utilization (activity_db, same queries as dashboard 4)",
+     "description": "1 when the exporter can connect to PostgreSQL.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "min(pg_up)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Database size",
+     "type": "stat",
+     "row": "PostgreSQL resource utilization (activity_db, same queries as dashboard 4)",
+     "description": "Size of activity_db.",
+     "unit": "bytes",
+     "targets": [
+      {
+       "expr": "max(pg_database_size_bytes{datname=\"activity_db\"})",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Connections by state",
+     "type": "timeseries",
+     "row": "PostgreSQL resource utilization (activity_db, same queries as dashboard 4)",
+     "description": "Backends connected to activity_db.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (state) (pg_stat_activity_count{datname=\"activity_db\"})",
+       "legend": "{{state}}"
+      },
+      {
+       "expr": "max(pg_settings_max_connections)",
+       "legend": "max_connections"
+      }
+     ]
+    },
+    {
+     "title": "Transactions per second",
+     "type": "timeseries",
+     "row": "PostgreSQL resource utilization (activity_db, same queries as dashboard 4)",
+     "description": "Commit and rollback rate.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "commits"
+      },
+      {
+       "expr": "sum(rate(pg_stat_database_xact_rollback{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "rollbacks"
+      }
+     ]
+    },
+    {
+     "title": "Rows per second",
+     "type": "timeseries",
+     "row": "PostgreSQL resource utilization (activity_db, same queries as dashboard 4)",
+     "description": "Row activity in activity_db.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(pg_stat_database_tup_inserted{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "inserted"
+      },
+      {
+       "expr": "sum(rate(pg_stat_database_tup_updated{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "updated"
+      },
+      {
+       "expr": "sum(rate(pg_stat_database_tup_fetched{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "fetched"
+      }
+     ]
+    },
+    {
+     "title": "Locks and deadlocks",
+     "type": "timeseries",
+     "row": "PostgreSQL resource utilization (activity_db, same queries as dashboard 4)",
+     "description": "Held locks by mode and the deadlock rate (must be 0).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (mode) (pg_locks_count{datname=\"activity_db\"})",
+       "legend": "locks: {{mode}}"
+      },
+      {
+       "expr": "sum(rate(pg_stat_database_deadlocks{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "deadlocks/s"
+      }
+     ]
+    },
+    {
+     "title": "Buffer cache hit ratio",
+     "type": "timeseries",
+     "row": "PostgreSQL resource utilization (activity_db, same queries as dashboard 4)",
+     "description": "Share of block reads served from memory.",
+     "unit": "percentunit",
+     "targets": [
+      {
+       "expr": "sum(rate(pg_stat_database_blks_hit{datname=\"activity_db\"}[$__rate_interval])) / clamp_min(sum(rate(pg_stat_database_blks_hit{datname=\"activity_db\"}[$__rate_interval])) + sum(rate(pg_stat_database_blks_read{datname=\"activity_db\"}[$__rate_interval])), 1e-9)",
+       "legend": "hit ratio"
+      }
+     ]
+    },
+    {
+     "title": "Alerts (lab defaults)",
+     "type": "table",
+     "row": "Alerts (lab defaults, not production SLOs)",
+     "description": "Prometheus ALERTS series of the rule group otc-event-driven (deploy/event-driven/prometheus/alerts.yml). pending = condition true but not for long enough; firing = notified state. Empty means nothing is pending or firing. The thresholds are LAB DEFAULTS chosen for a developer laptop, not production SLOs.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "ALERTS{component=\"event-driven\"}",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Alerts over time (lab defaults)",
+     "type": "timeseries",
+     "row": "Alerts (lab defaults, not production SLOs)",
+     "description": "Count of pending/firing alert instances per rule. Lab experiments that inject faults (stopping Kafka Connect, pausing a consumer, poison records) are expected to trip the matching rule; a rule firing in the idle state is a defect or a threshold to re-tune.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum by (alertname, alertstate) (ALERTS{component=\"event-driven\"})",
+       "legend": "{{alertname}} {{alertstate}}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/09-outbox-inbox-reliability.json",
+   "id": "09-outbox-inbox-reliability",
+   "title": "9 - Outbox and Inbox Reliability",
+   "uid": "otc-outbox-inbox",
+   "description": "Transactional domain outbox (activity-service) and inbox (notification-service): committed events, retention, duplicate delivery, deduplication, effects, failures, retries, dead letters and delivery latency.",
+   "panels": [
+    {
+     "title": "How to read this dashboard",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "Outbox events committed (range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Domain outbox rows committed with their registration transition.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_events_outbox_committed_total{application=\"activity-service\",instance=~\"$instance\"}[$__range]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Unique logical events processed (range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Events whose business effect was committed once (outcome=processed).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_consumer_events_total{application=\"notification-service\",outcome=\"processed\"}[$__range]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Duplicate deliveries absorbed (range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Redelivered copies recognised by the inbox primary key; no second effect was produced.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_consumer_events_total{application=\"notification-service\",outcome=\"duplicate\"}[$__range]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Outbox rows retained now",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Rows currently in the outbox table (refreshed every 15 s). RETAINED, not unpublished: rows are kept up to 24 h after publication. Max over replicas because every replica reads the same table.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(max(otc_events_outbox_rows{application=\"activity-service\",instance=~\"$instance\"})) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Oldest retained outbox row",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Age of the oldest row still in the table. It reflects the retention window, not a delivery delay.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "(max(otc_events_outbox_oldest_age_seconds{application=\"activity-service\",instance=~\"$instance\"})) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Inbox rows",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Rows in the inbox table (one per unique event processed; cleaned after 7 days).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(max(otc_consumer_inbox_rows{application=\"notification-service\"})) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Committed domain outbox events by type (/s)",
+     "type": "timeseries",
+     "row": "Outbox (activity-service, producer side)",
+     "description": "RegistrationConfirmed and RegistrationCancelled, counted at commit.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (type)(rate(otc_events_outbox_committed_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{type}}"
+      }
+     ]
+    },
+    {
+     "title": "Retained outbox rows and oldest retained age",
+     "type": "timeseries",
+     "row": "Outbox (activity-service, producer side)",
+     "description": "RETAINED rows, NOT unpublished events: the table keeps rows until the 24 h cleanup and has no publication flag. Two independent readings (application and exporter) for cross-checking.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(otc_events_outbox_rows{application=\"activity-service\",instance=~\"$instance\"})",
+       "legend": "rows retained (application gauge)"
+      },
+      {
+       "expr": "max(pg_domain_outbox_rows)",
+       "legend": "rows retained (PostgreSQL exporter)"
+      }
+     ]
+    },
+    {
+     "title": "Oldest retained row age (s)",
+     "type": "timeseries",
+     "row": "Outbox (activity-service, producer side)",
+     "description": "Grows until the retention cleanup deletes old rows. Not a measure of undelivered events.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "max(otc_events_outbox_oldest_age_seconds{application=\"activity-service\",instance=~\"$instance\"})",
+       "legend": "application gauge"
+      },
+      {
+       "expr": "max(pg_domain_outbox_oldest_age_seconds)",
+       "legend": "PostgreSQL exporter"
+      }
+     ]
+    },
+    {
+     "title": "Where an UNPUBLISHED event would show: outbox slot lag (bytes)",
+     "type": "timeseries",
+     "row": "Outbox (activity-service, producer side)",
+     "description": "A WAL distance (bytes) and Connect's in-flight records for the outbox connector. These, not the row count, indicate events committed but not yet in Kafka.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "pg_cdc_slot_lag_bytes{slot_name=\"dbz_outbox_slot\"}",
+       "legend": "dbz_outbox_slot lag"
+      },
+      {
+       "expr": "sum(kafka_connect_source_task_metrics_source_record_active_count{connector=\"otc-domain-outbox\"})",
+       "legend": "records in flight inside Connect"
+      }
+     ]
+    },
+    {
+     "title": "Outbox insert failures and cleanup (/s)",
+     "type": "timeseries",
+     "row": "Outbox (activity-service, producer side)",
+     "description": "An insert failure rolls back the registration with it (the outbox is transactional). Cleanup deletes are expected once rows pass the retention age.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_events_outbox_insert_failures_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "insert failures (the registration transition rolled back)"
+      },
+      {
+       "expr": "(sum(rate(otc_events_outbox_cleanup_deleted_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "rows deleted by the retention cleanup"
+      }
+     ]
+    },
+    {
+     "title": "Physical deliveries vs unique events processed (/s)",
+     "type": "timeseries",
+     "row": "Delivery versus unique logical events (physical vs logical)",
+     "description": "Physical delivery counts every record handed to the listener, including redelivery after a failure or a crash. Unique logical events counts each event once. More physical than unique means redelivery, which the inbox absorbs. Do not read either as 'events per second delivered'.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum(rate(spring_kafka_listener_seconds_count{application=\"notification-service\",name=\"registration-listener-0\"}[$__rate_interval]))",
+       "legend": "physical deliveries: listener invocations (retries and duplicates included)"
+      },
+      {
+       "expr": "sum(rate(otc_consumer_events_total{application=\"notification-service\",outcome=\"processed\"}[$__rate_interval]))",
+       "legend": "unique logical events processed"
+      },
+      {
+       "expr": "sum(rate(otc_consumer_events_total{application=\"notification-service\",outcome=\"duplicate\"}[$__rate_interval]))",
+       "legend": "duplicates absorbed"
+      },
+      {
+       "expr": "sum(rate(kafka_topic_partition_current_offset{topic=\"events.Registration\"}[$__rate_interval]))",
+       "legend": "physical records produced to events.Registration (broker-side)"
+      }
+     ]
+    },
+    {
+     "title": "Inbox deduplication",
+     "type": "timeseries",
+     "row": "Delivery versus unique logical events (physical vs logical)",
+     "description": "duplicate = the inbox insert hit the primary key and the effect was skipped. A duplicate is an absorbed redelivery, not an error.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (outcome)(rate(otc_consumer_events_total{application=\"notification-service\"}[$__rate_interval]))",
+       "legend": "{{outcome}}"
+      }
+     ]
+    },
+    {
+     "title": "Inbox size and effects committed",
+     "type": "timeseries",
+     "row": "Delivery versus unique logical events (physical vs logical)",
+     "description": "With one projection and one intent per unique event, inbox rows, projection effects and intent effects stay equal; a divergence points to the Lab's unsafe baseline or a reset.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "max(otc_consumer_inbox_rows{application=\"notification-service\"})",
+       "legend": "inbox rows"
+      },
+      {
+       "expr": "sum by (effect) (otc_consumer_effects_committed_total{application=\"notification-service\"})",
+       "legend": "effects committed (cumulative): {{effect}}"
+      }
+     ]
+    },
+    {
+     "title": "Consumer transaction failures and retries (/s)",
+     "type": "timeseries",
+     "row": "Failures, retries and dead letters (consumer transaction)",
+     "description": "A failed attempt rolled back the inbox row and the effects together, so a retry starts clean.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_consumer_events_total{application=\"notification-service\",outcome=\"failed\"}[$__rate_interval]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": "failed attempts"
+      },
+      {
+       "expr": "(sum(rate(otc_consumer_retries_total{application=\"notification-service\"}[$__rate_interval]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": "retries (redelivery of a failed record)"
+      },
+      {
+       "expr": "(sum(rate(otc_consumer_events_total{application=\"notification-service\",outcome=\"invalid\"}[$__rate_interval]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": "invalid records"
+      }
+     ]
+    },
+    {
+     "title": "Dead letters (/s)",
+     "type": "timeseries",
+     "row": "Failures, retries and dead letters (consumer transaction)",
+     "description": "Records published to events.Registration.DLT. Should be 0 outside poison-record experiments.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_consumer_events_total{application=\"notification-service\",outcome=\"dlt\"}[$__rate_interval]))) or ((sum(up{job=\"notification-service\"})) * 0)",
+       "legend": "dead-lettered"
+      }
+     ]
+    },
+    {
+     "title": "Domain event: occurredAt to effect committed (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "End-to-end fulfillment latency",
+     "description": "Consumer database commit minus the envelope's occurredAt (the PRODUCER's application clock): a lower bound, skew-sensitive. Includes outbox, WAL, Debezium, Kafka, any backlog wait and processing. Not Kafka lag.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_consumer_lag_commit_to_effect_seconds_bucket{application=\"notification-service\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_consumer_lag_commit_to_effect_seconds_bucket{application=\"notification-service\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_consumer_lag_commit_to_effect_seconds_bucket{application=\"notification-service\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Committed minus processed (range, approximate)",
+     "type": "stat",
+     "row": "Reconciliation indicators (approximate; same window; read the caveats)",
+     "description": "Outbox events committed minus unique events processed over the SAME range. APPROXIMATE: a lagging or paused consumer, events committed before the range, other event sources (Lab publishes directly to the consumer) and counter resets all move it. A persistent non-zero value after the backlog drained is the thing to investigate with the Lab verifier.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "((sum(increase(otc_events_outbox_committed_total{application=\"activity-service\",instance=~\"$instance\"}[$__range]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)) - ((sum(increase(otc_consumer_events_total{application=\"notification-service\",outcome=\"processed\"}[$__range]))) or ((sum(up{job=\"notification-service\"})) * 0))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Committed vs processed per 5 minutes (approximate)",
+     "type": "timeseries",
+     "row": "Reconciliation indicators (approximate; same window; read the caveats)",
+     "description": "The same 5-minute window for both sides; the processed line trails the committed line by the delivery latency. Labelled approximate: a window edge splits an event between two points.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(increase(otc_events_outbox_committed_total{application=\"activity-service\",instance=~\"$instance\"}[5m]))",
+       "legend": "outbox events committed"
+      },
+      {
+       "expr": "sum(increase(otc_consumer_events_total{application=\"notification-service\",outcome=\"processed\"}[5m]))",
+       "legend": "unique events processed"
+      },
+      {
+       "expr": "sum(increase(otc_consumer_effects_committed_total{application=\"notification-service\",effect=\"projection\"}[5m]))",
+       "legend": "projection effects committed"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "deploy/perf-lab/grafana/dashboards/10-cdc-cache-consistency.json",
+   "id": "10-cdc-cache-consistency",
+   "title": "10 - CDC Cache Consistency",
+   "uid": "otc-cdc-cache-consistency",
+   "description": "Cache invalidation driven by Debezium CDC of group_events: revision changes, invalidation throughput and lag, Redis fence advances, stale rejections, cross-instance invalidation, anti-entropy, Redis failures and write-path regression indicators.",
+   "panels": [
+    {
+     "title": "How to read this dashboard",
+     "type": "text",
+     "row": null,
+     "description": null,
+     "unit": null,
+     "targets": []
+    },
+    {
+     "title": "Revision changes applied (range, excl. snapshot reads)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "CDC records that advanced the Redis fence for a create, update or delete.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=\"applied\",op!=\"r\"}[$__range]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Duplicate / older (noop, range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Records whose revision the fence already covered. Includes snapshot reads replayed over existing fences.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=\"noop\"}[$__range]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Irrelevant changes (range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Updates with an unchanged revision, skipped by design.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=\"irrelevant\"}[$__range]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Stale-version rejections (range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Cache populations refused because an older revision arrived after a newer one (reasons: stale_version, superseded, not_owner).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(increase(otc_cache_fence_rejected_total{application=\"activity-service\",instance=~\"$instance\"}[$__range]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Commit to fence P95 (range)",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "95th percentile over the whole selected range of database commit to Redis fence advanced. Replayed records inflate it (a consumer that was stopped and started again reads the records committed meanwhile, which can be tens of seconds old), and the histogram's top bucket is 1 minute, so 1.000 min means 'at least a minute', not a measured value. Use the Lab run's own commit-to-fence figures for an experiment.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cdc_latency_commit_to_fence_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__range])))",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "CDC consumers running",
+     "type": "stat",
+     "row": "Key figures for the SELECTED time range only",
+     "description": "Replicas whose CDC listener container is running.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "(sum(otc_cdc_consumer_running{application=\"activity-service\",instance=~\"$instance\"})) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": null
+      }
+     ]
+    },
+    {
+     "title": "Metadata revision changes applied (/s) by operation",
+     "type": "timeseries",
+     "row": "Metadata revision changes and CDC throughput",
+     "description": "c create, u update with a higher revision, d delete (fence moved past the deleted revision), r snapshot read.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (op)(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=\"applied\"}[$__rate_interval]))",
+       "legend": "{{op}}"
+      }
+     ]
+    },
+    {
+     "title": "CDC invalidation throughput by outcome (/s)",
+     "type": "timeseries",
+     "row": "Metadata revision changes and CDC throughput",
+     "description": "Every record the consumer handled. applied is the useful work; the rest is absorbed by design.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (outcome)(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{outcome}}"
+      }
+     ]
+    },
+    {
+     "title": "Duplicate, older and irrelevant records (/s)",
+     "type": "timeseries",
+     "row": "Metadata revision changes and CDC throughput",
+     "description": "Records that did not move a fence. Duplicates and older revisions are harmless because the fence never goes down.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (op)(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=\"noop\"}[$__rate_interval]))",
+       "legend": "noop (duplicate or older) op={{op}}"
+      },
+      {
+       "expr": "sum by (op)(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=\"irrelevant\"}[$__rate_interval]))",
+       "legend": "irrelevant (revision unchanged) op={{op}}"
+      },
+      {
+       "expr": "sum by (outcome)(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=~\"tombstone|invalid\"}[$__rate_interval]))",
+       "legend": "{{outcome}}"
+      }
+     ]
+    },
+    {
+     "title": "Consumer failures, retries and dead letters (/s)",
+     "type": "timeseries",
+     "row": "Metadata revision changes and CDC throughput",
+     "description": "Stages: parse, redis, publish, unexpected, dlt. A Redis outage is retried forever with capped backoff (the partition stalls by design).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_cdc_failures_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "failures (all stages)"
+      },
+      {
+       "expr": "sum by (stage)(rate(otc_cdc_failures_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "failure stage={{stage}}"
+      },
+      {
+       "expr": "(sum(rate(otc_cdc_retries_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "retries"
+      },
+      {
+       "expr": "(sum(rate(otc_cdc_dlt_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "dead letters"
+      }
+     ]
+    },
+    {
+     "title": "Database commit to Redis fence advanced (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Cache invalidation lag (freshness; NOT API latency)",
+     "description": "Time until the invalidation was effective in Redis. After this point a populate from an older revision is rejected.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cdc_latency_commit_to_fence_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cdc_latency_commit_to_fence_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cdc_latency_commit_to_fence_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Database commit to consumer received (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Cache invalidation lag (freshness; NOT API latency)",
+     "description": "Debezium plus Kafka transit to this consumer. Commit-to-fence minus this is the consumer's own work.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cdc_latency_commit_to_received_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cdc_latency_commit_to_received_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cdc_latency_commit_to_received_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Relay-era invalidation lag, commit to applied in each JVM (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Cache invalidation lag (freshness; NOT API latency)",
+     "description": "The existing histogram of dashboard 6 (polling relay and Pub/Sub), for comparison: commit time to a JVM applying the invalidation to its own L1. In CDC mode the commit time travels in the Pub/Sub message.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cache_invalidation_lag_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cache_invalidation_lag_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cache_invalidation_lag_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "CDC record apply time (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Cache invalidation lag (freshness; NOT API latency)",
+     "description": "Time the consumer spends applying one record (Lua, publish). Processing time, not freshness.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(otc_cdc_processing_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(otc_cdc_processing_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(otc_cdc_processing_duration_seconds_bucket{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Fence advances (/s): by invalidation vs by cache population",
+     "type": "timeseries",
+     "row": "Redis fence",
+     "description": "Two different ways a fence moves. otc_cache_fence_advanced is the population path (a rebuilt entry carried a higher revision), not an invalidation.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=\"applied\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "by CDC invalidation (applied records)"
+      },
+      {
+       "expr": "(sum(rate(otc_cache_fence_advanced_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "by cache population (otc_cache_fence_advanced)"
+      },
+      {
+       "expr": "(sum(rate(otc_cache_fence_accepted_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "populations accepted"
+      }
+     ]
+    },
+    {
+     "title": "Stale-version rejections by reason (/s)",
+     "type": "timeseries",
+     "row": "Redis fence",
+     "description": "stale_version: an older rebuild result arrived after a newer revision; superseded: Redis already holds a newer entry; not_owner: lock lease lost. Rejections are the fence doing its job.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_cache_fence_rejected_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "all reasons"
+      },
+      {
+       "expr": "sum by (reason)(rate(otc_cache_fence_rejected_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{reason}}"
+      }
+     ]
+    },
+    {
+     "title": "Fence recoveries (/s)",
+     "type": "timeseries",
+     "row": "Redis fence",
+     "description": "A missing fence (Redis restart or eviction) is rebuilt from the database revision, never trusted.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_cache_fence_recovery_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "fence re-initialised from PostgreSQL"
+      }
+     ]
+    },
+    {
+     "title": "Metadata origin loads (/s)",
+     "type": "timeseries",
+     "row": "Redis fence",
+     "description": "Statements the cache sent to PostgreSQL. After an invalidation the next read of that event is one origin load (event_detail) plus a fence check (event_revision).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (resource)(rate(otc_cache_origin_loads_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{resource}}"
+      }
+     ]
+    },
+    {
+     "title": "Invalidations processed by source (/s)",
+     "type": "timeseries",
+     "row": "Cross-instance invalidation (Caffeine L1) and anti-entropy",
+     "description": "cdc = applied by the consuming instance; pubsub = received from another instance; relay = polling outbox relay; reconcile = removed by the anti-entropy sweep (a missed message was healed).",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (source)(rate(otc_cache_invalidation_processed_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "{{source}}"
+      }
+     ]
+    },
+    {
+     "title": "Anti-entropy reconciliation and invalidation failures (/s)",
+     "type": "timeseries",
+     "row": "Cross-instance invalidation (Caffeine L1) and anti-entropy",
+     "description": "Reconcile removals mean a Pub/Sub message was missed and healed within seconds; they should be rare.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_cache_invalidation_processed_total{application=\"activity-service\",instance=~\"$instance\",source=\"reconcile\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "reconcile removals (healed misses)"
+      },
+      {
+       "expr": "sum by (stage)(rate(otc_cache_invalidation_failed_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "invalidation failures: {{stage}}"
+      }
+     ]
+    },
+    {
+     "title": "Redis failures (/s)",
+     "type": "timeseries",
+     "row": "Cross-instance invalidation (Caffeine L1) and anti-entropy",
+     "description": "Redis trouble seen by the cache and by the CDC consumer; reads fall back to PostgreSQL within a bounded budget.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "sum by (op)(rate(otc_cache_redis_errors_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "read-cache Redis errors: {{op}}"
+      },
+      {
+       "expr": "(sum(rate(otc_cdc_failures_total{application=\"activity-service\",instance=~\"$instance\",stage=\"redis\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "CDC consumer Redis failures"
+      },
+      {
+       "expr": "sum by (reason)(rate(otc_cache_fallback_origin_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))",
+       "legend": "fallback origin loads: {{reason}}"
+      }
+     ]
+    },
+    {
+     "title": "CDC records per applied invalidation",
+     "type": "timeseries",
+     "row": "Invalidation amplification",
+     "description": "How many Kafka records the consumer reads for each one that moves a fence. High because every registration (a seats_taken update) is captured and then dropped as irrelevant (REPLICA IDENTITY FULL).",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])) / (sum(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=\"applied\"}[$__rate_interval])) > 0)",
+       "legend": "records / applied"
+      }
+     ]
+    },
+    {
+     "title": "Irrelevant share of CDC records (%)",
+     "type": "timeseries",
+     "row": "Invalidation amplification",
+     "description": "Share of records that carried no revision change.",
+     "unit": "percent",
+     "targets": [
+      {
+       "expr": "100 * sum(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",outcome=\"irrelevant\"}[$__rate_interval])) / (sum(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval])) > 0)",
+       "legend": "irrelevant %"
+      }
+     ]
+    },
+    {
+     "title": "Pub/Sub deliveries per CDC apply",
+     "type": "timeseries",
+     "row": "Invalidation amplification",
+     "description": "Fan-out of one applied invalidation to the other instances' Caffeine; with one consuming instance per record it tends to the number of replicas.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cache_invalidation_processed_total{application=\"activity-service\",instance=~\"$instance\",source=\"pubsub\"}[$__rate_interval])) / (sum(rate(otc_cache_invalidation_processed_total{application=\"activity-service\",instance=~\"$instance\",source=\"cdc\"}[$__rate_interval])) > 0)",
+       "legend": "pubsub / cdc"
+      }
+     ]
+    },
+    {
+     "title": "Registration endpoint latency (P50 / P95 / P99)",
+     "type": "timeseries",
+     "row": "Registration write-path regression indicators (indicators, NOT proof; E18 measures the overhead)",
+     "description": "POST /api/group-events/{id}/registrations as seen by Spring MVC. An INDICATOR: compare windows with the domain outbox and CDC on and off; load, Redis and PostgreSQL all move it.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    },
+    {
+     "title": "Registration requests/s",
+     "type": "timeseries",
+     "row": "Registration write-path regression indicators (indicators, NOT proof; E18 measures the overhead)",
+     "description": "Read it next to the latency panel: latency only compares between equal request rates.",
+     "unit": "reqps",
+     "targets": [
+      {
+       "expr": "sum(rate(http_server_requests_seconds_count{application=\"activity-service\",instance=~\"$instance\",method=\"POST\",uri=~\"/api/group-events/.*/registrations\"}[$__rate_interval]))",
+       "legend": "registration POST /s"
+      }
+     ]
+    },
+    {
+     "title": "Domain outbox commits and insert failures (/s)",
+     "type": "timeseries",
+     "row": "Registration write-path regression indicators (indicators, NOT proof; E18 measures the overhead)",
+     "description": "Extra insert in each registration transaction. A failure rolls the registration back.",
+     "unit": "ops",
+     "targets": [
+      {
+       "expr": "(sum(rate(otc_events_outbox_committed_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "outbox rows committed"
+      },
+      {
+       "expr": "(sum(rate(otc_events_outbox_insert_failures_total{application=\"activity-service\",instance=~\"$instance\"}[$__rate_interval]))) or ((sum(up{job=\"activity-service\",instance=~\"$instance\"})) * 0)",
+       "legend": "outbox insert failures"
+      }
+     ]
+    },
+    {
+     "title": "Database-wide cost indicators: WAL bytes/s and commits/s",
+     "type": "timeseries",
+     "row": "Registration write-path regression indicators (indicators, NOT proof; E18 measures the overhead)",
+     "description": "Different units on one axis (bytes/s and transactions/s). Logical decoding, the outbox row and the trigger raise WAL volume per registration; compare only equal workloads.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(rate(pg_cdc_wal_lsn_bytes[$__rate_interval]))",
+       "legend": "WAL bytes/s"
+      },
+      {
+       "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"activity_db\"}[$__rate_interval]))",
+       "legend": "activity_db commits/s"
+      }
+     ]
+    },
+    {
+     "title": "CDC records per confirmed registration (approx)",
+     "type": "timeseries",
+     "row": "Registration write-path regression indicators (indicators, NOT proof; E18 measures the overhead)",
+     "description": "Roughly one seats_taken update per confirmed registration reaches the consumer and is dropped. A ratio far from 1 means other updates or a lag between the two counters.",
+     "unit": "short",
+     "targets": [
+      {
+       "expr": "sum(rate(otc_cdc_records_total{application=\"activity-service\",instance=~\"$instance\",op=\"u\",outcome=\"irrelevant\"}[$__rate_interval])) / (sum(rate(groupevent_fulfillment_total{result=\"confirmed\"}[$__rate_interval])) > 0)",
+       "legend": "irrelevant updates / confirmed"
+      }
+     ]
+    },
+    {
+     "title": "Event detail GET latency (ordinary API latency, for contrast)",
+     "type": "timeseries",
+     "row": "Registration write-path regression indicators (indicators, NOT proof; E18 measures the overhead)",
+     "description": "An ordinary request's response time. Unrelated to how fast an invalidation propagates: a fast API says nothing about freshness, and a slow invalidation does not slow a cached read.",
+     "unit": "s",
+     "targets": [
+      {
+       "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",method=\"GET\",uri=\"/api/group-events/{eventId}\"}[$__rate_interval])))",
+       "legend": "p50"
+      },
+      {
+       "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",method=\"GET\",uri=\"/api/group-events/{eventId}\"}[$__rate_interval])))",
+       "legend": "p95"
+      },
+      {
+       "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"activity-service\",instance=~\"$instance\",method=\"GET\",uri=\"/api/group-events/{eventId}\"}[$__rate_interval])))",
+       "legend": "p99"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+section,name,value,detail
+run,runId,20261201-121834-e08-8f55,
+run,scenario,E08 Debezium outage and WAL recovery,
+run,status,PASS,
+run,startedAt,2026-12-01T20:18:34.282Z,
+run,durationMs,101393,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,confirmedRegistrations,50,
+kpi,expectedLogicalEvents,51,
+kpi,committedOutboxRows,51,
+kpi,physicalKafkaRecords,51,
+kpi,uniqueLogicalEvents,51,
+kpi,inboxRows,51,
+kpi,businessEffects,51,
+kpi,missingEvents,0,
+kpi,recoverySeconds,3.8,
+kpi,cdcCapturedEvents,51,
+http.byStatus,202,51,
+invariant,OUTAGE_APPLIED,PASS,Connect REST reports PAUSED with tasks PAUSED | observed 741 ms after the call | Kafka Connect REST
+invariant,COMMITS_CONTINUE,PASS,"50 confirmed registrations and 50 metadata commits (per workload) | registrations accepted 50, confirmed 50, outbox rows 50, duplicate active 0; metadata commits 51, revision 51, cache outbox rows 51 | PostgreSQL (read-only role perf_ro)"
+invariant,DOWNSTREAM_MISSING_DURING_OUTAGE,PASS,"0 inbox rows for the outbox events; Redis fence still at the pre-outage revision | inbox rows 0; fence 1 (before 1) | PostgreSQL notification_db (read-only role perf_ro); Replica lab state endpoint (L1, L2, fence)"
+invariant,WAL_RETAINED_GROWS,PASS,"lag and retained bytes of the affected slot(s) grew; peak far below 256 MiB | lag growth {""dbz_cache_slot"":519936,""dbz_outbox_slot"":519936} bytes; retained 291.4 KiB at the start, peak 799.2 KiB; growth rate {""dbz_cache_slot"":8512,""dbz_outbox_slot"":8512} bytes/s over 61 s | PostgreSQL pg_replication_slots (read-only role)"
+invariant,ALERT_FIRED,PASS,firing observed during the outage | rule loaded in Prometheus: true; pending 2026-12-01T20:18:59.840Z; firing 2026-12-01T20:19:27.731Z (43 s after the outage started) | Prometheus ALERTS
+invariant,CONVERGED_NO_LOSS,PASS,"every outbox event in Kafka and the inbox (one effect each), every revision on the CDC topic, fence at the final revision, both L1 caches invalidated | outbox 51, Kafka unique 51 (physical 51), inbox 51 (51 distinct), intents 51; final revision 52, CDC revisions seen 51 distinct (2..52), every revision 2..52 present, fence/L1 converged true, db revision 52 | PostgreSQL notification_db (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); Replica lab state endpoint (L1, L2, fence)"
+invariant,SLOTS_PRESERVED,PASS,"same two slot names exist, wal_status reserved, active | dbz_cache_slot: active, reserved; dbz_outbox_slot: active, reserved | PostgreSQL pg_replication_slots"
+invariant,WAL_RELEASED,PASS,"slot lag <= max(64 KiB, 2 x baseline 291.2 KiB) | dbz_cache_slot: lag 1.4 KiB, retained 159.6 KiB; dbz_outbox_slot: lag 1.4 KiB, retained 159.6 KiB; released 13 s after the recovery call | PostgreSQL pg_replication_slots"
+invariant,ALERT_RESOLVED,PASS,KafkaConnectorDown no longer pending or firing | resolved 2026-12-01T20:20:00.082Z (10.9 s after the connectors were RUNNING) | Prometheus ALERTS

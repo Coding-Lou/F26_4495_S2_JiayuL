@@ -1,0 +1,7 @@
+section,name,value,detail
+run,runId,20261201-134235-e18-e0bf,
+run,scenario,E18 Trigger overhead and amplification,
+run,status,INCONCLUSIVE,
+run,startedAt,2026-12-01T21:42:35.705Z,
+run,durationMs,51679,
+run,gitCommit,9d4b42cb3d32,dirty

@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
-const JS_ORDER = ["js/util.js", "js/charts.js", "js/content.js", "js/resultview.js", "report.js"];
+const JS_ORDER = ["js/util.js", "js/charts.js", "js/content.js", "js/events-content.js", "js/events-live.js", "js/events-arch.js", "js/events-trace.js", "js/events-faults.js", "js/events-compare.js", "js/eventsview.js", "js/resultview.js", "report.js"];
 const read = (p) => readFileSync(join(DIR, p), "utf8");
 
 export function renderReportHtml(result) {

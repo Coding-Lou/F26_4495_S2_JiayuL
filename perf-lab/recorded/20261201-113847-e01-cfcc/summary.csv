@@ -1,0 +1,7 @@
+section,name,value,detail
+run,runId,20261201-113847-e01-cfcc,
+run,scenario,E01 End-to-end CDC smoke,
+run,status,BLOCKED,
+run,startedAt,2026-12-01T19:38:47.491Z,
+run,durationMs,18391,
+run,gitCommit,9d4b42cb3d32,dirty

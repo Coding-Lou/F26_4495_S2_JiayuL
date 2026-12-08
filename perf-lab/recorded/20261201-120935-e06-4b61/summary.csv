@@ -1,0 +1,20 @@
+section,name,value,detail
+run,runId,20261201-120935-e06-4b61,
+run,scenario,"E06 Consumer crash after commit, before ack",
+run,status,PASS,
+run,startedAt,2026-12-01T20:09:35.886Z,
+run,durationMs,19693,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,expectedLogicalEvents,2,
+kpi,inboxRows,2,
+kpi,businessEffects,2,
+kpi,duplicateDeliveries,1,
+kpi,dltRecords,0,
+kpi,recoverySeconds,8.4,
+invariant,CONSUMER_CRASHED,PASS,"exit code 137 observed (docker events die or inspect) and the restart count +1 | die events [137]; inspect at detection: running exit 0; restart count 3 -> 4 | Docker daemon (docker events, docker inspect), notification-service lab endpoint"
+invariant,EFFECT_COMMITTED_BEFORE_CRASH,PASS,"inbox 1, intent 1, projection 1 in every read taken while the consumer was down | 6 read(s) with the lab endpoint unreachable, 2.7 s apart; first: first read after the crash was observed: container running, endpoint unreachable, inbox 1, intents 1, projections 1; last: still down (+2.7 s): container running, endpoint unreachable, inbox 1, intents 1, projections 1 | PostgreSQL notification_db (read-only role perf_ro)"
+invariant,REDELIVERED_AS_DUPLICATE,PASS,"the restarted process counts duplicate 1 and processed 0 | counters of the restarted process: {""processed"":0,""duplicate"":1,""failed"":0,""dlt"":0,""invalid"":0}; first observed yes | notification-service lab endpoint (own counters)"
+invariant,STILL_ONE_EFFECT,PASS,"inbox 1, intent 1, projection 1 | inbox 1, intents 1 (1 distinct), projections 1 | PostgreSQL notification_db (read-only role perf_ro)"
+invariant,OFFSET_COMMITTED_AFTER_REDELIVERY,PASS,consumer group lag 0 | lag while down 1; after 0 | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)
+invariant,REDELIVERY_TIME_MEASURED,PASS,"a number | 8.43 s (crash docker events (die, exitCode 137)); container restarted 0.0 s after the crash; endpoint answered 4.4 s; ready 5.6 s | docker events, lab endpoint polling"
+invariant,PROCESSING_CONTINUES,PASS,"the next valid event gets exactly one inbox row and one intent | inbox row present, intents 1 | PostgreSQL notification_db (read-only role perf_ro)"

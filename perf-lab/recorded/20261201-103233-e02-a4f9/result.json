@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-103233-e02-a4f9",
+  "scenario": {
+    "id": "E02",
+    "key": "rollback-transaction",
+    "title": "Rolled-back transaction publishes nothing"
+  },
+  "startedAt": "2026-12-01T18:32:33.492Z",
+  "endedAt": "2026-12-01T18:34:30.589Z",
+  "durationMs": 117097,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:041315c3a2c3",
+        "created": "2026-12-01T18:24:07.107972466Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "windowSec": 20,
+    "holdMs": 2500,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E02",
+    "pipelines": [
+      "cdc-cache",
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": 0,
+      "physicalKafkaRecords": 0,
+      "uniqueLogicalEvents": null,
+      "inboxRows": 0,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 1,
+      "fenceAdvancements": 1,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency measured in this experiment (negative-evidence experiment)"
+    },
+    "trace": [
+      {
+        "label": "rolled-back-transaction",
+        "eventId": "1d56453f-0a2e-48f9-9154-817d65234fff",
+        "notes": "rolled back: expected to leave no trace",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": null,
+            "source": "unavailable",
+            "note": "the transaction never committed"
+          },
+          {
+            "stage": "outbox_row",
+            "at": null,
+            "source": "unavailable",
+            "note": "outbox rows for the aggregate after the rollback: 0"
+          },
+          {
+            "stage": "kafka_record",
+            "at": null,
+            "source": "unavailable",
+            "note": "Kafka records for the aggregate or group event: 0"
+          }
+        ]
+      }
+    ],
+    "components": [],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "OUTBOX_ROWS",
+        "expected": "0 for the rolled-back aggregate",
+        "observed": "0"
+      },
+      {
+        "id": "KAFKA_RECORDS_REGISTRATION",
+        "expected": "0 records mentioning the aggregate or the group event",
+        "observed": "0"
+      },
+      {
+        "id": "DB_REVISION",
+        "expected": "control commit only: 2",
+        "observed": "2"
+      },
+      {
+        "id": "CDC_REVISION_2_RECORDS",
+        "expected": "exactly 1 (the control)",
+        "observed": "1"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": {
+      "seconds": 20,
+      "reason": "bounded wait: nothing should appear for the rolled-back transaction; a control commit proves the pipeline was alive"
+    },
+    "alerts": [],
+    "notes": [
+      "Clock offset between the lab host and the activity-service JVM: -15 ms (+-5 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E02 rollback",
+      "id": "892f1b6f-b628-4bf1-9bda-e9877556ad4f",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "NOT_VISIBLE_WHILE_OPEN",
+      "name": "The open transaction is invisible to other sessions",
+      "expected": "revision 1 and no outbox row while held",
+      "observed": "while held: revision 1, outbox rows 0",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T18:34:30.246Z"
+    },
+    {
+      "id": "NO_EVENT_FOR_ROLLBACK",
+      "name": "Nothing was published for the rollback",
+      "expected": "no outbox row, no Kafka record on events.Registration, no downstream intent or projection",
+      "observed": "outbox rows 0 (group event 0); Kafka records 0; intents 0; projections 0; inside the transaction the outbox had 1 row(s), after the rollback 0",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T18:34:30.246Z"
+    },
+    {
+      "id": "DB_UNCHANGED",
+      "name": "The database is unchanged after the rollback",
+      "expected": "revision 1 right after the rollback, title without the rollback marker",
+      "observed": "revision right after rollback 1; title marker absent: true",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T18:34:30.246Z"
+    },
+    {
+      "id": "NO_CDC_FOR_ROLLBACK",
+      "name": "No change record for the rolled-back update",
+      "expected": "exactly one revision-2 record (the control)",
+      "observed": "1 revision-2 record(s) for this event key",
+      "result": "PASS",
+      "source": "Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T18:34:30.246Z"
+    },
+    {
+      "id": "PIPELINE_ALIVE",
+      "name": "The pipeline was alive during the window",
+      "expected": "the control commit advanced the Redis fence to 2 within the window",
+      "observed": "control committed revision 2; fence advanced (206 ms); window 21 s",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T18:34:30.246Z"
+    }
+  ],
+  "kpis": {
+    "committedOutboxRows": 0,
+    "physicalKafkaRecords": 0,
+    "inboxRows": 0,
+    "cdcCapturedEvents": 1,
+    "fenceAdvancements": 1
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T18:34:00.698Z",
+      "tMs": 87205,
+      "label": "rollback-tx returned: updatedRows 1, revision inside 2, outbox rows inside 1, outbox rows after 0, revision after 1"
+    },
+    {
+      "at": "2026-12-01T18:34:04.412Z",
+      "tMs": 90919,
+      "label": "control commit: revision 2"
+    }
+  ],
+  "observations": [
+    "Clock offset between the lab host and the activity-service JVM: -15 ms (+-5 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796149948492,
+    "to": 1796150085589
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "The observation is bounded by `windowSec`: nothing appearing within it is evidence, not a proof that nothing could ever appear. The control commit shares the same stream (same connector, same topic) as the rolled-back change.",
+    "The rolled-back transaction and the control commit both use revision 2 for the same event (the rollback restores revision 1), so they are told apart by their number of records (exactly one) and by the absence of any outbox, registration or downstream trace of the rollback."
+  ],
+  "measurementGaps": [],
+  "summary": "window 21 s: outbox rows 0, Kafka records 0, revision-2 CDC records 1; control fence advanced",
+  "log": [
+    {
+      "t": 15692,
+      "level": "info",
+      "message": "run 20261201-103233-e02-a4f9 (E02 Rolled-back transaction publishes nothing); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -15 ms (+-5)"
+    },
+    {
+      "t": 26885,
+      "level": "info",
+      "message": "event \"E02 rollback\" created (capacity 50)"
+    },
+    {
+      "t": 87205,
+      "level": "info",
+      "message": "rollback-tx returned: updatedRows 1, revision inside 2, outbox rows inside 1, outbox rows after 0, revision after 1"
+    },
+    {
+      "t": 90919,
+      "level": "info",
+      "message": "control commit: revision 2"
+    }
+  ]
+}

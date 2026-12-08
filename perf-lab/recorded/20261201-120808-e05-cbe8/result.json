@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-120808-e05-cbe8",
+  "scenario": {
+    "id": "E05",
+    "key": "consumer-crash-before-commit",
+    "title": "Consumer crash before commit"
+  },
+  "startedAt": "2026-12-01T20:08:08.380Z",
+  "endedAt": "2026-12-01T20:08:16.226Z",
+  "durationMs": 7846,
+  "status": "FAIL",
+  "verdict": "FAIL",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        5.06,
+        3.94,
+        4.17
+      ],
+      "atEnd": [
+        5.4,
+        4.06,
+        4.21
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E05",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 2,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": 0,
+      "businessEffects": 0,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "crash-to-effect = inbox_events.processed_at of the redelivered event (database clock) minus the container's death time (docker events 'die' or State.FinishedAt, the Docker daemon's clock); both run on the Docker VM clock, so no lab-host clock is involved. Restart and readiness figures are lab-host observations converted by the measured clock offset (+-1 s polling)."
+    },
+    "trace": [
+      {
+        "label": "event lost in the crash window (applied after the restart)",
+        "eventId": "a45122f0-d9ed-400b-97a4-21ba115f878d",
+        "notes": "crash before commit: nothing may exist until the redelivery",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T20:08:10.981Z",
+            "source": "lab: produce call returned (lab-host clock)",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": null,
+            "source": "unavailable",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": null,
+            "source": "unavailable",
+            "note": ""
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": null,
+            "source": "unavailable",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:08:08.395Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:08:08.395Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:08:09.654Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "secondsSinceCrash",
+        "unit": "s",
+        "points": [],
+        "source": "docker events / inspect, lab endpoint polling, inbox_events.processed_at; point = [Docker VM clock time, seconds since the crash, what happened]"
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "EXIT_CODE",
+        "expected": "137 (abrupt halt)",
+        "observed": "no die event; inspect at detection: undefined exit undefined; restart count 0 -> undefined"
+      },
+      {
+        "id": "STATE_WHILE_DOWN",
+        "expected": "no inbox row, no intent, no projection while the consumer is down",
+        "observed": "no snapshot with the consumer unreachable"
+      },
+      {
+        "id": "AFTER_RESTART",
+        "expected": "exactly one inbox row, one intent, one projection; processed 1, duplicate 0",
+        "observed": "inbox undefined, intents undefined, projections undefined; restarted-process counters null"
+      },
+      {
+        "id": "GROUP_LAG",
+        "expected": "lag >= 1 while down (before) / 0 after the redelivery",
+        "observed": "while down n/a; after n/a"
+      }
+    ],
+    "faultInjection": [
+      {
+        "component": "consumer",
+        "action": "CRASH_BEFORE_COMMIT: the consumer process halts with exit status 137 after the effect statements, before the database commit",
+        "at": "2026-12-01T20:08:09.776Z",
+        "mechanism": "POST /internal/perf-lab/events/faults on notification-service (FaultInjector, Runtime.halt(137)); the fault applies to the first record that reaches its hook and is not persisted",
+        "recoveredAt": null
+      }
+    ],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 5.06, 3.94, 4.17; at the end: 5.4, 4.06, 4.21.",
+      "Clock offset between the lab host and the activity-service JVM: 0 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "CONSUMER_CRASHED",
+      "name": "The consumer process really died with exit status 137",
+      "expected": "exit code 137 observed (docker events die or inspect) and the restart count +1",
+      "observed": "die events []; inspect at detection: n/a exit n/a; restart count 0 -> undefined",
+      "result": "FAIL",
+      "source": "Docker daemon (docker events, docker inspect), notification-service lab endpoint",
+      "at": "2026-12-01T20:08:12.805Z"
+    },
+    {
+      "id": "NO_EFFECT_BEFORE_REDELIVERY",
+      "name": "No inbox row and no effect existed after the crash and before the redelivery",
+      "expected": "inbox 0, intents 0, projections 0 in every read taken while the consumer was down",
+      "observed": "no read taken while the consumer was down",
+      "result": "INCONCLUSIVE",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:08:12.805Z"
+    },
+    {
+      "id": "EVENT_RECOVERABLE",
+      "name": "The event stayed recoverable on Kafka",
+      "expected": "consumer group lag >= 1 while the consumer was down (the offset was not committed)",
+      "observed": "lag while down n/a (read ? s after the crash was observed)",
+      "result": "INCONCLUSIVE",
+      "source": "Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:08:12.805Z"
+    },
+    {
+      "id": "EXACTLY_ONE_EFFECT_AFTER_RESTART",
+      "name": "After the restart exactly one effect appears",
+      "expected": "inbox 1, intent 1, projection 1 (CONFIRMED v1); the restarted process counted processed 1 and duplicate 0",
+      "observed": "inbox undefined, intents undefined (undefined distinct), projections undefined; counters null",
+      "result": "INCONCLUSIVE",
+      "source": "PostgreSQL notification_db (read-only role perf_ro); notification-service lab endpoint (own counters)",
+      "at": "2026-12-01T20:08:12.805Z"
+    },
+    {
+      "id": "RECOVERY_TIME_MEASURED",
+      "name": "Crash-to-effect recovery time was measured",
+      "expected": "a number from two Docker-VM-clock sources",
+      "observed": "not measured",
+      "result": "INCONCLUSIVE",
+      "source": "inbox_events.processed_at, docker events",
+      "at": "2026-12-01T20:08:12.805Z"
+    },
+    {
+      "id": "PROCESSING_CONTINUES",
+      "name": "Processing continues for a following event",
+      "expected": "the next valid event gets exactly one inbox row and one intent",
+      "observed": "inbox row missing, intents undefined",
+      "result": "FAIL",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:08:12.805Z"
+    }
+  ],
+  "kpis": {
+    "expectedLogicalEvents": 2,
+    "inboxRows": 0,
+    "businessEffects": 0
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T20:08:09.776Z",
+      "tMs": 1396,
+      "label": "fault CRASH_BEFORE_COMMIT armed; publishing one synthetic registration event (a45122f0)"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 5.06, 3.94, 4.17; at the end: 5.4, 4.06, 4.21.",
+    "Clock offset between the lab host and the activity-service JVM: 0 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796155683380,
+    "to": 1796155711226
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "The crash is a Runtime.halt(137) inside the application (the same observable result as kill -9: no shutdown hooks, no flush), triggered by a lab endpoint; it is not a host power loss or a kernel OOM kill.",
+    "The state 'after the crash, before the redelivery' is read from PostgreSQL while the consumer is unreachable (the lab endpoint refuses connections); a read is accepted as valid only when the endpoint did not answer before and after it. The restart takes tens of seconds on this machine, which is what makes the window observable.",
+    "Recovery time includes the Docker restart, the JVM and Spring start-up, the consumer group rebalance and the 10 s session timeout of the dead member (notification.kafka session.timeout.ms); it characterises this stack, not Kafka.",
+    "Counters of the notification-service are per process: after the restart they start at 0, which is why 'processed 1, duplicate 0' is evidence that the event was applied once by the new process and not redelivered after a commit."
+  ],
+  "measurementGaps": [
+    "scenario error: Cannot read properties of undefined (reading 'status')",
+    "the event pipeline was not streaming at the end of the run (consumer: the notification-service listener state could not be read. Remedy: start notification-service (scripts/events-up.sh)): a failure of this run may be infrastructure, not product"
+  ],
+  "summary": "crash before commit: exit ?; while down 0 valid snapshot(s): inbox ; after restart inbox undefined, intents undefined, counters null; crash-to-effect n/a; restart n/a; ready n/a",
+  "log": [
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 2 ms)"
+    },
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 9 ms)"
+    },
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1275,
+      "level": "info",
+      "message": "streaming preflight (notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 1301,
+      "level": "info",
+      "message": "run 20261201-120808-e05-cbe8 (E05 Consumer crash before commit); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: 0 ms (+-1)"
+    },
+    {
+      "t": 1396,
+      "level": "info",
+      "message": "fault CRASH_BEFORE_COMMIT armed; publishing one synthetic registration event (a45122f0)"
+    },
+    {
+      "t": 2792,
+      "level": "warn",
+      "message": "measurement gap: scenario error: Cannot read properties of undefined (reading 'status')"
+    },
+    {
+      "t": 2793,
+      "level": "error",
+      "message": "scenario error: TypeError: Cannot read properties of undefined (reading 'status')\n    at crashRun (file:///Users/jay/Desktop/F26_4495_S2_JiayuL/perf-lab/server/scenarios/events-c.js:51:64)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async Object.run (file:///Users/jay/Desktop/F26_4495_S2_JiayuL/perf-lab/server/scenarios/events-c.js:192:20)\n    at async"
+    },
+    {
+      "t": 4406,
+      "level": "warn",
+      "message": "measurement gap: the event pipeline was not streaming at the end of the run (consumer: the notification-service listener state could not be read. Remedy: start notification-service (scripts/events-up.sh)): a failure of this run may be infrastructure, not product"
+    }
+  ],
+  "error": "Cannot read properties of undefined (reading 'status')"
+}

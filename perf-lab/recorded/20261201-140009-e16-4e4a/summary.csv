@@ -1,0 +1,27 @@
+section,name,value,detail
+run,runId,20261201-140009-e16-4e4a,
+run,scenario,E16 Sustained throughput,
+run,status,INCONCLUSIVE,
+run,startedAt,2026-12-01T22:00:09.868Z,
+run,durationMs,391244,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,httpAccepted,0,
+kpi,confirmedRegistrations,0,
+kpi,expectedLogicalEvents,0,
+kpi,committedOutboxRows,0,
+kpi,physicalKafkaRecords,0,
+kpi,uniqueLogicalEvents,0,
+kpi,inboxRows,0,
+kpi,businessEffects,0,
+kpi,duplicateDeliveries,0,
+kpi,missingEvents,0,
+kpi,dltRecords,0,
+kpi,peakConsumerLag,0,
+kpi,cdcCapturedEvents,0,
+kpi,fenceAdvancements,0,
+invariant,BACKLOG_DRAINED_NO_LOSS,INCONCLUSIVE,registration: accepted = confirmed = outbox = inbox; metadata: every revision in Kafka and the fence at the database revision |  | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)
+invariant,NO_DUPLICATE_EFFECT,INCONCLUSIVE,intents = distinct intents = confirmations; no duplicate active registration; no invalid or dead-lettered CDC record |  | PostgreSQL notification_db (read-only role perf_ro); activity-service lab state and application meters (per-replica before/after delta)
+invariant,LAG_RETURNED,INCONCLUSIVE,both consumer groups at lag 0 and both slots below 1 MiB and active |  | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL (read-only role perf_ro)
+invariant,OFFERED_LOAD_DELIVERED,INCONCLUSIVE,"0 dropped iterations, at most 2 % late starts, 0 errors |  | lab open-loop generator"
+invariant,SAFETY_LIMITS_RESPECTED,INCONCLUSIVE,"host load <= 14 and retained WAL <= 256 MiB in every unit | ; skipped: registration@5#1 | lab guard (uptime load, pg_replication_slots)"
+invariant,FENCE_MONOTONIC,NOT RUN,"fence = revision for every updated event | no metadata unit ran | Replica lab state endpoint (L1, L2, fence)"

@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-103709-e04-d5c9",
+  "scenario": {
+    "id": "E04",
+    "key": "duplicate-delivery",
+    "title": "Duplicate event delivery"
+  },
+  "startedAt": "2026-12-01T18:37:09.164Z",
+  "endedAt": "2026-12-01T18:40:42.286Z",
+  "durationMs": 213122,
+  "status": "INCONCLUSIVE",
+  "verdict": "INCONCLUSIVE",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:041315c3a2c3",
+        "created": "2026-12-01T18:24:07.107972466Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "sequence": "10,100,500",
+    "burstEvents": 20,
+    "burstDuplicates": 200,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E04",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency was measured in this experiment"
+    },
+    "trace": [],
+    "components": [],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Clock offset between the lab host and the activity-service JVM: -49302 ms (+-5 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [],
+  "kpis": {},
+  "timeline": [],
+  "observations": [
+    "Clock offset between the lab host and the activity-service JVM: -49302 ms (+-5 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796150224164,
+    "to": 1796150457286
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "The consumer runs with concurrency 1, so duplicates are processed one after another on a single thread: this experiment shows idempotency under massive redelivery, NOT a race between concurrent transactions. The concurrent insert race (50 threads, one event id) is covered by the notification-service integration tests.",
+    "Duplicates here are synthetic byte-identical records published by the lab endpoint (x-lab-synthetic header); they stand for redelivery by any upstream stage."
+  ],
+  "measurementGaps": [
+    "run error: end offsets of events.Registration could not be read"
+  ],
+  "summary": "no summary",
+  "log": [
+    {
+      "t": 70163,
+      "level": "info",
+      "message": "run 20261201-103709-e04-d5c9 (E04 Duplicate event delivery); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -49302 ms (+-5)"
+    },
+    {
+      "t": 212177,
+      "level": "warn",
+      "message": "measurement gap: run error: end offsets of events.Registration could not be read"
+    },
+    {
+      "t": 212178,
+      "level": "error",
+      "message": "run error: end offsets of events.Registration could not be read"
+    }
+  ],
+  "error": "end offsets of events.Registration could not be read"
+}

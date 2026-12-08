@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-113847-e01-cfcc",
+  "scenario": {
+    "id": "E01",
+    "key": "cdc-smoke",
+    "title": "End-to-end CDC smoke"
+  },
+  "startedAt": "2026-12-01T19:38:47.491Z",
+  "endedAt": "2026-12-01T19:39:05.882Z",
+  "durationMs": 18391,
+  "status": "BLOCKED",
+  "verdict": null,
+  "blocked": {
+    "reason": "the event pipeline is not streaming after 3 observation round(s): debezium: connector otc-cache-cdc is PAUSED, tasks [PAUSED]. Remedy: resume or restart the connector (restart the Connect worker (docker restart of the kafka-connect container of the project; the replication slot and its position are kept)). Needed: Debezium connector otc-cache-cdc RUNNING with its slot dbz_cache_slot active, the consumer group cache-invalidation with members, every replica in mode CDC with its consumer running."
+  },
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        3.75,
+        4.39,
+        8.24
+      ],
+      "atEnd": [
+        4.31,
+        4.46,
+        8.18
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "repeats": 5,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E01",
+    "pipelines": [
+      "cdc-cache"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "redis",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency was measured in this experiment"
+    },
+    "trace": [],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:47.567Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:47.567Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:39:05.841Z",
+            "state": "paused",
+            "observedBy": "Connect REST status of otc-cache-cdc"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:39:05.841Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 3.75, 4.39, 8.24; at the end: 4.31, 4.46, 8.18.",
+      "The clock offset between the lab host and the activity-service JVM could not be measured; latencies that need it are reported as not measured."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [],
+  "kpis": {},
+  "timeline": [],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 3.75, 4.39, 8.24; at the end: 4.31, 4.46, 8.18.",
+    "The clock offset between the lab host and the activity-service JVM could not be measured; latencies that need it are reported as not measured."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796153922491,
+    "to": 1796153960882
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "Timestamp semantics: source.ts_ms is the commit timestamp reported by the PostgreSQL decoder; ts_ms is the connector clock when it processed the record; the Kafka record timestamp is the producer's create time (Kafka Connect). The two application timers (otc.cdc.latency.commit_to_received / commit_to_fence) subtract source.ts_ms from the consumer JVM clock. They are used only when exactly one sample was added during the change (an isolated sample); otherwise the value is reported as not measured."
+  ],
+  "measurementGaps": [],
+  "summary": "BLOCKED: the event pipeline is not streaming after 3 observation round(s): debezium: connector otc-cache-cdc is PAUSED, tasks [PAUSED]. Remedy: resume or restart the connector (restart the Connect worker (docker restart of the kafka-connect container of the project; the replication slot and its position are kept)). Needed: Debezium connector otc-cache-cdc RUNNING with its slot dbz_cache_slot active, the consumer group cache-invalidation with members, every replica in mode CDC with its consumer running.",
+  "log": [
+    {
+      "t": 76,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 9 ms)"
+    },
+    {
+      "t": 76,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 20 ms)"
+    },
+    {
+      "t": 76,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 76,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 18350,
+      "level": "warn",
+      "message": "streaming preflight (cache-cdc): #1: debezium: connector otc-cache-cdc is PAUSED, tasks [PAUSED]. Remedy: resume or restart the connector (restart the Connect worker (docker restart of the kafka-connect container of the project; the replication slot and its position are kept)); #2: debezium: connector otc-cache-cdc is PAUSED, tasks [PAUSED]. Remedy: resume or restart the connector (restart the Con"
+    },
+    {
+      "t": 18350,
+      "level": "warn",
+      "message": "BLOCKED: the event pipeline is not streaming after 3 observation round(s): debezium: connector otc-cache-cdc is PAUSED, tasks [PAUSED]. Remedy: resume or restart the connector (restart the Connect worker (docker restart of the kafka-connect container of the project; the replication slot and its position are kept)). Needed: Debezium connector otc-cache-cdc RUNNING with its slot dbz_cache_slot activ"
+    }
+  ]
+}

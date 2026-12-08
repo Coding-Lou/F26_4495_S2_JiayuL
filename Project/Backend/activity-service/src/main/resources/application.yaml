@@ -30,6 +30,10 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  kafka:
+    # Used only by the CDC cache-invalidation consumer (invalidation.mode CDC or BOTH) and by the lab-only
+    # event experiments. In the default OUTBOX_RELAY mode no Kafka client is created and no broker is needed.
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
   security:
     oauth2:
       resourceserver:
@@ -127,3 +131,40 @@ activity:
     reconcile:
       enabled: ${ACTIVITY_READ_CACHE_RECONCILE_ENABLED:true}
       interval-ms: ${ACTIVITY_READ_CACHE_RECONCILE_INTERVAL_MS:3000}
+    # How committed changes of group_events reach the cache (docs/EVENT_DRIVEN_ARCHITECTURE_DESIGN.md, ADR-2).
+    #   OUTBOX_RELAY  the polling relay only (default; the behaviour before CDC existed)
+    #   CDC           the Debezium consumer only (the relay does not poll)
+    #   BOTH          both, for a migration or a comparison; duplicates are harmless (monotonic fence)
+    # The Pub/Sub subscriber and the L1 reconciler run in every mode: they are the recovery path.
+    invalidation:
+      mode: ${ACTIVITY_READ_CACHE_INVALIDATION_MODE:OUTBOX_RELAY}
+      cdc:
+        topic: ${ACTIVITY_READ_CACHE_CDC_TOPIC:otc.public.group_events}
+        group-id: ${ACTIVITY_READ_CACHE_CDC_GROUP_ID:cache-invalidation}
+        dlt-topic: ${ACTIVITY_READ_CACHE_CDC_DLT_TOPIC:otc.public.group_events.DLT}
+        auto-offset-reset: ${ACTIVITY_READ_CACHE_CDC_AUTO_OFFSET_RESET:earliest}
+        max-poll-records: ${ACTIVITY_READ_CACHE_CDC_MAX_POLL_RECORDS:50}
+        # Pause after a failed dead-letter publication, before the record is delivered again.
+        dlt-retry-pause: ${ACTIVITY_READ_CACHE_CDC_DLT_RETRY_PAUSE:1s}
+        # Unexpected failure of a record: bounded retries, then the dead-letter topic.
+        retry:
+          initial: ${ACTIVITY_READ_CACHE_CDC_RETRY_INITIAL:200ms}
+          multiplier: ${ACTIVITY_READ_CACHE_CDC_RETRY_MULTIPLIER:2.0}
+          max-interval: ${ACTIVITY_READ_CACHE_CDC_RETRY_MAX_INTERVAL:5s}
+          max-attempts: ${ACTIVITY_READ_CACHE_CDC_RETRY_MAX_ATTEMPTS:5}
+        # Redis unavailable: capped exponential backoff that never gives up (the partition stalls, by design).
+        redis-outage:
+          initial: ${ACTIVITY_READ_CACHE_CDC_REDIS_OUTAGE_INITIAL:500ms}
+          multiplier: ${ACTIVITY_READ_CACHE_CDC_REDIS_OUTAGE_MULTIPLIER:2.0}
+          max-interval: ${ACTIVITY_READ_CACHE_CDC_REDIS_OUTAGE_MAX_INTERVAL:10s}
+  events:
+    # Domain outbox of registration lifecycle events (RegistrationConfirmed, RegistrationCancelled),
+    # written in the transaction of the transition and published by Debezium's outbox router.
+    # OFF by default: with false the registration paths behave exactly as before.
+    domain-outbox:
+      enabled: ${ACTIVITY_EVENTS_DOMAIN_OUTBOX_ENABLED:false}
+      # Rows older than this are deleted (Debezium's router ignores deletes), in bounded batches.
+      retention: ${ACTIVITY_EVENTS_DOMAIN_OUTBOX_RETENTION:24h}
+      cleanup-interval: ${ACTIVITY_EVENTS_DOMAIN_OUTBOX_CLEANUP_INTERVAL:60s}
+      cleanup-batch: ${ACTIVITY_EVENTS_DOMAIN_OUTBOX_CLEANUP_BATCH:500}
+      stats-interval: ${ACTIVITY_EVENTS_DOMAIN_OUTBOX_STATS_INTERVAL:15s}

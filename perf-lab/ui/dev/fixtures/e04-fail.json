@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "fixture": true,
+  "runId": "fixture-e04-fail",
+  "scenario": {
+    "id": "E04",
+    "key": "duplicate-delivery",
+    "title": "Duplicate event delivery"
+  },
+  "startedAt": "2026-12-01T10:00:00.000Z",
+  "endedAt": "2026-12-01T10:01:00.000Z",
+  "durationMs": 60000,
+  "status": "FAIL",
+  "verdict": "FAIL",
+  "blocked": null,
+  "git": {
+    "commit": "0000000fixture",
+    "branch": "fixture",
+    "dirty": false
+  },
+  "app": {
+    "version": "fixture"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "outdoor-demo",
+    "note": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: invented sample data, nothing was measured."
+  },
+  "config": {
+    "events": 100,
+    "duplicates": 5
+  },
+  "kpis": {},
+  "samples": [],
+  "observations": [],
+  "grafana": {
+    "from": 1796119195000,
+    "to": 1796119275000
+  },
+  "limitations": [
+    "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN: all numbers, timestamps and verdicts are invented to exercise the UI."
+  ],
+  "measurementGaps": [],
+  "summary": "101 business effects for 100 logical events: a duplicate was applied.",
+  "log": [
+    {
+      "t": 10,
+      "level": "info",
+      "message": "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "NO_DUPLICATE_EFFECT",
+      "name": "No business effect is applied twice",
+      "expected": "100 effects for 100 events",
+      "observed": "101 effects (event 7f3a... applied twice)",
+      "result": "FAIL",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    },
+    {
+      "id": "OUTBOX_EVENT_FOR_EVERY_COMMIT",
+      "name": "Every committed registration has an outbox row",
+      "expected": "100 outbox rows",
+      "observed": "100 outbox rows",
+      "result": "PASS",
+      "source": "fixture (invented)",
+      "at": "2026-12-01T10:01:00.000Z"
+    }
+  ],
+  "events": {
+    "experiment": "E04",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 100,
+      "committedOutboxRows": 100,
+      "physicalKafkaRecords": 105,
+      "uniqueLogicalEvents": 100,
+      "inboxRows": 100,
+      "businessEffects": 101,
+      "duplicateDeliveries": 5,
+      "missingEvents": 0,
+      "dltRecords": 0,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": {
+        "n": 100,
+        "p50": 90,
+        "p95": 220,
+        "p99": 400,
+        "max": 900
+      },
+      "semantics": "Each interval is bounded by two observed timestamps: commitToCdc = Debezium source.ts_ms minus the PostgreSQL row timestamp; cdcToKafka = Kafka record timestamp minus source.ts_ms; kafkaToConsumer and consumerToEffect use consumer-side timestamps. All clocks run on one host, so skew is small but not zero; negative values are shown, never clipped."
+    },
+    "trace": [
+      {
+        "label": "event-7 (applied twice)",
+        "eventId": "0c4f9a1e-7b2d-4c5a-9d3e-000000015000",
+        "notes": "Both concurrent deliveries passed the inbox check.",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T10:00:15.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": "2026-12-01T10:00:15.000Z",
+            "source": "PostgreSQL row timestamp",
+            "note": ""
+          },
+          {
+            "stage": "cdc_captured",
+            "at": "2026-12-01T10:00:15.038Z",
+            "source": "Debezium source.ts_ms",
+            "note": ""
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T10:00:15.046Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "consumer_received",
+            "at": "2026-12-01T10:00:15.071Z",
+            "source": "consumer log line",
+            "note": ""
+          },
+          {
+            "stage": "inbox_tx",
+            "at": "2026-12-01T10:00:15.078Z",
+            "source": "inbox_events.received_at",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T10:00:15.084Z",
+            "source": "inbox_events.processed_at",
+            "note": ""
+          },
+          {
+            "stage": "offset_ack",
+            "at": "2026-12-01T10:00:15.091Z",
+            "source": "consumer log line",
+            "note": ""
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": "2026-12-01T10:00:15.140Z",
+            "source": "counter delta",
+            "note": "1 duplicate delivery rejected by the inbox primary key"
+          }
+        ]
+      }
+    ],
+    "components": [],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "EFFECT_COUNT",
+        "expected": "100 business effects",
+        "observed": "101 business effects"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": []
+  }
+}

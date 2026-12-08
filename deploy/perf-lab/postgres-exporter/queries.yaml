@@ -112,3 +112,77 @@ pg_groupevent_invariants:
     - duplicate_active_registrations:
         usage: "GAUGE"
         description: "Participants with more than one active registration for one event; must be 0"
+
+# ---- Event-driven lab (deploy/event-driven): logical replication slots and the domain outbox -------------------
+# Replication slots are cluster-wide, so any database connection sees them. A slot that nobody reads makes
+# PostgreSQL keep its WAL: retained_bytes grows, safe_wal_size shrinks towards max_slot_wal_keep_size (2 GB),
+# and at 0 the slot is invalidated (wal_status = 'lost') and its position is gone.
+pg_cdc_slot:
+  query: |
+    SELECT slot_name,
+           coalesce(database, '') AS database,
+           coalesce(wal_status, 'none') AS wal_status,
+           active::int::float8 AS active,
+           coalesce(pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn), 0)::float8 AS lag_bytes,
+           coalesce(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn), 0)::float8 AS retained_bytes,
+           coalesce(safe_wal_size, -1)::float8 AS safe_wal_size_bytes
+      FROM pg_replication_slots
+     WHERE slot_type = 'logical'
+  master: true
+  metrics:
+    - slot_name:
+        usage: "LABEL"
+        description: "Replication slot name (dbz_cache_slot, dbz_outbox_slot)"
+    - database:
+        usage: "LABEL"
+        description: "Database the slot decodes"
+    - wal_status:
+        usage: "LABEL"
+        description: "reserved, extended, unreserved, lost, or none"
+    - active:
+        usage: "GAUGE"
+        description: "1 when a connector is connected to the slot"
+    - lag_bytes:
+        usage: "GAUGE"
+        description: "Current WAL position minus the position the consumer confirmed (confirmed_flush_lsn)"
+    - retained_bytes:
+        usage: "GAUGE"
+        description: "WAL kept for the slot: current WAL position minus restart_lsn"
+    - safe_wal_size_bytes:
+        usage: "GAUGE"
+        description: "WAL that can still be written before the slot is invalidated (max_slot_wal_keep_size); -1 = no limit"
+
+# The current WAL write position as a monotonic byte count: rate() of it is the WAL growth per second.
+pg_cdc_wal:
+  query: |
+    SELECT pg_wal_lsn_diff(pg_current_wal_lsn(), '0/0')::float8 AS lsn_bytes
+  master: true
+  metrics:
+    - lsn_bytes:
+        usage: "COUNTER"
+        description: "Current WAL write position in bytes since LSN 0/0"
+
+# Domain outbox backlog. The table is created by Flyway V5; until it exists the query returns table_exists = 0
+# and zeros. The table is only named inside query_to_xml() strings, which PostgreSQL parses when it runs them,
+# so the query itself is valid whether or not the table exists (the CASE keeps them from running).
+pg_domain_outbox:
+  query: |
+    SELECT t.present::float8 AS table_exists,
+           CASE WHEN t.present = 1
+                THEN (xpath('/row/c/text()', query_to_xml('SELECT count(*) AS c FROM public.registration_domain_outbox', false, true, '')))[1]::text::float8
+                ELSE 0 END AS rows,
+           CASE WHEN t.present = 1
+                THEN (xpath('/row/c/text()', query_to_xml('SELECT coalesce(extract(epoch FROM now() - min(created_at)), 0) AS c FROM public.registration_domain_outbox', false, true, '')))[1]::text::float8
+                ELSE 0 END AS oldest_age_seconds
+      FROM (SELECT (to_regclass('public.registration_domain_outbox') IS NOT NULL)::int AS present) t
+  master: true
+  metrics:
+    - table_exists:
+        usage: "GAUGE"
+        description: "1 when registration_domain_outbox exists (Flyway V5 applied)"
+    - rows:
+        usage: "GAUGE"
+        description: "Rows currently in registration_domain_outbox (retention keeps about 24 h)"
+    - oldest_age_seconds:
+        usage: "GAUGE"
+        description: "Age in seconds of the oldest row in registration_domain_outbox; 0 when empty"

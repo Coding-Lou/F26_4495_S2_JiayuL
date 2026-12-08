@@ -1,0 +1,19 @@
+section,name,value,detail
+run,runId,20261201-113720-e04-310f,
+run,scenario,E04 Duplicate event delivery,
+run,status,PASS,
+run,startedAt,2026-12-01T19:37:20.018Z,
+run,durationMs,16032,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,expectedLogicalEvents,23,
+kpi,physicalKafkaRecords,833,
+kpi,uniqueLogicalEvents,23,
+kpi,inboxRows,23,
+kpi,businessEffects,23,
+kpi,duplicateDeliveries,810,
+kpi,dltRecords,0,
+invariant,ONE_INBOX_ROW_PER_EVENT,PASS,1 for each sequential event | D=10: 1 row(s); D=100: 1 row(s); D=500: 1 row(s) | PostgreSQL notification_db (read-only role perf_ro)
+invariant,ONE_EFFECT_PER_EVENT,PASS,"1 projection (CONFIRMED, version 1), 1 intent | D=10: intents 1, projection rows 1 (CONFIRMED v1); D=100: intents 1, projection rows 1 (CONFIRMED v1); D=500: intents 1, projection rows 1 (CONFIRMED v1) | PostgreSQL notification_db (read-only role perf_ro)"
+invariant,DUPLICATE_COUNTER_EQUALS_PHYSICAL,PASS,"duplicate delta = D and Kafka copies = D + 1 | D=10: duplicate +10, processed +1, Kafka copies 11; D=100: duplicate +100, processed +1, Kafka copies 101; D=500: duplicate +500, processed +1, Kafka copies 501 | notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,BURST_EXACTLY_ONCE,PASS,"inbox = intents = projections = distinct events; duplicate delta = copies | 20 events, 200 copies: inbox 20 (20 distinct), intents 20, projections 20, duplicate +200, processed +20 | PostgreSQL notification_db (read-only role perf_ro); notification-service lab endpoint (own counters)"
+invariant,NO_FAILURES,PASS,"failed and dlt deltas = 0 | failed +0, dlt +0, invalid +0 | notification-service lab endpoint (own counters)"

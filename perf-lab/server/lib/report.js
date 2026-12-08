@@ -4,8 +4,10 @@
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 import { renderCacheReport } from "./report-cache.js";
+import { renderEventsReport } from "./report-events.js";
 
 export function renderReport(result) {
+  if (result?.kind === "events") return renderEventsReport(result);
   if (result?.cache) return renderCacheReport(result);
   const data = JSON.stringify(result).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
   const title = `${result.scenario?.id ?? ""} ${result.scenario?.title ?? ""} (${result.runId})`;

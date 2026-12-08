@@ -38,6 +38,19 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
                               @Param("participantSubject") String participantSubject,
                               @Param("now") Instant now);
 
+    /**
+     * The id of the CONFIRMED registration of one participant for one event, locked until the end of
+     * the transaction (FOR UPDATE), so the cancellation that follows in the same transaction acts on
+     * exactly this row. Used only to name the aggregate of the domain event; must run inside a transaction.
+     */
+    @Query(value = """
+        SELECT id FROM event_registrations
+        WHERE event_id = :eventId AND participant_subject = :participantSubject AND status = 'CONFIRMED'
+        FOR UPDATE
+        """, nativeQuery = true)
+    Optional<UUID> lockConfirmedRegistrationId(@Param("eventId") UUID eventId,
+                                               @Param("participantSubject") String participantSubject);
+
     // "My registrations": one join query plus one count query per page, never a query per row.
     // The participant is always the token subject, supplied by the service. The order is part of
     // each query (the Pageable must be unsorted); it ends in the registration id so it is total.

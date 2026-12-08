@@ -1,0 +1,22 @@
+section,name,value,detail
+run,runId,20261201-143141-e18-f0f3,
+run,scenario,E18 Trigger overhead and amplification,
+run,status,PASS,
+run,startedAt,2026-12-01T22:31:41.847Z,
+run,durationMs,516145,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,httpAccepted,100,
+kpi,confirmedRegistrations,100,
+kpi,expectedLogicalEvents,100,
+kpi,committedOutboxRows,100,
+kpi,physicalKafkaRecords,100,
+kpi,cdcCapturedEvents,140,
+kpi,fenceAdvancements,40,
+http.byStatus,202,100,
+invariant,SEAT_CHANGES_DO_NOT_ADVANCE_REVISION,PASS,"revision unchanged; every change record has before.revision = after.revision and a changed seats_taken; scratch TRIGGERS and FULL revision delta 0 | revision 1 -> 1 after 100 registrations; 100 change records, 100 with a before image, 100 with revision unchanged, 100 with seats changed; scratch: revision delta 0 in every TRIGGERS/FULL run | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,NO_UNNECESSARY_INVALIDATION,PASS,"no cache outbox row, consumer applied delta 0, irrelevant delta = N, fence unchanged | cache outbox rows 1 -> 1; consumer applied +0, noop +0, irrelevant +100 (N 100); fence 1 -> 1; consumer caught up: true | PostgreSQL (read-only role perf_ro); activity-service lab state and application meters (per-replica before/after delta); Replica lab state endpoint (L1, L2, fence)"
+invariant,METADATA_CHANGE_INVALIDATES_ONCE,PASS,"40 updates: revision +40, 40 cache outbox rows, 40 change records, consumer applied +40 | revision +40, cache outbox +40, change records 40, applied +40, irrelevant +0, fence/L1 converged true; scratch: one revision and one outbox row per update | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); activity-service lab state and application meters (per-replica before/after delta)"
+invariant,OUTBOX_EVENT_FOR_EVERY_COMMIT,PASS,"outbox rows = confirmed = 100 | accepted 100, confirmed 100, seats_taken 100, domain outbox rows 100 (before 0), duplicate active 0 | PostgreSQL (read-only role perf_ro)"
+invariant,AMPLIFICATION_MEASURED,PASS,"records per registration and WAL bytes per registration (idle baseline subtracted) | 1 change record(s) per registration; 19155 WAL bytes per registration (whole window 1916088 B in 26.9 s, idle 22 B/s); per metadata update 1985.6 B and 1 record(s) | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)"
+invariant,OVERHEAD_MEASURED,PASS,every variant returned its sample in every round | registration:BARE n 800; registration:OUTBOX n 800; registration:TRIGGERS n 800; registration:FULL n 800; metadata:BARE n 800; metadata:TRIGGERS n 800; metadata:FULL n 800 | activity-service lab endpoint (scratch schema)
+invariant,PRODUCTION_UNTOUCHED,PASS,"group_events keeps REPLICA IDENTITY FULL and its enabled triggers; the scratch schema is gone | before: identity f, triggers 2; after: identity f, triggers 2, scratch schema dropped | PostgreSQL (read-only role perf_ro)"

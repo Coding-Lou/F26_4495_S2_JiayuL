@@ -1,0 +1,458 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-113819-e11-9b8e",
+  "scenario": {
+    "id": "E11",
+    "key": "cross-instance-invalidation",
+    "title": "Cross-instance invalidation"
+  },
+  "startedAt": "2026-12-01T19:38:19.381Z",
+  "endedAt": "2026-12-01T19:38:26.252Z",
+  "durationMs": 6871,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        4.35,
+        4.54,
+        8.43
+      ],
+      "atEnd": [
+        4.29,
+        4.52,
+        8.38
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "repeats": 3,
+    "healBoundSec": 12,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E11",
+    "pipelines": [
+      "cdc-cache"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "redis",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 3,
+      "fenceAdvancements": 3,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": {
+        "n": 6,
+        "p50": 92,
+        "p95": 158,
+        "p99": 158,
+        "max": 158
+      },
+      "semantics": "endToEnd = per replica: the lab's first observation of the fence at the revision AND that replica's L1 invalidated (poll time corrected by the measured clock offset -1 ms +-0) minus the statement clock of the UPDATE; one sample per replica per change. Poll granularity about 25-60 ms. The phase-2 heal time is measured with the lab clock only (from just before the commit request to the first poll showing the victim's L1 invalidated; includes the request time)."
+    },
+    "trace": [
+      {
+        "label": "change-1",
+        "eventId": "f74906fd-5605-47e8-bfba-980f9d679f11",
+        "notes": "handled by replica-1",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T19:38:21.129Z",
+            "source": "PostgreSQL clock_timestamp()",
+            "note": ""
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T19:38:21.286Z",
+            "source": "Redis fence poll, server-clock corrected",
+            "note": ""
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:38:21.286Z",
+            "source": "state endpoint poll, server-clock corrected",
+            "note": "",
+            "replica": "replica-1"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:38:21.287Z",
+            "source": "state endpoint poll, server-clock corrected",
+            "note": "",
+            "replica": "replica-2"
+          }
+        ]
+      },
+      {
+        "label": "phase-2 dropped Pub/Sub",
+        "eventId": "f74906fd-5605-47e8-bfba-980f9d679f11",
+        "notes": "victim replica-2",
+        "stages": [
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:38:26.188Z",
+            "source": "state endpoint poll (lab clock)",
+            "note": "healed 2412 ms after the commit request; sweep processed 1",
+            "replica": "replica-2"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:19.408Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:19.408Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:20.798Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:38:20.798Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "propagationMs",
+        "unit": "ms",
+        "points": [
+          [
+            "2026-12-01T19:38:21.129Z",
+            158,
+            "replica-1"
+          ],
+          [
+            "2026-12-01T19:38:21.129Z",
+            158,
+            "replica-2"
+          ],
+          [
+            "2026-12-01T19:38:21.295Z",
+            92,
+            "replica-1"
+          ],
+          [
+            "2026-12-01T19:38:21.295Z",
+            92,
+            "replica-2"
+          ],
+          [
+            "2026-12-01T19:38:21.413Z",
+            67,
+            "replica-1"
+          ],
+          [
+            "2026-12-01T19:38:21.413Z",
+            67,
+            "replica-2"
+          ]
+        ],
+        "source": "lab poll minus statement clock"
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "APPLIED",
+        "expected": "3 on exactly one replica",
+        "observed": "{\"replica-1\":3,\"replica-2\":0}"
+      },
+      {
+        "id": "PUBSUB",
+        "expected": ">= 3 on each replica",
+        "observed": "{\"replica-1\":3,\"replica-2\":3}"
+      },
+      {
+        "id": "HEAL",
+        "expected": "within 12 s",
+        "observed": "2412 ms (sweep processed 1, dropped by lab 1, stale observed true)"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.35, 4.54, 8.43; at the end: 4.29, 4.52, 8.38.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E11 cross instance",
+      "id": "f74906fd-5605-47e8-bfba-980f9d679f11",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "ONE_CONSUMER_APPLIES",
+      "name": "Exactly one replica applies each record",
+      "expected": "applied delta 3 on one replica, 0 on the other",
+      "observed": "{\"replica-1\":3,\"replica-2\":0}",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:38:26.188Z"
+    },
+    {
+      "id": "BOTH_L1_INVALIDATED",
+      "name": "Both replicas' L1 were invalidated",
+      "expected": "every change observed on both replicas",
+      "observed": "3/3 changes on 2 replicas",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T19:38:26.188Z"
+    },
+    {
+      "id": "PUBSUB_REACHED_BOTH",
+      "name": "Pub/Sub delivered to both replicas",
+      "expected": "pubsub processed delta >= 3 on each replica",
+      "observed": "{\"replica-1\":3,\"replica-2\":3}",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:38:26.188Z"
+    },
+    {
+      "id": "DROPPED_MESSAGE_MISSED",
+      "name": "The dropped replica really missed the message",
+      "expected": "dropped-by-lab >= 1 on the victim",
+      "observed": "replica-2: dropped by lab 1, pubsub processed 0",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:38:26.188Z"
+    },
+    {
+      "id": "SWEEP_HEALS",
+      "name": "The anti-entropy sweep healed the victim within its bound",
+      "expected": "victim L1 invalidated within 12 s; reconcile processed >= 1",
+      "observed": "healed after 2412 ms; reconcile processed 1",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence); activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:38:26.188Z"
+    },
+    {
+      "id": "STALENESS_OBSERVED",
+      "name": "The victim served a stale L1 for a bounded time",
+      "expected": "stale entry observed, then healed",
+      "observed": "stale observed at 2308 ms; healed 2412 ms",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T19:38:26.188Z"
+    }
+  ],
+  "kpis": {
+    "cdcCapturedEvents": 3,
+    "fenceAdvancements": 3
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T19:38:21.289Z",
+      "tMs": 1908,
+      "label": "change 1: revision 2; per-replica L1 propagation {\"replica-1\":158,\"replica-2\":158} ms"
+    },
+    {
+      "at": "2026-12-01T19:38:21.390Z",
+      "tMs": 2009,
+      "label": "change 2: revision 3; per-replica L1 propagation {\"replica-1\":92,\"replica-2\":92} ms"
+    },
+    {
+      "at": "2026-12-01T19:38:21.482Z",
+      "tMs": 2101,
+      "label": "change 3: revision 4; per-replica L1 propagation {\"replica-1\":67,\"replica-2\":67} ms"
+    },
+    {
+      "at": "2026-12-01T19:38:24.875Z",
+      "tMs": 5494,
+      "label": "phase 2: replica-2 stale observed; healed after 2412 ms"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.35, 4.54, 8.43; at the end: 4.29, 4.52, 8.38.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796153894381,
+    "to": 1796153921252
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "The partition of an event key is fixed, so the same replica consumes every record of the event; the victim of phase 2 is the OTHER replica (the one whose own consumer did not receive the record), otherwise the replica would invalidate itself directly and nothing would be missed. A consumer-group rebalance during the run would change the assignment and is reported as a failed ONE_CONSUMER_APPLIES.",
+    "Pub/Sub loss is SIMULATED at the victim's subscriber (lab switch); Redis and the consumer are untouched."
+  ],
+  "measurementGaps": [],
+  "summary": "applied {\"replica-1\":3,\"replica-2\":0}; L1 propagation p50 92 ms, max 158 ms; dropped-Pub/Sub victim healed after 2412 ms",
+  "log": [
+    {
+      "t": 27,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 6 ms)"
+    },
+    {
+      "t": 27,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 16 ms)"
+    },
+    {
+      "t": 27,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 27,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1417,
+      "level": "info",
+      "message": "streaming preflight (cache-cdc): streaming (attempt 1)"
+    },
+    {
+      "t": 1439,
+      "level": "info",
+      "message": "run 20261201-113819-e11-9b8e (E11 Cross-instance invalidation); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-0)"
+    },
+    {
+      "t": 1563,
+      "level": "info",
+      "message": "event \"E11 cross instance\" created (capacity 50)"
+    },
+    {
+      "t": 1908,
+      "level": "info",
+      "message": "change 1: revision 2; per-replica L1 propagation {\"replica-1\":158,\"replica-2\":158} ms"
+    },
+    {
+      "t": 2009,
+      "level": "info",
+      "message": "change 2: revision 3; per-replica L1 propagation {\"replica-1\":92,\"replica-2\":92} ms"
+    },
+    {
+      "t": 2101,
+      "level": "info",
+      "message": "change 3: revision 4; per-replica L1 propagation {\"replica-1\":67,\"replica-2\":67} ms"
+    },
+    {
+      "t": 5494,
+      "level": "info",
+      "message": "phase 2: replica-2 stale observed; healed after 2412 ms"
+    }
+  ]
+}

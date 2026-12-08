@@ -1,0 +1,19 @@
+section,name,value,detail
+run,runId,20261201-120831-e05-6763,
+run,scenario,E05 Consumer crash before commit,
+run,status,PASS,
+run,startedAt,2026-12-01T20:08:31.938Z,
+run,durationMs,17680,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,expectedLogicalEvents,2,
+kpi,inboxRows,2,
+kpi,businessEffects,2,
+kpi,duplicateDeliveries,0,
+kpi,dltRecords,0,
+kpi,recoverySeconds,7,
+invariant,CONSUMER_CRASHED,PASS,"exit code 137 observed (docker events die or inspect) and the restart count +1 | die events [137]; inspect at detection: restarting exit 137; restart count 1 -> 2 | Docker daemon (docker events, docker inspect), notification-service lab endpoint"
+invariant,NO_EFFECT_BEFORE_REDELIVERY,PASS,"inbox 0, intents 0, projections 0 in every read taken while the consumer was down | first read after the crash was observed: container running, endpoint unreachable, inbox 0, intents 0, projections 0 | PostgreSQL notification_db (read-only role perf_ro)"
+invariant,EVENT_RECOVERABLE,PASS,consumer group lag >= 1 while the consumer was down (the offset was not committed) | lag while down 1 (read 4.7 s after the crash was observed) | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)
+invariant,EXACTLY_ONE_EFFECT_AFTER_RESTART,PASS,"inbox 1, intent 1, projection 1 (CONFIRMED v1); the restarted process counted processed 1 and duplicate 0 | inbox 1, intents 1 (1 distinct), projections 1; counters {""processed"":1,""duplicate"":0,""failed"":0,""dlt"":0,""invalid"":0} | PostgreSQL notification_db (read-only role perf_ro); notification-service lab endpoint (own counters)"
+invariant,RECOVERY_TIME_MEASURED,PASS,"a number from two Docker-VM-clock sources | 7.00 s (crash docker events (die, exitCode 137)); container restarted 0.0 s after the crash; endpoint answered 4.7 s; ready 6.0 s | inbox_events.processed_at, docker events"
+invariant,PROCESSING_CONTINUES,PASS,"the next valid event gets exactly one inbox row and one intent | inbox row present, intents 1 | PostgreSQL notification_db (read-only role perf_ro)"

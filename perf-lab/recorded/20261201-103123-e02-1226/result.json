@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-103123-e02-1226",
+  "scenario": {
+    "id": "E02",
+    "key": "rollback-transaction",
+    "title": "Rolled-back transaction publishes nothing"
+  },
+  "startedAt": "2026-12-01T18:31:23.382Z",
+  "endedAt": "2026-12-01T18:31:33.495Z",
+  "durationMs": 10113,
+  "status": "BLOCKED",
+  "verdict": null,
+  "blocked": {
+    "reason": "required service(s) not reachable: postgres. Start the lab stack (scripts/perf-lab-up.sh)."
+  },
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": null,
+      "image": {
+        "id": "sha256:041315c3a2c3",
+        "created": "2026-12-01T18:24:07.107972466Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    }
+  },
+  "config": {
+    "windowSec": 20,
+    "holdMs": 2500,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E02",
+    "pipelines": [
+      "cdc-cache",
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency was measured in this experiment"
+    },
+    "trace": [],
+    "components": [],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "The clock offset between the lab host and the activity-service JVM could not be measured; latencies that need it are reported as not measured."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [],
+  "kpis": {},
+  "timeline": [],
+  "observations": [
+    "The clock offset between the lab host and the activity-service JVM could not be measured; latencies that need it are reported as not measured."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796149878382,
+    "to": 1796149908495
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "The observation is bounded by `windowSec`: nothing appearing within it is evidence, not a proof that nothing could ever appear. The control commit shares the same stream (same connector, same topic) as the rolled-back change.",
+    "The rolled-back transaction and the control commit both use revision 2 for the same event (the rollback restores revision 1), so they are told apart by their number of records (exactly one) and by the absence of any outbox, registration or downstream trace of the rollback."
+  ],
+  "measurementGaps": [],
+  "summary": "BLOCKED: required service(s) not reachable: postgres. Start the lab stack (scripts/perf-lab-up.sh).",
+  "log": [
+    {
+      "t": 10112,
+      "level": "warn",
+      "message": "BLOCKED: required service(s) not reachable: postgres. Start the lab stack (scripts/perf-lab-up.sh)."
+    }
+  ]
+}

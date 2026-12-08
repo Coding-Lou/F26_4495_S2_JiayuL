@@ -1,0 +1,25 @@
+section,name,value,detail
+run,runId,20261201-114118-e03-d46e,
+run,scenario,E03 Atomic outbox delivery,
+run,status,PASS,
+run,startedAt,2026-12-01T19:41:18.229Z,
+run,durationMs,15835,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,httpAccepted,20,
+kpi,redisAdmitted,20,
+kpi,confirmedRegistrations,20,
+kpi,expectedLogicalEvents,20,
+kpi,committedOutboxRows,20,
+kpi,physicalKafkaRecords,20,
+kpi,uniqueLogicalEvents,20,
+kpi,inboxRows,20,
+kpi,businessEffects,20,
+kpi,duplicateDeliveries,0,
+kpi,missingEvents,0,
+http.byStatus,202,20,
+invariant,ALL_CONFIRMED,PASS,"20 confirmed | accepted 20, confirmed 20 | PostgreSQL (read-only role perf_ro)"
+invariant,NO_OVERSELL,PASS,"confirmed <= 30, 0 duplicate active | confirmed 20, seats_taken 20, duplicate active 0 | PostgreSQL (read-only role perf_ro)"
+invariant,OUTBOX_EVENT_FOR_EVERY_COMMIT,PASS,"20 RegistrationConfirmed rows | 20 confirmed rows (20 rows in total), 20 distinct registrations | PostgreSQL (read-only role perf_ro)"
+invariant,KAFKA_UNIQUE_EVENTS,PASS,20 unique logical event ids | 20 unique ids in 20 physical record(s) (0 duplicate deliveries) | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)
+invariant,INBOX_AND_EFFECTS,PASS,"inbox 20, intents 20, projection 20 | inbox 20, intents 20 (20 distinct), projection 20 | PostgreSQL notification_db (read-only role perf_ro)"
+invariant,ID_SET_EQUALITY,PASS,"outbox ids = Kafka ids = inbox ids | outbox 20, Kafka 20, inbox 20; 0 id(s) missing from a later hop | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)"

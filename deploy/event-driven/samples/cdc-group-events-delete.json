@@ -1,0 +1,42 @@
+{
+  "key": {
+    "id": "a27ae8ce-a6d6-4fb8-bade-05aa95c5eb31"
+  },
+  "value": {
+    "before": {
+      "id": "a27ae8ce-a6d6-4fb8-bade-05aa95c5eb31",
+      "capacity": 5,
+      "status": "OPEN",
+      "updated_at": "2026-12-01T07:19:27.447523Z",
+      "seats_taken": 1,
+      "revision": 2
+    },
+    "after": null,
+    "source": {
+      "version": "3.5.2.Final",
+      "connector": "postgresql",
+      "name": "otc",
+      "ts_ms": 1796109571460,
+      "snapshot": "false",
+      "db": "activity_db",
+      "sequence": "[\"92867440\",\"92867504\"]",
+      "ts_us": 1796109571460800,
+      "ts_ns": 1796109571460800000,
+      "schema": "public",
+      "table": "group_events",
+      "txId": 5355,
+      "lsn": 92867504,
+      "xmin": null,
+      "origin": null,
+      "origin_lsn": null
+    },
+    "transaction": null,
+    "op": "d",
+    "ts_ms": 1796109571529,
+    "ts_us": 1796109571529461,
+    "ts_ns": 1796109571529461887
+  },
+  "partition": "1",
+  "offset": "76",
+  "timestamp": "1796109571596"
+}

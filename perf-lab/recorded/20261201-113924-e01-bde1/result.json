@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-113924-e01-bde1",
+  "scenario": {
+    "id": "E01",
+    "key": "cdc-smoke",
+    "title": "End-to-end CDC smoke"
+  },
+  "startedAt": "2026-12-01T19:39:24.901Z",
+  "endedAt": "2026-12-01T19:39:37.620Z",
+  "durationMs": 12719,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        4.31,
+        4.43,
+        8.08
+      ],
+      "atEnd": [
+        4.44,
+        4.45,
+        8.04
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "repeats": 5,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E01",
+    "pipelines": [
+      "cdc-cache"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "redis",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": 5,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 5,
+      "fenceAdvancements": 5,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": {
+        "n": 5,
+        "p50": 47,
+        "p95": 103,
+        "p99": 103,
+        "max": 103
+      },
+      "cdcToKafka": {
+        "n": 5,
+        "p50": 56,
+        "p95": 94,
+        "p99": 94,
+        "max": 94
+      },
+      "kafkaToConsumer": {
+        "n": 5,
+        "p50": 8,
+        "p95": 11,
+        "p99": 11,
+        "max": 11
+      },
+      "consumerToEffect": null,
+      "commitToFence": {
+        "n": 5,
+        "p50": 111,
+        "p95": 188,
+        "p99": 188,
+        "max": 188
+      },
+      "endToEnd": {
+        "n": 5,
+        "p50": 121,
+        "p95": 206.5,
+        "p99": 206.5,
+        "max": 206.5
+      },
+      "semantics": "commitToCdc = Debezium envelope ts_ms - source.ts_ms (connector processing time after the commit timestamp); cdcToKafka = Kafka record timestamp - envelope ts_ms; kafkaToConsumer = (application timer commit_to_received) - (record timestamp - source.ts_ms), only for isolated single-sample timers; commitToFence = application timer commit_to_fence (consumer JVM clock at fence advance - source.ts_ms), isolated single samples only; endToEnd = the time the LAB first observed the Redis fence at the revision AND both replicas' L1 invalidated (lab-host poll time corrected by the measured clock offset -1 ms +-0) minus the statement clock of the UPDATE (a lower bound of the commit, error well under a millisecond for an autocommit statement). Polling granularity about 25-60 ms. source.ts_ms minus the statement clock was 0..4 ms (a sanity check of the clock alignment)."
+    },
+    "trace": [
+      {
+        "label": "change-1",
+        "eventId": "0a546c44-f42e-4931-98e1-b919c04c206c",
+        "notes": "revision 2; handled by replica-1",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T19:39:27.697Z",
+            "source": "PostgreSQL clock_timestamp() of the UPDATE (lower bound of the commit)",
+            "note": "afterCommit 2026-12-01T19:39:27.699Z"
+          },
+          {
+            "stage": "outbox_row",
+            "at": null,
+            "source": "unavailable",
+            "note": "the CDC path reads the WAL of group_events; no outbox row is involved"
+          },
+          {
+            "stage": "cdc_captured",
+            "at": "2026-12-01T19:39:27.800Z",
+            "source": "Debezium envelope ts_ms (connector processing time)",
+            "note": "source.ts_ms (commit) 2026-12-01T19:39:27.699Z"
+          },
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T19:39:27.844Z",
+            "source": "Kafka record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "consumer_received",
+            "at": "2026-12-01T19:39:27.854Z",
+            "source": "derived: source.ts_ms + application timer commit_to_received (isolated sample)",
+            "note": ""
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T19:39:27.875Z",
+            "source": "Redis fence poll (lab state endpoint), server-clock corrected",
+            "note": ""
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:39:27.875Z",
+            "source": "state endpoint poll, server-clock corrected",
+            "note": "",
+            "replica": "replica-1"
+          },
+          {
+            "stage": "l1_invalidated",
+            "at": "2026-12-01T19:39:27.875Z",
+            "source": "state endpoint poll, server-clock corrected",
+            "note": "",
+            "replica": "replica-2"
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:39:24.919Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:39:24.919Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:39:26.237Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T19:39:26.237Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "commitToKafkaMs",
+        "unit": "ms",
+        "points": [
+          [
+            "2026-12-01T19:39:27.844Z",
+            145
+          ],
+          [
+            "2026-12-01T19:39:29.056Z",
+            179
+          ],
+          [
+            "2026-12-01T19:39:30.168Z",
+            54
+          ],
+          [
+            "2026-12-01T19:39:31.283Z",
+            103
+          ],
+          [
+            "2026-12-01T19:39:32.394Z",
+            100
+          ]
+        ],
+        "source": "Kafka record timestamp - source.ts_ms"
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "DB_REVISION",
+        "expected": "6",
+        "observed": "6"
+      },
+      {
+        "id": "KAFKA_RECORDS",
+        "expected": "5 update records with revisions 2..6",
+        "observed": "5 distinct revisions >= 2, 5 physical records"
+      },
+      {
+        "id": "CONSUMED_ONCE",
+        "expected": "applied delta 5 on exactly one replica",
+        "observed": "[[\"replica-1\",5],[\"replica-2\",0]]"
+      },
+      {
+        "id": "FENCE",
+        "expected": "6",
+        "observed": "6"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.31, 4.43, 8.08; at the end: 4.44, 4.45, 8.04.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E01 cdc smoke",
+      "id": "0a546c44-f42e-4931-98e1-b919c04c206c",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "DB_REVISION_ADVANCED",
+      "name": "PostgreSQL revision advanced once per change",
+      "expected": "revision 6",
+      "observed": "revision 6; 5 change(s) committed",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T19:39:37.552Z"
+    },
+    {
+      "id": "DEBEZIUM_OBSERVED",
+      "name": "Debezium published every change",
+      "expected": "one Kafka record per revision 2..6",
+      "observed": "revisions on otc.public.group_events: 2, 3, 4, 5, 6; 5 physical record(s); partition 2 (murmur2 of the key)",
+      "result": "PASS",
+      "source": "Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T19:39:37.552Z"
+    },
+    {
+      "id": "CONSUMED_ONCE",
+      "name": "The consumer group applied each change exactly once",
+      "expected": "sum of applied deltas 5, one replica",
+      "observed": "applied by replica: replica-1 +5, replica-2 +0",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:39:37.552Z"
+    },
+    {
+      "id": "FENCE_ADVANCED",
+      "name": "The Redis fence reached every revision",
+      "expected": "L2 fence 6; observed after each change",
+      "observed": "final fence 6; observed 5/5",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T19:39:37.552Z"
+    },
+    {
+      "id": "BOTH_L1_INVALIDATED",
+      "name": "Both replicas' L1 were invalidated",
+      "expected": "every change observed on both replicas",
+      "observed": "5/5 changes observed on 2 replicas",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T19:39:37.552Z"
+    },
+    {
+      "id": "NO_CONSUMER_ERRORS",
+      "name": "No record was dead-lettered or invalid",
+      "expected": "0",
+      "observed": "0 dead-lettered or invalid record(s) during the run",
+      "result": "PASS",
+      "source": "activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T19:39:37.552Z"
+    },
+    {
+      "id": "BOUNDED_CONVERGENCE",
+      "name": "Every change converged within the 20 s bound",
+      "expected": "no timeout",
+      "observed": "5/5 converged; slowest 203 ms",
+      "result": "PASS",
+      "source": "Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T19:39:37.552Z"
+    }
+  ],
+  "kpis": {
+    "physicalKafkaRecords": 5,
+    "cdcCapturedEvents": 5,
+    "fenceAdvancements": 5
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T19:39:27.658Z",
+      "tMs": 2757,
+      "label": "event 0a546c44-f42e-4931-98e1-b919c04c206c created and warm in both replicas; PostgreSQL revision 1; Kafka start offsets {\"0\":106,\"1\":177,\"2\":155}"
+    },
+    {
+      "at": "2026-12-01T19:39:28.815Z",
+      "tMs": 3914,
+      "label": "change 1: committed revision 2; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    },
+    {
+      "at": "2026-12-01T19:39:30.050Z",
+      "tMs": 5149,
+      "label": "change 2: committed revision 3; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    },
+    {
+      "at": "2026-12-01T19:39:31.142Z",
+      "tMs": 6241,
+      "label": "change 3: committed revision 4; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    },
+    {
+      "at": "2026-12-01T19:39:32.254Z",
+      "tMs": 7353,
+      "label": "change 4: committed revision 5; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    },
+    {
+      "at": "2026-12-01T19:39:33.349Z",
+      "tMs": 8448,
+      "label": "change 5: committed revision 6; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.31, 4.43, 8.08; at the end: 4.44, 4.45, 8.04.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796153959901,
+    "to": 1796153992620
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "Timestamp semantics: source.ts_ms is the commit timestamp reported by the PostgreSQL decoder; ts_ms is the connector clock when it processed the record; the Kafka record timestamp is the producer's create time (Kafka Connect). The two application timers (otc.cdc.latency.commit_to_received / commit_to_fence) subtract source.ts_ms from the consumer JVM clock. They are used only when exactly one sample was added during the change (an isolated sample); otherwise the value is reported as not measured."
+  ],
+  "measurementGaps": [],
+  "summary": "5/5 changes: end-to-end p50 121 ms, max 206.5 ms; commit-to-Kafka p50 103 ms",
+  "log": [
+    {
+      "t": 18,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 2 ms)"
+    },
+    {
+      "t": 18,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 10 ms)"
+    },
+    {
+      "t": 18,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 18,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1336,
+      "level": "info",
+      "message": "streaming preflight (cache-cdc): streaming (attempt 1)"
+    },
+    {
+      "t": 1359,
+      "level": "info",
+      "message": "run 20261201-113924-e01-bde1 (E01 End-to-end CDC smoke); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-0)"
+    },
+    {
+      "t": 1546,
+      "level": "info",
+      "message": "event \"E01 cdc smoke\" created (capacity 50)"
+    },
+    {
+      "t": 2757,
+      "level": "info",
+      "message": "event 0a546c44-f42e-4931-98e1-b919c04c206c created and warm in both replicas; PostgreSQL revision 1; Kafka start offsets {\"0\":106,\"1\":177,\"2\":155}"
+    },
+    {
+      "t": 3914,
+      "level": "info",
+      "message": "change 1: committed revision 2; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    },
+    {
+      "t": 5149,
+      "level": "info",
+      "message": "change 2: committed revision 3; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    },
+    {
+      "t": 6241,
+      "level": "info",
+      "message": "change 3: committed revision 4; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    },
+    {
+      "t": 7353,
+      "level": "info",
+      "message": "change 4: committed revision 5; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    },
+    {
+      "t": 8448,
+      "level": "info",
+      "message": "change 5: committed revision 6; fence advanced; applied by replica-1 ({\"replica-1\":1,\"replica-2\":0})"
+    }
+  ]
+}

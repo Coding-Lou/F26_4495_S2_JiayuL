@@ -1,0 +1,7 @@
+section,name,value,detail
+run,runId,20261201-105845-e04-f57e,
+run,scenario,E04 Duplicate event delivery,
+run,status,BLOCKED,
+run,startedAt,2026-12-01T18:58:45.566Z,
+run,durationMs,510170,
+run,gitCommit,9d4b42cb3d32,dirty

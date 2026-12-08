@@ -1,0 +1,494 @@
+[
+  {
+    "id": "m11.admit-xadd",
+    "path": "Project/Backend/activity-service/src/main/resources/redis/admit-group-event.lua",
+    "symbol": "admit-group-event.lua (the three writes)",
+    "title": "Admission and enqueue in one Redis script",
+    "start": "redis.call('DECR', KEYS[1])",
+    "mode": "lines",
+    "count": 4
+  },
+  {
+    "id": "m11.listener-onrecord",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/RegistrationEventListener.java",
+    "symbol": "RegistrationEventListener#onRecord",
+    "title": "The notification consumer: parse, process in one transaction, acknowledge last",
+    "start": "@KafkaListener(id = LISTENER_ID,"
+  },
+  {
+    "id": "m11.listener-class-doc",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/RegistrationEventListener.java",
+    "symbol": "RegistrationEventListener (class Javadoc)",
+    "start": "/**",
+    "end": "public class RegistrationEventListener"
+  },
+  {
+    "id": "m11.app-yaml-kafka",
+    "path": "Project/Backend/notification-service/src/main/resources/application.yaml",
+    "symbol": "notification-service application.yaml (spring.kafka)",
+    "title": "Consumer and producer settings of notification-service",
+    "start": "  kafka:",
+    "end": "enable.idempotence: true"
+  },
+  {
+    "id": "m11.app-yaml-notification",
+    "path": "Project/Backend/notification-service/src/main/resources/application.yaml",
+    "symbol": "notification-service application.yaml (notification.*)",
+    "title": "Topic, group, retry and inbox settings",
+    "start": "notification:",
+    "end": "metrics-refresh-interval:"
+  },
+  {
+    "id": "m11.kafka-props-record",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/NotificationProperties.java",
+    "symbol": "NotificationProperties.Kafka",
+    "start": "public record Kafka("
+  },
+  {
+    "id": "m11.error-handler",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/KafkaConsumerConfig.java",
+    "symbol": "KafkaConsumerConfig#registrationErrorHandler",
+    "title": "Retry in place, classify, dead-letter",
+    "start": "DefaultErrorHandler registrationErrorHandler(",
+    "withDoc": true
+  },
+  {
+    "id": "m11.backoffs",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/KafkaConsumerConfig.java",
+    "symbol": "KafkaConsumerConfig#boundedBackOff / #unboundedBackOff",
+    "start": "public static BackOff boundedBackOff(",
+    "mode": "lines",
+    "count": 13
+  },
+  {
+    "id": "m11.producer-factory",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/KafkaConsumerConfig.java",
+    "symbol": "KafkaConsumerConfig#notificationProducerFactory",
+    "start": "ProducerFactory<String, byte[]> notificationProducerFactory(",
+    "withDoc": true
+  },
+  {
+    "id": "m11.dlt-recoverer",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/DltRecoverer.java",
+    "symbol": "DltRecoverer",
+    "title": "Dead-letter publication that fails loudly",
+    "start": "/**",
+    "end": "    private static Throwable rootCause"
+  },
+  {
+    "id": "m11.failure-classifier",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/FailureClassifier.java",
+    "symbol": "FailureClassifier#classify",
+    "start": "public static Kind classify(Throwable failure)"
+  },
+  {
+    "id": "m11.failure-classifier-doc",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/FailureClassifier.java",
+    "symbol": "FailureClassifier (class Javadoc and Kind)",
+    "start": "/**",
+    "end": "        BOUNDED_TRANSIENT",
+    "mode": "until"
+  },
+  {
+    "id": "m11.topic-provisioner-doc",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/config/TopicProvisioner.java",
+    "symbol": "TopicProvisioner (class Javadoc)",
+    "start": "/**",
+    "end": "public class TopicProvisioner"
+  },
+  {
+    "id": "m11.rebalance-metrics",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/ConsumerRebalanceMetrics.java",
+    "symbol": "ConsumerRebalanceMetrics",
+    "mode": "file"
+  },
+  {
+    "id": "m11.create-topics",
+    "path": "deploy/event-driven/kafka/create-topics.sh",
+    "symbol": "create-topics.sh",
+    "title": "The real topics, partitions, retention and replication factor 1",
+    "start": "create() {",
+    "end": "create __debezium-heartbeat.otcob"
+  },
+  {
+    "id": "m11.compose-kafka",
+    "path": "deploy/event-driven/docker-compose.events.yml",
+    "symbol": "docker-compose.events.yml (kafka service)",
+    "title": "One KRaft node: broker and controller, replication factor 1",
+    "start": "  kafka:",
+    "end": "KAFKA_HEAP_OPTS: -Xms256m -Xmx384m"
+  },
+  {
+    "id": "m11.cdc-listener",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+    "symbol": "CdcCacheInvalidationConsumer#onRecord",
+    "title": "The CDC consumer acknowledges only after the effect",
+    "start": "@KafkaListener(id = LISTENER_ID, idIsGroup = false,"
+  },
+  {
+    "id": "m11.cdc-container-factory",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcConsumerConfiguration.java",
+    "symbol": "CdcConsumerConfiguration#cdcKafkaListenerContainerFactory",
+    "start": "@Bean(CONTAINER_FACTORY)"
+  },
+  {
+    "id": "m11.cdc-error-handler",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcConsumerConfiguration.java",
+    "symbol": "CdcConsumerConfiguration#errorHandler",
+    "start": "static DefaultErrorHandler errorHandler("
+  },
+  {
+    "id": "m11.dlt-replay",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/lab/DltReplayService.java",
+    "symbol": "DltReplayService#replay",
+    "title": "Controlled replay of one synthetic dead letter",
+    "start": "public String replay(int partition, long offset)"
+  },
+  {
+    "id": "m11.dlt-replay-doc",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/lab/DltReplayService.java",
+    "symbol": "DltReplayService (class Javadoc)",
+    "start": "/**",
+    "end": "public class DltReplayService"
+  },
+  {
+    "id": "m11.alerts-lag",
+    "path": "deploy/event-driven/prometheus/alerts.yml",
+    "symbol": "alerts.yml (KafkaConsumerLagSustained, DeadLetterRecordsObserved)",
+    "start": "      - alert: KafkaConsumerLagSustained",
+    "end": "series does not exist before it. Lab default: any record"
+  },
+  {
+    "id": "m12.compose-postgres",
+    "path": "deploy/event-driven/docker-compose.events.yml",
+    "symbol": "docker-compose.events.yml (postgres override)",
+    "title": "Logical decoding settings appended to the demo postgres",
+    "start": "  postgres:",
+    "end": "max_slot_wal_keep_size=2GB"
+  },
+  {
+    "id": "m12.compose-overlay-warning",
+    "path": "deploy/event-driven/docker-compose.events.yml",
+    "symbol": "docker-compose.events.yml (header warning)",
+    "title": "Other scripts recreate services without this overlay",
+    "start": "# What it changes in existing services:",
+    "end": "# Run scripts/events-up.sh again afterwards."
+  },
+  {
+    "id": "m12.compose-connect",
+    "path": "deploy/event-driven/docker-compose.events.yml",
+    "symbol": "docker-compose.events.yml (kafka-connect service)",
+    "title": "Kafka Connect with Debezium: internal topics, producer reliability, offset flush",
+    "start": "  kafka-connect:",
+    "end": "OFFSET_FLUSH_INTERVAL_MS"
+  },
+  {
+    "id": "m12.init-cdc-role",
+    "path": "deploy/event-driven/postgres/init-cdc.sql",
+    "symbol": "init-cdc.sql (slots note, CDC role)",
+    "start": "-- Replication slots (dbz_cache_slot, dbz_outbox_slot) are NOT created here",
+    "end": "GRANT SELECT (id, revision, status, seats_taken, capacity, updated_at)"
+  },
+  {
+    "id": "m12.init-cdc-publications",
+    "path": "deploy/event-driven/postgres/init-cdc.sql",
+    "symbol": "init-cdc.sql (replica identity and publications)",
+    "title": "REPLICA IDENTITY FULL and the two publications",
+    "start": "-- 2. group_events: REPLICA IDENTITY FULL",
+    "end": "-- 5. The downstream consumer's database"
+  },
+  {
+    "id": "m12.connector-cache",
+    "path": "deploy/event-driven/connectors/otc-cache-cdc.json",
+    "symbol": "otc-cache-cdc.json (connector config, after the credentials)",
+    "title": "Pipeline A connector: pgoutput, slot, publication, snapshot, heartbeat",
+    "start": "\"plugin.name\": \"pgoutput\"",
+    "end": "\"value.converter.schemas.enable\""
+  },
+  {
+    "id": "m12.connector-outbox",
+    "path": "deploy/event-driven/connectors/otc-domain-outbox.json",
+    "symbol": "otc-domain-outbox.json (connector config, after the credentials)",
+    "start": "\"plugin.name\": \"pgoutput\"",
+    "end": "\"errors.max.retries\""
+  },
+  {
+    "id": "m12.v5-replica-identity",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V5__registration_domain_outbox.sql",
+    "symbol": "V5 (REPLICA IDENTITY FULL)",
+    "start": "-- Change data capture of group_events",
+    "end": "ALTER TABLE group_events REPLICA IDENTITY FULL;"
+  },
+  {
+    "id": "m12.parser-doc",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/DebeziumChangeParser.java",
+    "symbol": "DebeziumChangeParser (class Javadoc)",
+    "start": "/**",
+    "end": "public final class DebeziumChangeParser"
+  },
+  {
+    "id": "m12.parser-parse",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/DebeziumChangeParser.java",
+    "symbol": "DebeziumChangeParser#parse(String)",
+    "title": "Reading op, before, after and source from a Debezium envelope",
+    "start": "public ParsedRecord parse(String json)"
+  },
+  {
+    "id": "m12.change-event",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/ChangeEvent.java",
+    "symbol": "ChangeEvent",
+    "title": "The part of a change record the cache needs, and the invalidation rule",
+    "start": "/**",
+    "end": "public record ChangeEvent("
+  },
+  {
+    "id": "m12.change-event-rule",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/ChangeEvent.java",
+    "symbol": "ChangeEvent#invalidationRevision",
+    "start": "public OptionalLong invalidationRevision()",
+    "withDoc": true
+  },
+  {
+    "id": "m12.cdc-handle",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+    "symbol": "CdcCacheInvalidationConsumer#handle",
+    "start": "public void handle(byte[] value, long receivedAtMs)",
+    "withDoc": true
+  },
+  {
+    "id": "m12.cdc-apply",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+    "symbol": "CdcCacheInvalidationConsumer#apply",
+    "title": "L1 first, then the Redis fence, then Pub/Sub",
+    "start": "public void apply(ChangeEvent change, long receivedAtMs)",
+    "withDoc": true
+  },
+  {
+    "id": "m12.cdc-consumer-doc",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcCacheInvalidationConsumer.java",
+    "symbol": "CdcCacheInvalidationConsumer (class Javadoc)",
+    "start": "/**",
+    "end": "public class CdcCacheInvalidationConsumer"
+  },
+  {
+    "id": "m12.cdc-mode-condition",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcModeCondition.java",
+    "symbol": "CdcModeCondition#matches",
+    "start": "public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata)"
+  },
+  {
+    "id": "m12.cdc-app-yaml",
+    "path": "Project/Backend/activity-service/src/main/resources/application.yaml",
+    "symbol": "activity-service application.yaml (invalidation.cdc)",
+    "start": "      cdc:",
+    "end": "max-interval: ${ACTIVITY_READ_CACHE_CDC_REDIS_OUTAGE_MAX_INTERVAL:10s}"
+  },
+  {
+    "id": "m12.sample-update-revision",
+    "path": "deploy/event-driven/samples/cdc-group-events-update-revision.json",
+    "symbol": "A captured Debezium update record (revision 1 to 2)",
+    "mode": "file"
+  },
+  {
+    "id": "m12.sample-update-seats",
+    "path": "deploy/event-driven/samples/cdc-group-events-update-seats.json",
+    "symbol": "A captured Debezium update record (only seats_taken changed)",
+    "mode": "file"
+  },
+  {
+    "id": "m12.slot-exporter",
+    "path": "deploy/perf-lab/postgres-exporter/queries.yaml",
+    "symbol": "postgres-exporter query pg_cdc_slot",
+    "title": "Slot lag, retained WAL and safe_wal_size, exported to Prometheus",
+    "start": "pg_cdc_slot:",
+    "end": "description: \"WAL that can still be written"
+  },
+  {
+    "id": "m12.alerts-connector",
+    "path": "deploy/event-driven/prometheus/alerts.yml",
+    "symbol": "alerts.yml (KafkaConnectorDown)",
+    "start": "      - alert: KafkaConnectorDown",
+    "end": "down no change is captured and its replication slot retains WAL"
+  },
+  {
+    "id": "m12.alerts-slot",
+    "path": "deploy/event-driven/prometheus/alerts.yml",
+    "symbol": "alerts.yml (ReplicationSlotLagHigh, RetainedWalGrowthHigh)",
+    "title": "Slot lag and retained-WAL alerts; note what is missing",
+    "start": "      - alert: ReplicationSlotLagHigh",
+    "end": "the slot as a shortcut. Lab default: 50 % critical"
+  },
+  {
+    "id": "m12.events-up-wal",
+    "path": "scripts/events-up.sh",
+    "symbol": "events-up.sh (step 3: wal_level check)",
+    "title": "The start script verifies wal_level=logical",
+    "start": "# --- 3. PostgreSQL: logical replication settings",
+    "end": "postgres did not start with wal_level=logical"
+  },
+  {
+    "id": "m12.cdc-health",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/cdc/CdcInvalidationHealthIndicator.java",
+    "symbol": "CdcInvalidationHealthIndicator#health",
+    "start": "public Health health()"
+  },
+  {
+    "id": "m13.fulfill-outbox",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/RegistrationFulfillmentService.java",
+    "symbol": "RegistrationFulfillmentService#fulfill (the transaction)",
+    "title": "recordConfirmed inside the seat-reservation transaction",
+    "start": "confirmed = transactionTemplate.execute(status -> {",
+    "mode": "lines",
+    "count": 15
+  },
+  {
+    "id": "m13.cancel-outbox",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/service/EventRegistrationService.java",
+    "symbol": "EventRegistrationService#cancel",
+    "start": "public boolean cancel(UUID eventId, String participantSubject)"
+  },
+  {
+    "id": "m13.recorder-doc",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxRecorder.java",
+    "symbol": "DomainOutboxRecorder (class Javadoc)",
+    "start": "/**",
+    "end": "public class DomainOutboxRecorder"
+  },
+  {
+    "id": "m13.recorder-record",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxRecorder.java",
+    "symbol": "DomainOutboxRecorder#record and #countWhenCommitted",
+    "title": "Build the envelope, insert, count only after commit",
+    "start": "private void record(RegistrationEventType type",
+    "mode": "lines",
+    "count": 52
+  },
+  {
+    "id": "m13.writer",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxWriter.java",
+    "symbol": "DomainOutboxWriter",
+    "title": "The insert refuses to run outside a transaction",
+    "start": "/**",
+    "end": "            ps.setString(10, envelope.causationId());"
+  },
+  {
+    "id": "m13.v5-table",
+    "path": "Project/Backend/activity-service/src/main/resources/db/migration/V5__registration_domain_outbox.sql",
+    "symbol": "V5 registration_domain_outbox",
+    "title": "The domain outbox table and its transition uniqueness",
+    "start": "-- Domain outbox for registration lifecycle events",
+    "end": "CREATE INDEX idx_registration_domain_outbox_created_at"
+  },
+  {
+    "id": "m13.envelope",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/RegistrationEventEnvelope.java",
+    "symbol": "RegistrationEventEnvelope",
+    "start": "/**",
+    "end": "    public record Payload("
+  },
+  {
+    "id": "m13.event-type",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/RegistrationEventType.java",
+    "symbol": "RegistrationEventType",
+    "start": "/**",
+    "end": "    CANCELLED(\"RegistrationCancelled\", 2, \"CANCELLED\");"
+  },
+  {
+    "id": "m13.outbox-router",
+    "path": "deploy/event-driven/connectors/otc-domain-outbox.json",
+    "symbol": "otc-domain-outbox.json (Outbox Event Router SMT)",
+    "title": "Debezium Outbox Event Router configuration",
+    "start": "\"transforms\": \"outbox\"",
+    "end": "\"value.converter.schemas.enable\""
+  },
+  {
+    "id": "m13.outbox-maintenance",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/DomainOutboxMaintenance.java",
+    "symbol": "DomainOutboxMaintenance#cleanupOnce",
+    "start": "public int cleanupOnce()",
+    "withDoc": true
+  },
+  {
+    "id": "m13.sample-outbox-message",
+    "path": "deploy/event-driven/samples/registration-outbox-message.json",
+    "symbol": "A Kafka record produced by the Outbox Event Router (synthetic capture)",
+    "mode": "file"
+  },
+  {
+    "id": "m13.inbox-doc",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+    "symbol": "InboxEventProcessor (class Javadoc and SQL)",
+    "title": "Inbox, projection and intent: the SQL",
+    "start": "/**",
+    "end": "    private final JdbcTemplate jdbc;"
+  },
+  {
+    "id": "m13.inbox-process",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+    "symbol": "InboxEventProcessor#process",
+    "start": "public ProcessingResult process(EventEnvelope event)"
+  },
+  {
+    "id": "m13.inbox-apply",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxEventProcessor.java",
+    "symbol": "InboxEventProcessor#apply",
+    "title": "One transaction: inbox gate, version-guarded projection, intent",
+    "start": "private ProcessingResult apply(EventEnvelope event, ConsumerMode mode)"
+  },
+  {
+    "id": "m13.inbox-migration",
+    "path": "Project/Backend/notification-service/src/main/resources/db/migration/V1__inbox_projection_notification_intents.sql",
+    "symbol": "notification-service V1 migration",
+    "title": "inbox_events, registration_projection, notification_intents",
+    "start": "-- Idempotency boundary",
+    "end": "CREATE INDEX idx_notification_intents_group_event"
+  },
+  {
+    "id": "m13.inbox-maintenance-doc",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/InboxMaintenance.java",
+    "symbol": "InboxMaintenance (class Javadoc)",
+    "start": "/**",
+    "end": "public class InboxMaintenance"
+  },
+  {
+    "id": "m13.parser-doc",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/event/EventParser.java",
+    "symbol": "EventParser (class Javadoc)",
+    "start": "/**",
+    "end": "public class EventParser"
+  },
+  {
+    "id": "m13.parser-parse-node",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/event/EventParser.java",
+    "symbol": "EventParser#parseNode",
+    "start": "private EventEnvelope parseNode(JsonNode root)"
+  },
+  {
+    "id": "m13.consumer-strategy",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/consumer/ConsumerStrategy.java",
+    "symbol": "ConsumerStrategy",
+    "start": "/**",
+    "end": "        mode.set(requested);"
+  },
+  {
+    "id": "m13.fault-hooks",
+    "path": "Project/Backend/notification-service/src/main/java/com/jay/outdoor/notification/lab/FaultInjector.java",
+    "symbol": "FaultInjector#beforeCommit / #afterCommit",
+    "start": "/** Inside the transaction, after the effect statements and before the commit. */",
+    "end": "            halter.halt(HALT_STATUS);"
+  },
+  {
+    "id": "m13.e14-dual-write",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/perflab/EventsLabController.java",
+    "symbol": "EventsLabController#dualWrite (lab-only UNSAFE baseline)",
+    "title": "E14 baseline: commit, then publish directly",
+    "start": "public ResponseEntity<?> dualWrite("
+  },
+  {
+    "id": "m13.e14-outbox-variant",
+    "path": "Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/perflab/EventsLabController.java",
+    "symbol": "EventsLabController#outboxVariant (lab-only)",
+    "title": "E14 safe variant: business row and outbox row in one transaction",
+    "start": "public ResponseEntity<?> outboxVariant("
+  }
+]

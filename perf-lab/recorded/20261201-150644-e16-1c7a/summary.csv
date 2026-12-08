@@ -1,0 +1,28 @@
+section,name,value,detail
+run,runId,20261201-150644-e16-1c7a,
+run,scenario,E16 Sustained throughput,
+run,status,FAIL,
+run,startedAt,2026-12-01T23:06:44.901Z,
+run,durationMs,473131,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,httpAccepted,1050,
+kpi,confirmedRegistrations,1050,
+kpi,expectedLogicalEvents,1050,
+kpi,committedOutboxRows,1050,
+kpi,physicalKafkaRecords,1050,
+kpi,uniqueLogicalEvents,1050,
+kpi,inboxRows,1050,
+kpi,businessEffects,1050,
+kpi,duplicateDeliveries,0,
+kpi,missingEvents,0,
+kpi,dltRecords,0,
+kpi,peakConsumerLag,0,
+kpi,cdcCapturedEvents,0,
+kpi,fenceAdvancements,0,
+http.byStatus,202,1050,
+invariant,BACKLOG_DRAINED_NO_LOSS,PASS,registration: accepted = confirmed = outbox = inbox; metadata: every revision in Kafka and the fence at the database revision | registration@5#1 acc 150/conf 150/outbox 150/inbox 150; registration@10#1 acc 300/conf 300/outbox 300/inbox 300; registration@20#1 acc 600/conf 600/outbox 600/inbox 600 | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)
+invariant,NO_DUPLICATE_EFFECT,FAIL,"intents = distinct intents = confirmations; no duplicate active registration; no invalid or dead-lettered CDC record | registration@5#1 intents 150/150 distinct, duplicate active 0; registration@10#1 intents 300/300 distinct, duplicate active 0; registration@20#1 intents 600/600 distinct, duplicate active 0 | PostgreSQL notification_db (read-only role perf_ro); activity-service lab state and application meters (per-replica before/after delta)"
+invariant,LAG_RETURNED,PASS,"both consumer groups at lag 0 and both slots below 1 MiB and active | registration@5#1 cache 0, notif 0, slot lag 76552/76552 B in 2 s; registration@10#1 cache 0, notif 0, slot lag 50888/50888 B in 3 s; registration@20#1 cache 0, notif 0, slot lag 342560/311520 B in 2 s | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL (read-only role perf_ro)"
+invariant,OFFERED_LOAD_DELIVERED,PASS,"0 dropped iterations, at most 2 % late starts, 0 errors | registration@5#1 dropped 0, late 0/150, max late 1.7 ms, errors 0; registration@10#1 dropped 0, late 0/300, max late 1.5 ms, errors 0; registration@20#1 dropped 0, late 0/600, max late 34.7 ms, errors 0 | lab open-loop generator"
+invariant,SAFETY_LIMITS_RESPECTED,PASS,"host load <= 14 and retained WAL <= 256 MiB in every unit | registration@5#1 peak load 11.48, retained 2020 KiB; registration@10#1 peak load 7.48, retained 980 KiB; registration@20#1 peak load 6.55, retained 2862 KiB | lab guard (uptime load, pg_replication_slots)"
+invariant,FENCE_MONOTONIC,NOT RUN,"fence = revision for every updated event | no metadata unit ran | Replica lab state endpoint (L1, L2, fence)"

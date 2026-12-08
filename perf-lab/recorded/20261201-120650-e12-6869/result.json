@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-120650-e12-6869",
+  "scenario": {
+    "id": "E12",
+    "key": "retry-and-dead-letter",
+    "title": "Retry and dead-letter handling"
+  },
+  "startedAt": "2026-12-01T20:06:50.575Z",
+  "endedAt": "2026-12-01T20:07:32.062Z",
+  "durationMs": 41487,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        4.55,
+        3.47,
+        4.04
+      ],
+      "atEnd": [
+        5.27,
+        3.85,
+        4.14
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "transientFailures": 3,
+    "maxRetries": 6,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E12",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 9,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": 5,
+      "businessEffects": 5,
+      "duplicateDeliveries": 1,
+      "missingEvents": 0,
+      "dltRecords": 5,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency is claimed; the retry timings are real wall-clock backoff (200 ms, 400, 800, ... capped 10 s) and are not measured separately."
+    },
+    "trace": [
+      {
+        "label": "DLT TransientProcessingException",
+        "eventId": "0f45c52c-2612-4293-a8eb-296101607add",
+        "notes": "key 8fcc225f-252a-4d13-9f90-d60376f6433c; original events.Registration partition \u0000\u0000\u0000\u0002; DLT offset 20",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T20:07:12.050Z",
+            "source": "Kafka DLT record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": null,
+            "source": "unavailable",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "label": "DLT PermanentBusinessException",
+        "eventId": "ac49e89a-44b9-43c8-8b61-282934a14233",
+        "notes": "key 8802efb2-2133-4979-bc69-ad661407393d; original events.Registration partition \u0000\u0000\u0000\u0001; DLT offset 21",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T20:07:14.065Z",
+            "source": "Kafka DLT record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": null,
+            "source": "unavailable",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "label": "DLT InvalidEventException",
+        "eventId": null,
+        "notes": "key lab-poison-f062ee39-e82d-4f54-8e3b-0c2e5; original events.Registration partition \u0000\u0000\u0000\u0000; DLT offset 22",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T20:07:15.482Z",
+            "source": "Kafka DLT record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": null,
+            "source": "unavailable",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "label": "DLT UnsupportedSchemaException",
+        "eventId": "109121db-4408-48dd-b6db-4ec71ad77c41",
+        "notes": "key f47761c0-be5c-46f8-923e-c4d2562836f7; original events.Registration partition \u0000\u0000\u0000\u0002; DLT offset 23",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T20:07:16.226Z",
+            "source": "Kafka DLT record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": null,
+            "source": "unavailable",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "label": "DLT InvalidEventException",
+        "eventId": null,
+        "notes": "key 386ec0ff-79b3-4c01-bca9-8949f73a2b8f; original events.Registration partition \u0000\u0000\u0000\u0000; DLT offset 24",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T20:07:16.727Z",
+            "source": "Kafka DLT record timestamp",
+            "note": ""
+          },
+          {
+            "stage": "duplicate_rejected",
+            "at": null,
+            "source": "unavailable",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:06:50.588Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:06:50.588Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:06:52.003Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "A_TRANSIENT",
+        "expected": "failed +3, retries +3, processed +1, inbox 1",
+        "observed": ": failed +3, processed +1, dlt +0, retries +3, inbox 1, intents 1"
+      },
+      {
+        "id": "A2_RETRY_BOUND",
+        "expected": "failed +7, retries +6, dlt +1, inbox 0",
+        "observed": ": failed +7, dlt +1, processed +0, retries +6, inbox 0; fault left over 0"
+      },
+      {
+        "id": "B_PERMANENT",
+        "expected": "failed +1, retries +0, dlt +1, inbox 0",
+        "observed": ": failed +1, dlt +1, retries +0, inbox 0"
+      },
+      {
+        "id": "C_POISON",
+        "expected": "invalid +3, dlt +3, failed +0",
+        "observed": ": invalid +3, dlt +3, failed +0, retries +0"
+      },
+      {
+        "id": "CONSERVATION",
+        "expected": "produced 9 = processed + dlt + duplicate + in flight (0)",
+        "observed": "processed 4, dlt 5, duplicate 0, lag 0"
+      },
+      {
+        "id": "REPLAY",
+        "expected": "applied once; second replay a duplicate; missing offset refused",
+        "observed": "first HTTP 200 (inbox 1), second HTTP 200 (duplicate +1, inbox 1), missing offset HTTP 422"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.55, 3.47, 4.04; at the end: 5.27, 3.85, 4.14.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "TRANSIENT_RETRIED_THEN_SUCCESS",
+      "name": "A transient error is retried and then succeeds once",
+      "expected": "failed +3, retries +3, processed +1, dlt +0, one inbox row and one effect",
+      "observed": "failed +3, retries +3, processed +1, dlt +0; inbox 1, intents 1",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters); PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:07:31.899Z"
+    },
+    {
+      "id": "RETRIES_BOUNDED",
+      "name": "A fault that never stops is dead-lettered after exactly the retry bound",
+      "expected": "failed +7, retries +6, dlt +1, no inbox row, no fault left",
+      "observed": "failed +7, retries +6, dlt +1; inbox 0; DLT record present (TransientProcessingException); faults left over 0",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:07:31.899Z"
+    },
+    {
+      "id": "PERMANENT_TO_DLT",
+      "name": "A permanent business error is dead-lettered without retry",
+      "expected": "failed +1, retries +0, dlt +1, no inbox row, DLT record with the original bytes",
+      "observed": "failed +1, retries +0, dlt +1; inbox 0; DLT PermanentBusinessException, bytes identical",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:07:31.899Z"
+    },
+    {
+      "id": "MALFORMED_AND_UNSUPPORTED_TO_DLT",
+      "name": "Malformed, unsupported-version and missing-field records reach the DLT byte-faithfully",
+      "expected": "3 DLT records with the original key and bytes and kafka_dlt-* headers; invalid +3, dlt +3, failed +0",
+      "observed": "invalid +3, dlt +3, failed +0; poison InvalidEventException, bytes identical; v99 UnsupportedSchemaException, bytes identical; missing field InvalidEventException, bytes identical",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:07:31.899Z"
+    },
+    {
+      "id": "PARTITION_NOT_STALLED",
+      "name": "A following valid event on the same partitions is processed",
+      "expected": "an inbox row for a follow-up on each partition of a dead-lettered key; group lag 0",
+      "observed": "partitions 0,1,2: p0 processed, p1 processed, p2 processed; lag 0",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:07:31.899Z"
+    },
+    {
+      "id": "NOTHING_SILENTLY_LOST",
+      "name": "produced = processed + dead-lettered + in flight",
+      "expected": "produced 9; processed + dlt + duplicate = 9; lag 0",
+      "observed": "processed 4, dlt 5, duplicate 0; lag 0; 5 record(s) on the DLT",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:07:31.899Z"
+    },
+    {
+      "id": "REPLAY_WORKS_AND_IDEMPOTENT",
+      "name": "A synthetic DLT record can be replayed once and the replay is idempotent",
+      "expected": "first replay: HTTP 200 and one inbox row / effect; second replay: duplicate +1 and still one effect",
+      "observed": "first HTTP 200: inbox 1, intents 1; second HTTP 200: duplicate +1, inbox 1, intents 1",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters); PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:07:31.899Z"
+    },
+    {
+      "id": "REPLAY_REFUSED_WHEN_UNAVAILABLE",
+      "name": "A replay of a record that does not exist is refused",
+      "expected": "HTTP 422 and nothing published",
+      "observed": "HTTP 422: No dead-letter record at that offset",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters)",
+      "at": "2026-12-01T20:07:31.899Z"
+    }
+  ],
+  "kpis": {
+    "expectedLogicalEvents": 9,
+    "inboxRows": 5,
+    "businessEffects": 5,
+    "duplicateDeliveries": 1,
+    "missingEvents": 0,
+    "dltRecords": 5
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T20:06:58.297Z",
+      "tMs": 7722,
+      "label": "(a) failed +3, retries +3, processed +1, inbox 1"
+    },
+    {
+      "at": "2026-12-01T20:07:13.436Z",
+      "tMs": 22861,
+      "label": "(a2) failed +7, retries +6, dlt +1, inbox 0"
+    },
+    {
+      "at": "2026-12-01T20:07:15.443Z",
+      "tMs": 24868,
+      "label": "(b) failed +1, retries +0, dlt +1, inbox 0"
+    },
+    {
+      "at": "2026-12-01T20:07:18.006Z",
+      "tMs": 27431,
+      "label": "(c) invalid +3, dlt +3, failed +0"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 4.55, 3.47, 4.04; at the end: 5.27, 3.85, 4.14.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796155605575,
+    "to": 1796155667062
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "The retry bound is a configuration value of the service (notification.retry.max-retries, default 6) that the lab cannot read: it is a parameter of the experiment and the observed retries are compared with it.",
+    "The lab can only produce records that carry the header x-lab-synthetic:true, so the refusal of a replay of a NON-synthetic record cannot be provoked here (it is covered by the DltReplayService tests of notification-service); the experiment shows the refusal for a record that does not exist (HTTP 422) and that the replay endpoint works for synthetic records.",
+    "Retry counts come from the service's own meters (otc.consumer.retries and otc.consumer.events{outcome}) read from its actuator endpoint before and after each phase; no other consumer traffic is expected, an unexplained surplus makes the phase INCONCLUSIVE rather than PASS.",
+    "Kafka console-consumer header output is split at commas, so a kafka_dlt-exception-message value containing commas may be cut; the exception class header is used for the evidence.",
+    "Retries use real wall-clock backoff (about 12.6 s for 6 retries), so this experiment takes one to two minutes."
+  ],
+  "measurementGaps": [],
+  "summary": "transient x3: retries +3, one effect (inbox 1); bound 6: retries +6, dlt +1; permanent: dlt +1, retries +0; poison/v99/missing: dlt +3, invalid +3; 5 DLT record(s); follow-ups 3/3; replay HTTP 200, then duplicate +1",
+  "log": [
+    {
+      "t": 13,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 2 ms)"
+    },
+    {
+      "t": 13,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 7 ms)"
+    },
+    {
+      "t": 13,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 13,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1428,
+      "level": "info",
+      "message": "streaming preflight (notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 1451,
+      "level": "info",
+      "message": "run 20261201-120650-e12-6869 (E12 Retry and dead-letter handling); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-0)"
+    },
+    {
+      "t": 7722,
+      "level": "info",
+      "message": "(a) failed +3, retries +3, processed +1, inbox 1"
+    },
+    {
+      "t": 22861,
+      "level": "info",
+      "message": "(a2) failed +7, retries +6, dlt +1, inbox 0"
+    },
+    {
+      "t": 24868,
+      "level": "info",
+      "message": "(b) failed +1, retries +0, dlt +1, inbox 0"
+    },
+    {
+      "t": 27431,
+      "level": "info",
+      "message": "(c) invalid +3, dlt +3, failed +0"
+    }
+  ]
+}

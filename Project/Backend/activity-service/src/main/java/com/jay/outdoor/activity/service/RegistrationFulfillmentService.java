@@ -1,6 +1,7 @@
 package com.jay.outdoor.activity.service;
 
 import com.jay.outdoor.activity.entity.EventRegistration;
+import com.jay.outdoor.activity.events.DomainOutboxRecorder;
 import com.jay.outdoor.activity.entity.GroupEvent;
 import com.jay.outdoor.activity.entity.GroupEventStatus;
 import com.jay.outdoor.activity.entity.RegistrationFailureReason;
@@ -52,12 +53,15 @@ public class RegistrationFulfillmentService {
     private final GroupEventSeatStore seatStore;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
+    private final DomainOutboxRecorder domainOutbox;
 
     public RegistrationFulfillmentService(EventRegistrationRepository eventRegistrationRepository,
                                           GroupEventRepository groupEventRepository,
                                           GroupEventSeatStore seatStore,
                                           PlatformTransactionManager transactionManager,
-                                          Clock clock) {
+                                          Clock clock,
+                                          DomainOutboxRecorder domainOutbox) {
+        this.domainOutbox = domainOutbox;
         this.eventRegistrationRepository = eventRegistrationRepository;
         this.groupEventRepository = groupEventRepository;
         this.seatStore = seatStore;
@@ -97,6 +101,9 @@ public class RegistrationFulfillmentService {
 
                 if (groupEventRepository.tryReserveSeat(eventId, now) == 1) {
                     registration.confirm(now);
+                    // The domain event of this transition, committed or rolled back with it. Only this
+                    // branch: a rollback, a duplicate or a participant that is not admitted never gets here.
+                    domainOutbox.recordConfirmed(registration.getId(), eventId, participantSubject);
                     return true;
                 }
                 status.setRollbackOnly();

@@ -22,6 +22,7 @@
         <module>recommendation-service</module>
         <module>memory-service</module>
         <module>plan-service</module>
+        <module>notification-service</module>
     </modules>
 
 </project>

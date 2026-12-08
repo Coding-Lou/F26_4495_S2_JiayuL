@@ -1,0 +1,27 @@
+section,name,value,detail
+run,runId,20261201-140823-e16-49a7,
+run,scenario,E16 Sustained throughput,
+run,status,INCONCLUSIVE,
+run,startedAt,2026-12-01T22:08:23.406Z,
+run,durationMs,806642,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,httpAccepted,150,
+kpi,confirmedRegistrations,0,
+kpi,expectedLogicalEvents,0,
+kpi,committedOutboxRows,0,
+kpi,physicalKafkaRecords,0,
+kpi,uniqueLogicalEvents,0,
+kpi,inboxRows,0,
+kpi,businessEffects,0,
+kpi,duplicateDeliveries,0,
+kpi,missingEvents,0,
+kpi,dltRecords,0,
+kpi,peakConsumerLag,0,
+kpi,cdcCapturedEvents,159,
+kpi,fenceAdvancements,159,
+invariant,BACKLOG_DRAINED_NO_LOSS,INCONCLUSIVE,"registration: accepted = confirmed = outbox = inbox; metadata: every revision in Kafka and the fence at the database revision | metadata@5#1 updates 159, CDC 159, missing 0, fence = revision | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)"
+invariant,NO_DUPLICATE_EFFECT,INCONCLUSIVE,"intents = distinct intents = confirmations; no duplicate active registration; no invalid or dead-lettered CDC record | metadata@5#1 invalid 0, dlt 0 | PostgreSQL notification_db (read-only role perf_ro); activity-service lab state and application meters (per-replica before/after delta)"
+invariant,LAG_RETURNED,INCONCLUSIVE,"both consumer groups at lag 0 and both slots below 1 MiB and active | metadata@5#1 cache 0, notif 0, slot lag 192/1145912 B in NOT reached | Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL (read-only role perf_ro)"
+invariant,OFFERED_LOAD_DELIVERED,PASS,"0 dropped iterations, at most 2 % late starts, 0 errors | metadata@5#1 dropped 0, late 0/150, max late 2.8 ms, errors 0 | lab open-loop generator"
+invariant,SAFETY_LIMITS_RESPECTED,PASS,"host load <= 14 and retained WAL <= 256 MiB in every unit | metadata@5#1 peak load 9.97, retained 182 KiB | lab guard (uptime load, pg_replication_slots)"
+invariant,FENCE_MONOTONIC,PASS,"fence = revision for every updated event | metadata@5#1 equal | Replica lab state endpoint (L1, L2, fence)"

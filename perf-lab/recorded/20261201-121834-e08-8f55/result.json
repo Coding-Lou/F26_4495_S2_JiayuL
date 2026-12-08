@@ -1,0 +1,1147 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-121834-e08-8f55",
+  "scenario": {
+    "id": "E08",
+    "key": "debezium-outage-wal",
+    "title": "Debezium outage and WAL recovery"
+  },
+  "startedAt": "2026-12-01T20:18:34.282Z",
+  "endedAt": "2026-12-01T20:20:15.675Z",
+  "durationMs": 101393,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        3.45,
+        4.12,
+        4.34
+      ],
+      "atEnd": [
+        4.11,
+        4.09,
+        4.29
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "connector": "both",
+    "method": "pause",
+    "changes": 50,
+    "outageSec": 60,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E08",
+    "pipelines": [
+      "cdc-cache",
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer",
+      "inbox",
+      "redis",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": 50,
+      "expectedLogicalEvents": 51,
+      "committedOutboxRows": 51,
+      "physicalKafkaRecords": 51,
+      "uniqueLogicalEvents": 51,
+      "inboxRows": 51,
+      "businessEffects": 51,
+      "duplicateDeliveries": null,
+      "missingEvents": 0,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": 3.8,
+      "cdcCapturedEvents": 51,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no per-event latency is claimed; recovery is measured from the resume / start call to the observed convergence of the downstream (inbox rows, fence and L1 invalidation), polled every 1.5 s / 250 ms."
+    },
+    "trace": [
+      {
+        "label": "outage",
+        "eventId": null,
+        "notes": "timestamps are lab-host observations",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T20:18:45.159Z",
+            "source": "lab: first change committed during the outage",
+            "note": ""
+          },
+          {
+            "stage": "cdc_captured",
+            "at": "2026-12-01T20:19:49.186Z",
+            "source": "lab: connectors observed RUNNING again (Connect REST)",
+            "note": ""
+          },
+          {
+            "stage": "fence_advanced",
+            "at": "2026-12-01T20:19:50.949Z",
+            "source": "Redis fence poll (lab)",
+            "note": ""
+          },
+          {
+            "stage": "effect_committed",
+            "at": "2026-12-01T20:19:50.868Z",
+            "source": "inbox rows observed (lab poll)",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:18:34.307Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:18:34.308Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:18:37.110Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          },
+          {
+            "at": "2026-12-01T20:18:37.110Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          },
+          {
+            "at": "2026-12-01T20:18:44.397Z",
+            "state": "running",
+            "observedBy": "Connect REST poll (baseline): {\"otc-cache-cdc\":\"RUNNING/RUNNING\",\"otc-domain-outbox\":\"RUNNING/RUNNING\"}"
+          },
+          {
+            "at": "2026-12-01T20:18:45.138Z",
+            "state": "paused",
+            "observedBy": "Connect REST status: otc-cache-cdc, otc-domain-outbox PAUSED with tasks PAUSED"
+          },
+          {
+            "at": "2026-12-01T20:18:45.159Z",
+            "state": "paused",
+            "observedBy": "Connect REST poll (outage): {\"otc-cache-cdc\":\"PAUSED/PAUSED\",\"otc-domain-outbox\":\"PAUSED/PAUSED\"}"
+          },
+          {
+            "at": "2026-12-01T20:19:49.187Z",
+            "state": "recovered",
+            "observedBy": "Connect REST status: both connectors RUNNING with tasks RUNNING"
+          },
+          {
+            "at": "2026-12-01T20:19:50.988Z",
+            "state": "running",
+            "observedBy": "Connect REST poll (recovery): {\"otc-cache-cdc\":\"RUNNING/RUNNING\",\"otc-domain-outbox\":\"RUNNING/RUNNING\"}"
+          },
+          {
+            "at": "2026-12-01T20:20:12.354Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          },
+          {
+            "at": "2026-12-01T20:20:12.354Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:18:37.110Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T20:18:37.110Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T20:20:12.354Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          },
+          {
+            "at": "2026-12-01T20:20:12.354Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "retainedWalBytes.dbz_cache_slot",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T20:18:44.371Z",
+            298432
+          ],
+          [
+            "2026-12-01T20:18:45.138Z",
+            306640
+          ],
+          [
+            "2026-12-01T20:18:49.679Z",
+            619080
+          ],
+          [
+            "2026-12-01T20:18:52.218Z",
+            619368
+          ],
+          [
+            "2026-12-01T20:18:54.750Z",
+            735656
+          ],
+          [
+            "2026-12-01T20:18:57.281Z",
+            735656
+          ],
+          [
+            "2026-12-01T20:18:59.811Z",
+            735656
+          ],
+          [
+            "2026-12-01T20:19:02.352Z",
+            735848
+          ],
+          [
+            "2026-12-01T20:19:04.882Z",
+            735904
+          ],
+          [
+            "2026-12-01T20:19:07.420Z",
+            735904
+          ],
+          [
+            "2026-12-01T20:19:09.946Z",
+            735904
+          ],
+          [
+            "2026-12-01T20:19:12.477Z",
+            736096
+          ],
+          [
+            "2026-12-01T20:19:15.003Z",
+            736096
+          ],
+          [
+            "2026-12-01T20:19:17.530Z",
+            817640
+          ],
+          [
+            "2026-12-01T20:19:20.079Z",
+            817640
+          ],
+          [
+            "2026-12-01T20:19:22.613Z",
+            817928
+          ],
+          [
+            "2026-12-01T20:19:25.162Z",
+            817928
+          ],
+          [
+            "2026-12-01T20:19:27.683Z",
+            817984
+          ],
+          [
+            "2026-12-01T20:19:30.247Z",
+            817984
+          ],
+          [
+            "2026-12-01T20:19:32.779Z",
+            818176
+          ],
+          [
+            "2026-12-01T20:19:35.312Z",
+            818176
+          ],
+          [
+            "2026-12-01T20:19:37.848Z",
+            818176
+          ],
+          [
+            "2026-12-01T20:19:40.380Z",
+            818176
+          ],
+          [
+            "2026-12-01T20:19:42.912Z",
+            818368
+          ],
+          [
+            "2026-12-01T20:19:45.450Z",
+            818368
+          ],
+          [
+            "2026-12-01T20:19:50.957Z",
+            163416
+          ],
+          [
+            "2026-12-01T20:19:53.989Z",
+            163416
+          ],
+          [
+            "2026-12-01T20:19:57.012Z",
+            163416
+          ],
+          [
+            "2026-12-01T20:20:00.029Z",
+            163416
+          ]
+        ],
+        "source": "pg_replication_slots: pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn), read-only role, every ~3 s"
+      },
+      {
+        "name": "slotLagBytes.dbz_cache_slot",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T20:18:44.371Z",
+            204264
+          ],
+          [
+            "2026-12-01T20:18:45.138Z",
+            212472
+          ],
+          [
+            "2026-12-01T20:18:49.679Z",
+            524912
+          ],
+          [
+            "2026-12-01T20:18:52.218Z",
+            525200
+          ],
+          [
+            "2026-12-01T20:18:54.750Z",
+            641488
+          ],
+          [
+            "2026-12-01T20:18:57.281Z",
+            641488
+          ],
+          [
+            "2026-12-01T20:18:59.811Z",
+            641488
+          ],
+          [
+            "2026-12-01T20:19:02.352Z",
+            641680
+          ],
+          [
+            "2026-12-01T20:19:04.882Z",
+            641736
+          ],
+          [
+            "2026-12-01T20:19:07.420Z",
+            641736
+          ],
+          [
+            "2026-12-01T20:19:09.946Z",
+            641736
+          ],
+          [
+            "2026-12-01T20:19:12.477Z",
+            641928
+          ],
+          [
+            "2026-12-01T20:19:15.003Z",
+            641928
+          ],
+          [
+            "2026-12-01T20:19:17.530Z",
+            723472
+          ],
+          [
+            "2026-12-01T20:19:20.079Z",
+            723472
+          ],
+          [
+            "2026-12-01T20:19:22.613Z",
+            723760
+          ],
+          [
+            "2026-12-01T20:19:25.162Z",
+            723760
+          ],
+          [
+            "2026-12-01T20:19:27.683Z",
+            723816
+          ],
+          [
+            "2026-12-01T20:19:30.247Z",
+            723816
+          ],
+          [
+            "2026-12-01T20:19:32.779Z",
+            724008
+          ],
+          [
+            "2026-12-01T20:19:35.312Z",
+            724008
+          ],
+          [
+            "2026-12-01T20:19:37.848Z",
+            724008
+          ],
+          [
+            "2026-12-01T20:19:40.380Z",
+            724008
+          ],
+          [
+            "2026-12-01T20:19:42.912Z",
+            724200
+          ],
+          [
+            "2026-12-01T20:19:45.450Z",
+            724200
+          ],
+          [
+            "2026-12-01T20:19:50.957Z",
+            81088
+          ],
+          [
+            "2026-12-01T20:19:53.989Z",
+            1464
+          ],
+          [
+            "2026-12-01T20:19:57.012Z",
+            1464
+          ],
+          [
+            "2026-12-01T20:20:00.029Z",
+            1464
+          ]
+        ],
+        "source": "pg_replication_slots: pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn)"
+      },
+      {
+        "name": "retainedWalBytes.dbz_outbox_slot",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T20:18:44.371Z",
+            298432
+          ],
+          [
+            "2026-12-01T20:18:45.138Z",
+            306640
+          ],
+          [
+            "2026-12-01T20:18:49.679Z",
+            619080
+          ],
+          [
+            "2026-12-01T20:18:52.218Z",
+            619368
+          ],
+          [
+            "2026-12-01T20:18:54.750Z",
+            735656
+          ],
+          [
+            "2026-12-01T20:18:57.281Z",
+            735656
+          ],
+          [
+            "2026-12-01T20:18:59.811Z",
+            735656
+          ],
+          [
+            "2026-12-01T20:19:02.352Z",
+            735848
+          ],
+          [
+            "2026-12-01T20:19:04.882Z",
+            735904
+          ],
+          [
+            "2026-12-01T20:19:07.420Z",
+            735904
+          ],
+          [
+            "2026-12-01T20:19:09.946Z",
+            735904
+          ],
+          [
+            "2026-12-01T20:19:12.477Z",
+            736096
+          ],
+          [
+            "2026-12-01T20:19:15.003Z",
+            736096
+          ],
+          [
+            "2026-12-01T20:19:17.530Z",
+            817640
+          ],
+          [
+            "2026-12-01T20:19:20.079Z",
+            817640
+          ],
+          [
+            "2026-12-01T20:19:22.613Z",
+            817928
+          ],
+          [
+            "2026-12-01T20:19:25.162Z",
+            817928
+          ],
+          [
+            "2026-12-01T20:19:27.683Z",
+            817984
+          ],
+          [
+            "2026-12-01T20:19:30.247Z",
+            817984
+          ],
+          [
+            "2026-12-01T20:19:32.779Z",
+            818176
+          ],
+          [
+            "2026-12-01T20:19:35.312Z",
+            818176
+          ],
+          [
+            "2026-12-01T20:19:37.848Z",
+            818176
+          ],
+          [
+            "2026-12-01T20:19:40.380Z",
+            818176
+          ],
+          [
+            "2026-12-01T20:19:42.912Z",
+            818368
+          ],
+          [
+            "2026-12-01T20:19:45.450Z",
+            818368
+          ],
+          [
+            "2026-12-01T20:19:50.957Z",
+            163416
+          ],
+          [
+            "2026-12-01T20:19:53.989Z",
+            163416
+          ],
+          [
+            "2026-12-01T20:19:57.012Z",
+            163416
+          ],
+          [
+            "2026-12-01T20:20:00.029Z",
+            163416
+          ]
+        ],
+        "source": "pg_replication_slots: pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn), read-only role, every ~3 s"
+      },
+      {
+        "name": "slotLagBytes.dbz_outbox_slot",
+        "unit": "bytes",
+        "points": [
+          [
+            "2026-12-01T20:18:44.371Z",
+            298184
+          ],
+          [
+            "2026-12-01T20:18:45.138Z",
+            306392
+          ],
+          [
+            "2026-12-01T20:18:49.679Z",
+            618832
+          ],
+          [
+            "2026-12-01T20:18:52.218Z",
+            619120
+          ],
+          [
+            "2026-12-01T20:18:54.750Z",
+            735408
+          ],
+          [
+            "2026-12-01T20:18:57.281Z",
+            735408
+          ],
+          [
+            "2026-12-01T20:18:59.811Z",
+            735408
+          ],
+          [
+            "2026-12-01T20:19:02.352Z",
+            735600
+          ],
+          [
+            "2026-12-01T20:19:04.882Z",
+            735656
+          ],
+          [
+            "2026-12-01T20:19:07.420Z",
+            735656
+          ],
+          [
+            "2026-12-01T20:19:09.946Z",
+            735656
+          ],
+          [
+            "2026-12-01T20:19:12.477Z",
+            735848
+          ],
+          [
+            "2026-12-01T20:19:15.003Z",
+            735848
+          ],
+          [
+            "2026-12-01T20:19:17.530Z",
+            817392
+          ],
+          [
+            "2026-12-01T20:19:20.079Z",
+            817392
+          ],
+          [
+            "2026-12-01T20:19:22.613Z",
+            817680
+          ],
+          [
+            "2026-12-01T20:19:25.162Z",
+            817680
+          ],
+          [
+            "2026-12-01T20:19:27.683Z",
+            817736
+          ],
+          [
+            "2026-12-01T20:19:30.247Z",
+            817736
+          ],
+          [
+            "2026-12-01T20:19:32.779Z",
+            817928
+          ],
+          [
+            "2026-12-01T20:19:35.312Z",
+            817928
+          ],
+          [
+            "2026-12-01T20:19:37.848Z",
+            817928
+          ],
+          [
+            "2026-12-01T20:19:40.380Z",
+            817928
+          ],
+          [
+            "2026-12-01T20:19:42.912Z",
+            818120
+          ],
+          [
+            "2026-12-01T20:19:45.450Z",
+            818120
+          ],
+          [
+            "2026-12-01T20:19:50.957Z",
+            81088
+          ],
+          [
+            "2026-12-01T20:19:53.989Z",
+            1464
+          ],
+          [
+            "2026-12-01T20:19:57.012Z",
+            1464
+          ],
+          [
+            "2026-12-01T20:20:00.029Z",
+            1464
+          ]
+        ],
+        "source": "pg_replication_slots: pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn)"
+      },
+      {
+        "name": "alertKafkaConnectorDown",
+        "unit": "0 inactive, 1 pending, 2 firing",
+        "points": [
+          [
+            "2026-12-01T20:18:44.371Z",
+            0
+          ],
+          [
+            "2026-12-01T20:18:45.138Z",
+            0
+          ],
+          [
+            "2026-12-01T20:18:49.679Z",
+            0
+          ],
+          [
+            "2026-12-01T20:18:52.218Z",
+            0
+          ],
+          [
+            "2026-12-01T20:18:54.750Z",
+            0
+          ],
+          [
+            "2026-12-01T20:18:57.281Z",
+            0
+          ],
+          [
+            "2026-12-01T20:18:59.811Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:02.352Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:04.882Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:07.420Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:09.946Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:12.477Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:15.003Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:17.530Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:20.079Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:22.613Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:25.162Z",
+            1
+          ],
+          [
+            "2026-12-01T20:19:27.683Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:30.247Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:32.779Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:35.312Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:37.848Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:40.380Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:42.912Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:45.450Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:50.957Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:53.989Z",
+            2
+          ],
+          [
+            "2026-12-01T20:19:57.012Z",
+            2
+          ],
+          [
+            "2026-12-01T20:20:00.029Z",
+            0
+          ]
+        ],
+        "source": "Prometheus ALERTS{alertname=\"KafkaConnectorDown\"} polled every ~3 s"
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "DURING_OUTAGE",
+        "expected": "downstream empty, fence unchanged",
+        "observed": "inbox rows 0; fence 1 (before 1); Kafka registration records +0"
+      },
+      {
+        "id": "WAL",
+        "expected": "grows while down",
+        "observed": "retained 291.4 KiB -> 799.2 KiB (peak 799.2 KiB); lag growth {\"dbz_cache_slot\":519936,\"dbz_outbox_slot\":519936} bytes; growth rate {\"dbz_cache_slot\":8512,\"dbz_outbox_slot\":8512} bytes/s"
+      },
+      {
+        "id": "ALERT",
+        "expected": "pending then firing, then resolved",
+        "observed": "pending 2026-12-01T20:18:59.840Z, firing 2026-12-01T20:19:27.731Z, resolved 2026-12-01T20:20:00.082Z"
+      },
+      {
+        "id": "RECOVERY",
+        "expected": "converged",
+        "observed": "connectors RUNNING 2.1 s, slots active 2.1 s, inbox caught up 3.7 s, cache converged 3.8 s, WAL released 13 s"
+      }
+    ],
+    "faultInjection": [
+      {
+        "component": "debezium",
+        "action": "Connect REST pause of otc-cache-cdc and otc-domain-outbox",
+        "at": "2026-12-01T20:18:44.397Z",
+        "mechanism": "PUT /connectors/<name>/pause on Kafka Connect (127.0.0.1:8183), allowlisted connectors only",
+        "recoveredAt": "2026-12-01T20:19:49.186Z"
+      }
+    ],
+    "observationWindow": {
+      "seconds": 61,
+      "reason": "the connector outage: bounded, extended until the alert fired, always restored in a finally"
+    },
+    "alerts": [
+      {
+        "name": "KafkaConnectorDown",
+        "firedAt": "2026-12-01T20:19:27.731Z",
+        "resolvedAt": "2026-12-01T20:20:00.082Z",
+        "pendingAt": "2026-12-01T20:18:59.840Z",
+        "source": "Prometheus /api/v1/query ALERTS (polled every ~3 s; rule for: 30 s, evaluation interval 15 s)",
+        "note": "outage 61 s"
+      }
+    ],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 3.45, 4.12, 4.34; at the end: 4.11, 4.09, 4.29.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E08 outbox",
+      "id": "64e099eb-b22b-4741-aea1-7972dacceebb",
+      "capacity": 60
+    },
+    {
+      "label": "E08 cache",
+      "id": "3f673396-2f8f-498b-90e5-185746c98cd2",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 51,
+    "byStatus": {
+      "202": 51
+    },
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "OUTAGE_APPLIED",
+      "name": "The connector(s) were really not running",
+      "expected": "Connect REST reports PAUSED with tasks PAUSED",
+      "observed": "observed 741 ms after the call",
+      "result": "PASS",
+      "source": "Kafka Connect REST",
+      "at": "2026-12-01T20:20:12.376Z"
+    },
+    {
+      "id": "COMMITS_CONTINUE",
+      "name": "Application commits continued during the outage",
+      "expected": "50 confirmed registrations and 50 metadata commits (per workload)",
+      "observed": "registrations accepted 50, confirmed 50, outbox rows 50, duplicate active 0; metadata commits 51, revision 51, cache outbox rows 51",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T20:20:12.376Z"
+    },
+    {
+      "id": "DOWNSTREAM_MISSING_DURING_OUTAGE",
+      "name": "Nothing reached the downstream during the outage",
+      "expected": "0 inbox rows for the outbox events; Redis fence still at the pre-outage revision",
+      "observed": "inbox rows 0; fence 1 (before 1)",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro); Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T20:20:12.376Z"
+    },
+    {
+      "id": "WAL_RETAINED_GROWS",
+      "name": "Slot lag and retained WAL grew while the connector was down",
+      "expected": "lag and retained bytes of the affected slot(s) grew; peak far below 256 MiB",
+      "observed": "lag growth {\"dbz_cache_slot\":519936,\"dbz_outbox_slot\":519936} bytes; retained 291.4 KiB at the start, peak 799.2 KiB; growth rate {\"dbz_cache_slot\":8512,\"dbz_outbox_slot\":8512} bytes/s over 61 s",
+      "result": "PASS",
+      "source": "PostgreSQL pg_replication_slots (read-only role)",
+      "at": "2026-12-01T20:20:12.376Z"
+    },
+    {
+      "id": "ALERT_FIRED",
+      "name": "KafkaConnectorDown went pending and then firing",
+      "expected": "firing observed during the outage",
+      "observed": "rule loaded in Prometheus: true; pending 2026-12-01T20:18:59.840Z; firing 2026-12-01T20:19:27.731Z (43 s after the outage started)",
+      "result": "PASS",
+      "source": "Prometheus ALERTS",
+      "at": "2026-12-01T20:20:12.376Z"
+    },
+    {
+      "id": "CONVERGED_NO_LOSS",
+      "name": "After the restart everything converged and no event was lost",
+      "expected": "every outbox event in Kafka and the inbox (one effect each), every revision on the CDC topic, fence at the final revision, both L1 caches invalidated",
+      "observed": "outbox 51, Kafka unique 51 (physical 51), inbox 51 (51 distinct), intents 51; final revision 52, CDC revisions seen 51 distinct (2..52), every revision 2..52 present, fence/L1 converged true, db revision 52",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T20:20:12.376Z"
+    },
+    {
+      "id": "SLOTS_PRESERVED",
+      "name": "The replication slots were never dropped or invalidated",
+      "expected": "same two slot names exist, wal_status reserved, active",
+      "observed": "dbz_cache_slot: active, reserved; dbz_outbox_slot: active, reserved",
+      "result": "PASS",
+      "source": "PostgreSQL pg_replication_slots",
+      "at": "2026-12-01T20:20:12.376Z"
+    },
+    {
+      "id": "WAL_RELEASED",
+      "name": "The retained WAL returned near zero after recovery",
+      "expected": "slot lag <= max(64 KiB, 2 x baseline 291.2 KiB)",
+      "observed": "dbz_cache_slot: lag 1.4 KiB, retained 159.6 KiB; dbz_outbox_slot: lag 1.4 KiB, retained 159.6 KiB; released 13 s after the recovery call",
+      "result": "PASS",
+      "source": "PostgreSQL pg_replication_slots",
+      "at": "2026-12-01T20:20:12.376Z"
+    },
+    {
+      "id": "ALERT_RESOLVED",
+      "name": "The alert resolved after the recovery",
+      "expected": "KafkaConnectorDown no longer pending or firing",
+      "observed": "resolved 2026-12-01T20:20:00.082Z (10.9 s after the connectors were RUNNING)",
+      "result": "PASS",
+      "source": "Prometheus ALERTS",
+      "at": "2026-12-01T20:20:12.376Z"
+    }
+  ],
+  "kpis": {
+    "confirmedRegistrations": 50,
+    "expectedLogicalEvents": 51,
+    "committedOutboxRows": 51,
+    "physicalKafkaRecords": 51,
+    "uniqueLogicalEvents": 51,
+    "inboxRows": 51,
+    "businessEffects": 51,
+    "missingEvents": 0,
+    "recoverySeconds": 3.8,
+    "cdcCapturedEvents": 51
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T20:18:45.138Z",
+      "tMs": 10856,
+      "label": "outage started (connectors paused); observed 741 ms after the call"
+    },
+    {
+      "at": "2026-12-01T20:18:49.679Z",
+      "tMs": 15397,
+      "label": "50 registrations confirmed (50 outbox rows); 50 metadata commits (revision 51)"
+    },
+    {
+      "at": "2026-12-01T20:19:49.187Z",
+      "tMs": 74905,
+      "label": "connectors RUNNING 2059 ms after the resume / start"
+    }
+  ],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 3.45, 4.12, 4.34; at the end: 4.11, 4.09, 4.29.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796156309282,
+    "to": 1796156430675
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "Method `stop` stops the whole Kafka Connect worker, so both connectors are down whatever the workload parameter says; method `pause` pauses only the connector(s) of the chosen workload.",
+    "The outage is bounded (default 60 s, extended up to 180 s until the alert is seen firing, aborted at once if a slot retains more than 256 MB). Retained WAL on this mostly idle demo grows slowly (kilobytes to a few megabytes per minute): the figures prove the mechanism and give a growth rate for this machine, they say nothing about a production write rate.",
+    "Prometheus evaluates the alert every 15 s on a 15 s scrape, so the firing time has a resolution of about 15-30 s; `for: 30s` means a shorter outage cannot fire it.",
+    "The firing and resolution times come from polling the ALERTS series through the Prometheus HTTP API every 3 s; Alertmanager is not part of the lab stack, so there is no notification delivery to observe.",
+    "After a Connect restart Debezium reports 'LSN flushing is not allowed yet' until the first real change arrives: the experiment commits one more real change after the recovery before judging the WAL release.",
+    "Slot lag is pg_wal_lsn_diff(current, confirmed_flush_lsn); retained WAL is pg_wal_lsn_diff(current, restart_lsn). WAL that other activity of the database writes during the outage counts too."
+  ],
+  "measurementGaps": [],
+  "summary": "paused both for 61 s; 50 registrations + 51 metadata commits; during: inbox 0, fence 1, retained WAL peak 799 KiB, lag peak 799 KiB; alert fired and resolved; after: inbox 51/51, fence converged; WAL released",
+  "log": [
+    {
+      "t": 25,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 3 ms)"
+    },
+    {
+      "t": 25,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 14 ms)"
+    },
+    {
+      "t": 25,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 25,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 2828,
+      "level": "info",
+      "message": "streaming preflight (cache-cdc, outbox-cdc, notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 2861,
+      "level": "info",
+      "message": "run 20261201-121834-e08-8f55 (E08 Debezium outage and WAL recovery); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-0)"
+    },
+    {
+      "t": 3159,
+      "level": "info",
+      "message": "users: 0 created, 51 reused"
+    },
+    {
+      "t": 3647,
+      "level": "info",
+      "message": "event \"E08 outbox\" created (capacity 60)"
+    },
+    {
+      "t": 3684,
+      "level": "info",
+      "message": "event \"E08 cache\" created (capacity 50)"
+    },
+    {
+      "t": 10856,
+      "level": "info",
+      "message": "outage started (connectors paused); observed 741 ms after the call"
+    },
+    {
+      "t": 15397,
+      "level": "info",
+      "message": "50 registrations confirmed (50 outbox rows); 50 metadata commits (revision 51)"
+    },
+    {
+      "t": 74905,
+      "level": "info",
+      "message": "connectors RUNNING 2059 ms after the resume / start"
+    }
+  ]
+}

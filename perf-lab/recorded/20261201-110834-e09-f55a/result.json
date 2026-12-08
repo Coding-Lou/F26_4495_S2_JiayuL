@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-110834-e09-f55a",
+  "scenario": {
+    "id": "E09",
+    "key": "stale-out-of-order-invalidation",
+    "title": "Stale and out-of-order invalidation"
+  },
+  "startedAt": "2026-12-01T19:08:34.593Z",
+  "endedAt": "2026-12-01T19:11:10.025Z",
+  "durationMs": 155432,
+  "status": "BLOCKED",
+  "verdict": null,
+  "blocked": {
+    "reason": "required service(s) not reachable: edge, keycloak. Start the lab stack (scripts/perf-lab-up.sh)."
+  },
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": null,
+      "caffeine": null,
+      "lettuce": null,
+      "springBoot": null,
+      "micrometer": null,
+      "redis": null,
+      "postgres": null,
+      "image": null,
+      "activityContainers": [],
+      "jvmOptions": null
+    }
+  },
+  "config": {
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E09",
+    "pipelines": [
+      "cdc-cache"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "redis",
+      "caffeine"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": null,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency was measured in this experiment"
+    },
+    "trace": [],
+    "components": [],
+    "series": [],
+    "comparison": null,
+    "expectedVsObserved": [],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "The clock offset between the lab host and the activity-service JVM could not be measured; latencies that need it are reported as not measured."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [],
+  "kpis": {},
+  "timeline": [],
+  "observations": [
+    "The clock offset between the lab host and the activity-service JVM could not be measured; latencies that need it are reported as not measured."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796152109593,
+    "to": 1796152285025
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "SYNTHETIC records: the synthetic envelope has the shape of the real captured samples (deploy/event-driven/samples) but was produced by the lab, not by Debezium; the revision values 10..13 do not exist in the database (the real revision stays 1), which is exactly what makes the final stale-rebuild check meaningful.",
+    "Because the real revision is 1, this event's cache is unusable afterwards (the fence is 13): the event is synthetic and is cancelled at the end of the run.",
+    "The processing of a record is detected through the consumer's own counters (applied/noop/irrelevant), which also move for records of other events; another producer on the topic during the run can make the wait return early (the fence reading still decides the verdict)."
+  ],
+  "measurementGaps": [],
+  "summary": "BLOCKED: required service(s) not reachable: edge, keycloak. Start the lab stack (scripts/perf-lab-up.sh).",
+  "log": [
+    {
+      "t": 155431,
+      "level": "warn",
+      "message": "BLOCKED: required service(s) not reachable: edge, keycloak. Start the lab stack (scripts/perf-lab-up.sh)."
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import com.jay.outdoor.activity.dto.MyRegistrationStatusResponse;
 import com.jay.outdoor.activity.entity.EventRegistration;
 import com.jay.outdoor.activity.entity.GroupEvent;
 import com.jay.outdoor.activity.entity.RegistrationStatus;
+import com.jay.outdoor.activity.events.DomainOutboxRecorder;
 import com.jay.outdoor.activity.redis.AdmissionResult;
 import com.jay.outdoor.activity.redis.GroupEventSeatStore;
 import com.jay.outdoor.activity.repository.EventRegistrationRepository;
@@ -13,6 +14,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.stereotype.Service;
@@ -37,13 +39,28 @@ public class EventRegistrationService {
     private final Meters admissionOutcomes;
     private final Meters compensation;
     private final Timer admissionTimer;
+    private final DomainOutboxRecorder domainOutbox;
 
+    /** Without domain events (the behaviour before the domain outbox existed). */
     public EventRegistrationService(EventRegistrationRepository eventRegistrationRepository,
                                     Clock clock,
                                     GroupEventRepository groupEventRepository,
                                     PlatformTransactionManager transactionManager,
                                     GroupEventSeatStore groupEventSeatStore,
                                     MeterRegistry meterRegistry) {
+        this(eventRegistrationRepository, clock, groupEventRepository, transactionManager, groupEventSeatStore,
+                meterRegistry, DomainOutboxRecorder.disabled());
+    }
+
+    @Autowired
+    public EventRegistrationService(EventRegistrationRepository eventRegistrationRepository,
+                                    Clock clock,
+                                    GroupEventRepository groupEventRepository,
+                                    PlatformTransactionManager transactionManager,
+                                    GroupEventSeatStore groupEventSeatStore,
+                                    MeterRegistry meterRegistry,
+                                    DomainOutboxRecorder domainOutbox) {
+        this.domainOutbox = domainOutbox;
         this.eventRegistrationRepository = eventRegistrationRepository;
         this.clock = clock;
         this.groupEventRepository = groupEventRepository;
@@ -180,12 +197,20 @@ public class EventRegistrationService {
         Boolean result = transactionTemplate.execute(status -> {
             groupEventRepository.findById(eventId).orElseThrow(EventNotFoundException::new);
             Instant now = clock.instant();
+            // Only for the domain event: the row is locked so the id read here is the row cancelled below.
+            Optional<UUID> confirmedId = domainOutbox.isEnabled()
+                    ? eventRegistrationRepository.lockConfirmedRegistrationId(eventId, participantSubject)
+                    : Optional.empty();
             int cancelled = eventRegistrationRepository.tryCancelRegistration(eventId, participantSubject, now);
             if (cancelled == 0) {
                 return false;
             }
             if (cancelled != 1 || groupEventRepository.tryReleaseSeat(eventId, now) != 1) {
                 throw new IllegalStateException("Cancelled registration could not release its seat");
+            }
+            if (domainOutbox.isEnabled()) {
+                domainOutbox.recordCancelled(confirmedId.orElseThrow(() ->
+                        new IllegalStateException("Cancelled registration id could not be read")), eventId, participantSubject);
             }
             return true;
         });

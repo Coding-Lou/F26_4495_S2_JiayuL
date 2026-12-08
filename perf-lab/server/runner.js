@@ -13,8 +13,9 @@ import { environmentInfo, gitInfo, appVersion, serviceHealth, dockerInfo, sleep 
 import { scrape, digest, delta } from "./lib/metrics.js";
 import { Blocked } from "./scenarios/common.js";
 import { executeCache } from "./cache-run.js";
+import { executeEvents } from "./events-run.js";
 
-const TERMINAL = new Set(["PASS", "FAIL", "INCONCLUSIVE", "STOPPED", "BLOCKED"]);
+const TERMINAL = new Set(["PASS", "FAIL", "INCONCLUSIVE", "STOPPED", "BLOCKED", "NOT RUN"]);
 const MAX_RUNNING_MS = COMMON_LIMITS.maxDurationSec * 1000;
 const MAX_LOG = 400;
 
@@ -62,7 +63,7 @@ export function createRunner({ cfg, deps, artifacts, redactor }) {
     recent.set(run.runId, run);
     if (recent.size > 6) recent.delete(recent.keys().next().value);
     setState(run, "PREPARING TEST DATA");
-    run.done = (sc.kind === "cache" ? executeCache({ cfg, deps, artifacts, redactor, run, sc, setState, emit }) : execute(run, sc)).catch((err) => { run.log.push({ level: "error", message: `internal error: ${err.message}` }); });
+    run.done = (sc.kind === "cache" ? executeCache({ cfg, deps, artifacts, redactor, run, sc, setState, emit }) : sc.kind === "events" ? executeEvents({ cfg, deps, artifacts, redactor, run, sc, setState, emit }) : execute(run, sc)).catch((err) => { run.log.push({ level: "error", message: `internal error: ${err.message}` }); });
     return { status: 202, body: { runId: run.runId } };
   }
 

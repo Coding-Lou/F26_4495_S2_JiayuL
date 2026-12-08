@@ -43,7 +43,14 @@ export function createContext({ cfg, runId, params, deps, signal, hooks }) {
   };
 
   ctx.adminToken = async () => {
-    if (!adminCache || adminCache.expiresAt - Date.now() < 60_000) adminCache = await adminTokenFor(cfg);
+    if (!adminCache || adminCache.expiresAt - Date.now() < 60_000) {
+      // A loaded Keycloak (or one whose database session was just restarted) can answer 5xx once: three attempts, 4 s apart.
+      let last;
+      for (let i = 1; i <= 3; i++) {
+        try { adminCache = await adminTokenFor(cfg); last = null; break; } catch (err) { last = err; if (i < 3) await sleep(4000, signal); }
+      }
+      if (last) throw last;
+    }
     return adminCache.accessToken;
   };
 

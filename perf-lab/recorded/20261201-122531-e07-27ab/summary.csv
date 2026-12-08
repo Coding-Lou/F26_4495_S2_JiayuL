@@ -1,0 +1,7 @@
+section,name,value,detail
+run,runId,20261201-122531-e07-27ab,
+run,scenario,E07 Consumer outage and backlog drain,
+run,status,INCONCLUSIVE,
+run,startedAt,2026-12-01T20:25:31.329Z,
+run,durationMs,122438,
+run,gitCommit,9d4b42cb3d32,dirty

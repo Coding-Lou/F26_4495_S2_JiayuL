@@ -1,0 +1,18 @@
+section,name,value,detail
+run,runId,20261201-120741-e14-c601,
+run,scenario,E14 Transactional outbox versus direct dual write,
+run,status,PASS,
+run,startedAt,2026-12-01T20:07:41.817Z,
+run,durationMs,19702,
+run,gitCommit,9d4b42cb3d32,dirty
+kpi,expectedLogicalEvents,60,
+kpi,committedOutboxRows,60,
+kpi,physicalKafkaRecords,60,
+kpi,uniqueLogicalEvents,60,
+kpi,duplicateDeliveries,0,
+kpi,missingEvents,0,
+invariant,SAME_WORKLOAD,PASS,"60 rows each | direct 60, outbox 60 | PostgreSQL perflab_e14_business (read-only role)"
+invariant,DIRECT_LOSES_EXACTLY_THE_SKIPPED,PASS,missing = 12 (floor(N / K)) and the ids equal the ids the baseline skipped | missing 12; ids equal the skipped ids; 0 unexpected key(s) on the topic | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)
+invariant,OUTBOX_LOSES_NONE,PASS,every committed change has a record on events.LabOutbox | missing 0 of 60 after 5 s | PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)
+invariant,OUTBOX_EVENT_FOR_EVERY_COMMIT,PASS,60 outbox rows | 60 outbox rows for 60 changes | PostgreSQL (read-only role perf_ro)
+invariant,UNSAFE_BASELINE_CONFINED,PASS,"events.LabDirect only; the comparison flags it unsafeBaseline | direct records 48 on events.LabDirect; flagged: true | lab endpoint, result"

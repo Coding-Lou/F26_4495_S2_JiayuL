@@ -1,0 +1,50 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+
+  "database.hostname": "${DEBEZIUM_DB_HOST}",
+  "database.port": "5432",
+  "database.user": "debezium",
+  "database.password": "${DEBEZIUM_DB_PASSWORD}",
+  "database.dbname": "activity_db",
+
+  "plugin.name": "pgoutput",
+  "slot.name": "dbz_outbox_slot",
+  "slot.drop.on.stop": "false",
+  "publication.name": "dbz_outbox_pub",
+  "publication.autocreate.mode": "disabled",
+
+  "topic.prefix": "otcob",
+  "table.include.list": "public.registration_domain_outbox",
+
+  "snapshot.mode": "initial",
+  "snapshot.locking.mode": "none",
+  "tombstones.on.delete": "false",
+  "skipped.operations": "t,u,d",
+  "provide.transaction.metadata": "false",
+  "include.schema.changes": "false",
+  "message.prefix.exclude.list": ".*",
+
+  "heartbeat.interval.ms": "10000",
+  "heartbeat.action.query": "SELECT pg_logical_emit_message(false, 'dbz-heartbeat', now()::text)",
+  "poll.interval.ms": "100",
+  "status.update.interval.ms": "5000",
+  "retriable.restart.connector.wait.ms": "10000",
+  "errors.max.retries": "-1",
+
+  "transforms": "outbox",
+  "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+  "transforms.outbox.table.field.event.id": "id",
+  "transforms.outbox.table.field.event.key": "aggregateid",
+  "transforms.outbox.table.field.event.type": "type",
+  "transforms.outbox.table.field.event.payload": "payload",
+  "transforms.outbox.route.by.field": "aggregatetype",
+  "transforms.outbox.route.topic.replacement": "events.${routedByValue}",
+  "transforms.outbox.table.expand.json.payload": "true",
+  "transforms.outbox.table.fields.additional.placement": "id:header:eventId,type:header:eventType,schema_version:header:schemaVersion,aggregate_version:header:aggregateVersion,occurred_at:header:occurredAt,correlation_id:header:correlationId",
+  "transforms.outbox.route.tombstone.on.empty.payload": "false",
+
+  "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false"
+}

@@ -25,6 +25,7 @@
 8. **模块 8 Testing**：每条保证由哪个测试证明。
 9. **模块 9 Deployment and operations**：怎么跑起来、怎么观测、怎么出问题。
 10. **Module 10: Multi-layer read cache** (branch `Dev_MultiLayer_Cache`): the four-layer read path, single-flight, version fencing and outbox invalidation. Full write-up in `docs/MULTI_LAYER_CACHE_DESIGN.md`.
+11. **Module 11: Event-driven architecture** (branch `Dev_Event_Driven_Architecture`): Kafka, Debezium CDC, the transactional outbox and the idempotent inbox. Full write-up in `docs/EVENT_DRIVEN_ARCHITECTURE_DESIGN.md`; case studies in `docs/EVENT_DRIVEN_ENGINEERING_CASE_STUDIES.md`.
 
 如果只有一天：读模块 4、5、6 和 `docs/features/015-registration-technical-design.md` 第 1 到 4 节，其余用图记住。
 
@@ -1088,3 +1089,58 @@ Redis 的连接与命令超时（`application.yaml`，默认 1s 与 2s）决定�
 
 See section 21 of the design document (shorten the lease, remove the fence check, reverse the order of the watermark update and the delete).
 
+---
+
+## Module 11: Event-driven architecture (Kafka, Debezium CDC, outbox, inbox)
+
+> Branch `Dev_Event_Driven_Architecture`. Like module 10, this module does **not** change admission or the fulfillment write path of modules 4 to 6 in behavior: Redis Lua still decides admission and the guarded PostgreSQL UPDATE still decides the seat. It adds one row to the registration transaction and two asynchronous consumers. Design, diagrams and measured results: `docs/EVENT_DRIVEN_ARCHITECTURE_DESIGN.md`; seven case studies: `docs/EVENT_DRIVEN_ENGINEERING_CASE_STUDIES.md`; operations: `docs/EVENT_DRIVEN_RUNBOOK.md`; a short demo: `docs/EVENT_DRIVEN_DEMO_GUIDE.md`.
+
+### 11.1 Core concepts
+
+- **Two pipelines, two abstractions.** Pipeline A is raw change data capture of `group_events` (a technical fact: "this row now has revision R") used only to invalidate caches. Pipeline B is an explicit domain event ("registration R was confirmed") chosen by the application and written to an outbox table.
+- **Transactional outbox.** The event is a row in `registration_domain_outbox`, inserted in the same transaction as the seat reservation. A committed transition always has its event; a rolled-back one never does. Debezium only transports the committed row (Outbox Event Router).
+- **Change data capture.** PostgreSQL logical decoding (`wal_level=logical`, a publication and a **replication slot** per connector) streams committed changes. The slot is the connector's durable position; PostgreSQL keeps WAL for it until the connector confirms, so a stopped connector makes WAL grow.
+- **At-least-once delivery, effectively-once effects.** The outbox, Debezium and Kafka can each repeat a record. The consumer writes an **inbox** row `(consumer, event_id)` in the same transaction as its effect, so a repeat hits the primary key and changes nothing. No global exactly-once claim.
+- **Acknowledge after commit.** The Kafka offset is committed only after the database commit (`MANUAL_IMMEDIATE`). A crash before the commit leaves nothing; a crash after the commit but before the ack causes a redelivery that the inbox absorbs.
+- **Ordering.** Per registration (the Kafka message key), not global. The projection only moves forward (`WHERE aggregate_version < new`).
+- **Versioned fence for CDC invalidation.** The consumer raises the Redis fence monotonically (`rc-invalidate.lua`), so duplicates, older revisions and replays are harmless, and a stale cache rebuild is rejected (module 10).
+- **Dead-letter topics.** Malformed, unsupported-schema and exhausted-retry records go to a `.DLT` topic with key, bytes and headers kept.
+- **Redis Streams stay.** The internal work queue of modules 4 to 6 is unchanged; Kafka is the cross-service transport (ADR-1).
+
+### 11.2 Where the code is
+
+- Producer side, `Project/Backend/activity-service/src/main/java/com/jay/outdoor/activity/events/` (`DomainOutboxRecorder`, `DomainOutboxWriter`, `DomainOutboxMaintenance`, `RegistrationEventEnvelope`); call sites in `service/RegistrationFulfillmentService.fulfill` and `service/EventRegistrationService.cancel`; migration `resources/db/migration/V5__registration_domain_outbox.sql`.
+- Pipeline A consumer, `.../activity/cdc/` (`CdcCacheInvalidationConsumer`, `DebeziumChangeParser`, `CdcConsumerConfiguration` with the error handler and DLT, `CdcMetrics`); the mode gate and trim in `readcache/CacheInvalidationRelay`.
+- Pipeline B consumer, `Project/Backend/notification-service/` (`consumer/InboxEventProcessor`, `RegistrationEventListener`, `FailureClassifier`, `DltRecoverer`; `event/EventParser`; migration `V1__inbox_projection_notification_intents.sql`).
+- Infrastructure, `deploy/event-driven/` (compose overlay, connector JSON, `postgres/init-cdc.sql`), `scripts/events-up.sh`, `events-down.sh`, `events-verify.sh`.
+- Observability, `deploy/perf-lab/grafana/event_dashboards.py` (dashboards 07 to 10), `deploy/event-driven/prometheus/alerts.yml`.
+- Lab, `perf-lab/server/scenarios/events-*.js` (E01 to E18), `perf-lab/ui/` (Event-driven section).
+
+### 11.3 Walkthrough: one registration to one notification intent
+
+1. The user's admission passes the Redis Lua script; the work item sits in the Redis Stream.
+2. `fulfill` opens one transaction: insert the registration, `tryReserveSeat` (conditional UPDATE), `confirm`, and `domainOutbox.recordConfirmed(...)` inserts the outbox row. Commit.
+3. The commit writes WAL. Debezium (`otc-domain-outbox`, slot `dbz_outbox_slot`) reads the INSERT and the Outbox Event Router publishes it to `events.Registration` keyed by the registration id.
+4. `notification-service` reads the record, parses the envelope (unknown schema versions go to the DLT), and in one transaction inserts the inbox row, upserts the projection and inserts the intent. Commit, then acknowledge the offset.
+5. In parallel, the same registration also updated `group_events.seats_taken`; the CDC connector captured that change and the cache consumer dropped it as `irrelevant` because the revision did not move.
+
+### 11.4 Related tests and experiments
+
+Java: `DomainOutboxIntegrationTests`, `DomainOutboxDisabledTests`, `RegistrationEnvelopeContractTests`, `CdcApplyTests`, `DebeziumChangeParserTests`, `CdcKafkaConsumerTests`, `CdcBothModeIdempotenceTests`, `CdcDeadLetterFailureTests`, `InvalidationModeConfigurationTests`, `CacheInvalidationRelayModeTests` (activity-service); `InboxEventProcessorTest`, `KafkaConsumerIntegrationTest`, `FailureClassifierTest`, `EventParserTest`, `FaultInjectorTest`, `LabEndpointsTest` (notification-service). Lab experiments E01 to E18 (matrix and run ids in Part III of the design document) are the evidence for every claim; failed and inconclusive runs are kept.
+
+### 11.5 Interview questions (6)
+
+1. Why does a direct "commit, then publish to Kafka" lose events, and exactly how did experiment E14 show it? Why does the outbox not?
+2. A consumer is killed after its database commit but before the acknowledgement. What happens, which table decides, and which experiment proves it?
+3. What does a replication slot do, and why can a stopped connector fill the disk? What bounds it here, and what is the cost of the bound?
+4. Why did experiment E15 end INCONCLUSIVE? What is the one thing it did show, and what would you say to someone who asks "is CDC faster?"
+5. Why is a Kafka consumer group the wrong tool for invalidating every replica's Caffeine, and what does the design do instead?
+6. A connector reports RUNNING but nothing arrives on the topic. How do you check, what do you do, and what was the real incident in this project?
+
+### 11.6 Hands-on exercises (break it, in a scratch environment)
+
+1. Remove the `ON CONFLICT DO NOTHING` inbox insert (or the primary key) in a local copy and run E04: which numbers change?
+2. Move `acknowledge()` before the transaction commit and run E05: what is now lost?
+3. Make the outbox insert happen after the seat transaction commits and re-run E14's outbox variant with failures injected.
+4. Pause the `otc-cache-cdc` connector for two minutes during writes and watch dashboard 08 (slot lag, retained WAL) and the `KafkaConnectorDown` alert, then resume. Never drop the slot.
+5. Publish a record with `schemaVersion: 99` through the lab endpoint and follow it to the DLT (E13), then explain why the consumer does not retry it.

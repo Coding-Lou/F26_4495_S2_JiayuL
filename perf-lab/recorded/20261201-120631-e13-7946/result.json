@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-120631-e13-7946",
+  "scenario": {
+    "id": "E13",
+    "key": "schema-compatibility",
+    "title": "Event schema compatibility"
+  },
+  "startedAt": "2026-12-01T20:06:31.518Z",
+  "endedAt": "2026-12-01T20:06:43.874Z",
+  "durationMs": 12356,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:622ef2c0d614",
+        "created": "2026-12-01T19:22:40.080091296Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        3.95,
+        3.32,
+        3.99
+      ],
+      "atEnd": [
+        3.73,
+        3.3,
+        3.98
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "perVersion": 5,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E13",
+    "pipelines": [
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "kafka",
+      "consumer",
+      "inbox"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": null,
+      "redisAdmitted": null,
+      "confirmedRegistrations": null,
+      "expectedLogicalEvents": 10,
+      "committedOutboxRows": null,
+      "physicalKafkaRecords": null,
+      "uniqueLogicalEvents": 20,
+      "inboxRows": 10,
+      "businessEffects": 10,
+      "duplicateDeliveries": null,
+      "missingEvents": 0,
+      "dltRecords": 10,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": null,
+      "fenceAdvancements": null,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "no latency measured in this experiment"
+    },
+    "trace": [
+      {
+        "label": "versions",
+        "eventId": null,
+        "notes": "missing required fields cycled: eventId, payload.groupEventId, aggregateVersion, payload.participantRef, eventType",
+        "stages": [
+          {
+            "stage": "kafka_record",
+            "at": "2026-12-01T20:06:33.774Z",
+            "source": "lab: produce call returned (lab-host clock)",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:06:31.535Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:06:31.535Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T20:06:32.786Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe notification-service: 1 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "recordsByOutcome",
+        "unit": "records",
+        "points": [
+          [
+            "2026-12-01T20:06:38.422Z",
+            10
+          ],
+          [
+            "2026-12-01T20:06:38.422Z",
+            10
+          ],
+          [
+            "2026-12-01T20:06:38.422Z",
+            10
+          ]
+        ],
+        "source": "notification-service counters delta (processed, invalid, dlt in this order, same time)"
+      }
+    ],
+    "comparison": null,
+    "expectedVsObserved": [
+      {
+        "id": "PER_VERSION",
+        "expected": "v1 5 applied, v2 5 applied, v99 5 dead-lettered, missing field 5 dead-lettered",
+        "observed": "v1 inbox 5, v2 inbox 5, v99 inbox 0 / DLT 5, missing inbox 0 / DLT 5"
+      },
+      {
+        "id": "COUNTERS",
+        "expected": "processed +10, invalid +10, dlt +10, failed +0",
+        "observed": "processed +10, invalid +10, dlt +10, failed +0"
+      },
+      {
+        "id": "DLT_CLASSES",
+        "expected": "UnsupportedSchemaException for v99, InvalidEventException for the others",
+        "observed": "v99: UnsupportedSchemaException; missing field: InvalidEventException"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 3.95, 3.32, 3.99; at the end: 3.73, 3.3, 3.98.",
+      "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [],
+  "http": {
+    "total": 0,
+    "byStatus": {},
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "V1_CONSUMED",
+      "name": "Schema v1 records are consumed with the correct effect",
+      "expected": "5 inbox rows, 5 intents, 5 CONFIRMED projections at version 1",
+      "observed": "inbox 5, intents 5, projections 5",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:06:43.756Z"
+    },
+    {
+      "id": "V2_ADDITIVE_CONSUMED",
+      "name": "Additive v2 records (unknown fields) are consumed with the correct effect",
+      "expected": "5 inbox rows, 5 intents, 5 CONFIRMED projections at version 1",
+      "observed": "inbox 5, intents 5, projections 5",
+      "result": "PASS",
+      "source": "PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:06:43.756Z"
+    },
+    {
+      "id": "V99_TO_DLT",
+      "name": "Unsupported version 99 fails safely into the DLT",
+      "expected": "5 DLT records with UnsupportedSchemaException, original bytes, no inbox row",
+      "observed": "5 DLT record(s), classes UnsupportedSchemaException, bytes identical; inbox rows 0",
+      "result": "PASS",
+      "source": "Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:06:43.756Z"
+    },
+    {
+      "id": "MISSING_FIELD_TO_DLT",
+      "name": "A missing required field fails safely into the DLT",
+      "expected": "5 DLT records with InvalidEventException, original bytes, no inbox row",
+      "observed": "5 DLT record(s) of 5 with a key, classes InvalidEventException; inbox rows 0",
+      "result": "PASS",
+      "source": "Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); PostgreSQL notification_db (read-only role perf_ro)",
+      "at": "2026-12-01T20:06:43.756Z"
+    },
+    {
+      "id": "COUNTS_OBSERVABLE",
+      "name": "The per-version outcome is observable",
+      "expected": "processed +10, invalid +10, dlt +10, failed +0, group lag 0",
+      "observed": "processed +10, invalid +10, dlt +10, failed +0, lag 0 (no per-version counter exists: versions derived from the produced ids, the inbox and the DLT)",
+      "result": "PASS",
+      "source": "notification-service lab endpoint (own counters); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T20:06:43.756Z"
+    }
+  ],
+  "kpis": {
+    "expectedLogicalEvents": 10,
+    "uniqueLogicalEvents": 20,
+    "inboxRows": 10,
+    "businessEffects": 10,
+    "missingEvents": 0,
+    "dltRecords": 10
+  },
+  "timeline": [],
+  "observations": [
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 3.95, 3.32, 3.99; at the end: 3.73, 3.3, 3.98.",
+    "Clock offset between the lab host and the activity-service JVM: -1 ms (+-0 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796155586518,
+    "to": 1796155618874
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "notification-service exposes no per-schema-version counter. Per-version counts are derived: the lab knows which ids it produced as which version, verifies that exactly those ids have inbox rows (v1, v2) or DLT records (v99, missing field), and reads the totals from otc.consumer.events{outcome}. A production service would need a schema-version label (bounded: 1, 2, other) to make versions observable by metric alone.",
+    "Records are produced by the lab (synthetic header, fresh UUIDs, random group event ids), not by the real outbox; the real producer only emits schemaVersion 1 today.",
+    "The DLT is read back by a console consumer; header output is comma-split, so only the exception class (not its message) is used as evidence."
+  ],
+  "measurementGaps": [],
+  "summary": "5 per kind: v1 applied 5, v2 (additive) applied 5, v99 dead-lettered 5 (UnsupportedSchemaException), missing field dead-lettered 5 (InvalidEventException); counters processed +10, invalid +10, dlt +10",
+  "log": [
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 3 ms)"
+    },
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 9 ms)"
+    },
+    {
+      "t": 15,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 16,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1267,
+      "level": "info",
+      "message": "streaming preflight (notif-consumer): streaming (attempt 1)"
+    },
+    {
+      "t": 1289,
+      "level": "info",
+      "message": "run 20261201-120631-e13-7946 (E13 Event schema compatibility); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: -1 ms (+-0)"
+    }
+  ]
+}

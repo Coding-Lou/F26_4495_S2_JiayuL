@@ -1,0 +1,25 @@
+/* Playground C — Redis Streams recovery. */
+.simc .simc-clock { font-family: var(--mono, monospace); font-weight: 700; margin-bottom: 4px; }
+.simc .simc-timeline { width: 100%; max-width: 640px; height: auto; display: block; margin-bottom: 8px; }
+.simc .simc-axis { stroke: var(--muted); stroke-width: 1.5; }
+.simc .simc-now { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 3; transition: x1 0.3s ease, x2 0.3s ease; }
+.simc .simc-label { fill: var(--muted); font-size: 11px; }
+.simc .simc-dot-ok { fill: var(--ok); }
+.simc .simc-dot-bad { fill: var(--bad); }
+.simc ul { list-style: none; margin: 0 0 8px; padding: 0; font-size: 0.85rem; }
+.simc .simc-consumers li { padding: 3px 6px; border-radius: 6px; margin-bottom: 3px; border: 1px solid var(--border); transition: border-color 0.25s ease, opacity 0.25s ease; }
+.simc .simc-alive { border-color: var(--ok); }
+.simc .simc-dead { border-color: var(--bad); opacity: 0.7; text-decoration: line-through; }
+.simc .simc-entries li { border-left: 3px solid var(--border); padding: 2px 6px; margin-bottom: 2px; word-break: break-all; transition: border-color 0.25s ease; }
+.simc .simc-new { border-left-color: var(--info); }
+.simc .simc-pending { border-left-color: var(--warn); }
+.simc .simc-acked { border-left-color: var(--ok); }
+.simc .simc-tag { color: var(--muted); }
+.simc .simc-pel { font-size: 0.8rem; }
+.simc .simc-ready { color: var(--warn); font-weight: 700; }
+.simc .simc-dlq { color: var(--bad); word-break: break-all; }
+.simc .simc-warn { color: var(--warn); }
+.simc .simc-ok { color: var(--ok); }
+.simc .simc-cmds { font-size: 0.75rem; white-space: pre-wrap; word-break: break-word; }
+.playground.reduced .simc, .playground.reduced .simc * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .simc, .simc * { transition: none !important; } }

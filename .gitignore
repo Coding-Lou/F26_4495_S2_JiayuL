@@ -32,3 +32,6 @@ perf-lab/results/*
 perf-lab/ui/screenshots/*
 !perf-lab/ui/screenshots/grafana/
 !perf-lab/ui/screenshots/final/
+
+# Event-driven lab: generated local secrets are covered by .env.* above; the pinned JMX exporter agent jar is fetched by scripts/events-up.sh.
+deploy/event-driven/jmx/*.jar

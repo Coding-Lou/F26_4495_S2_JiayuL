@@ -1,0 +1,919 @@
+{
+  "schemaVersion": 1,
+  "kind": "events",
+  "runId": "20261201-143141-e18-f0f3",
+  "scenario": {
+    "id": "E18",
+    "key": "trigger-overhead",
+    "title": "Trigger overhead and amplification"
+  },
+  "startedAt": "2026-12-01T22:31:41.847Z",
+  "endedAt": "2026-12-01T22:40:17.992Z",
+  "durationMs": 516145,
+  "status": "PASS",
+  "verdict": "PASS",
+  "blocked": null,
+  "git": {
+    "commit": "9d4b42cb3d32",
+    "branch": "Dev_Event_Driven_Architecture",
+    "dirty": true
+  },
+  "app": {
+    "version": "0.0.1-SNAPSHOT"
+  },
+  "environment": {
+    "os": "Darwin 27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "cpus": 10,
+    "memoryGiB": 16,
+    "node": "v26.12.0",
+    "docker": {
+      "cpus": 10,
+      "memoryGiB": 7.7
+    },
+    "composeProject": "[redacted]",
+    "note": "Single-machine Docker Desktop stack; load generator and system under test share the same hardware. Results characterise this laptop, not production scale.",
+    "stack": {
+      "java": "21.0.13.1",
+      "caffeine": "3.2.4",
+      "lettuce": "7.5.2.RELEASE",
+      "springBoot": "4.1.1",
+      "micrometer": "1.17.1",
+      "redis": "7.4.12",
+      "postgres": "17.5",
+      "image": {
+        "id": "sha256:ac83268a3934",
+        "created": "2026-12-01T21:36:51.883328918Z"
+      },
+      "activityContainers": [
+        {
+          "name": "[redacted]-activity-service-1",
+          "ports": "127.0.0.1:8085->8084/tcp"
+        },
+        {
+          "name": "[redacted]-activity-service-2",
+          "ports": "127.0.0.1:8084->8084/tcp"
+        }
+      ],
+      "jvmOptions": "-Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    },
+    "loadAverage": {
+      "atStart": [
+        7.63,
+        11.5,
+        13.19
+      ],
+      "atEnd": [
+        12.93,
+        15.31,
+        14.65
+      ],
+      "note": "1, 5 and 15 minute load averages of the lab host (uptime); the 1-minute value should be below about 8 for a valid measurement"
+    }
+  },
+  "config": {
+    "registrations": 100,
+    "ratePerSec": 5,
+    "metadataUpdates": 40,
+    "scratchTx": 200,
+    "rounds": 4,
+    "stopRequested": false
+  },
+  "events": {
+    "experiment": "E18",
+    "pipelines": [
+      "cdc-cache",
+      "domain-outbox"
+    ],
+    "architectureHighlight": [
+      "postgres",
+      "wal",
+      "debezium",
+      "kafka",
+      "consumer"
+    ],
+    "variant": "default",
+    "kpis": {
+      "httpAccepted": 100,
+      "redisAdmitted": null,
+      "confirmedRegistrations": 100,
+      "expectedLogicalEvents": 100,
+      "committedOutboxRows": 100,
+      "physicalKafkaRecords": 100,
+      "uniqueLogicalEvents": null,
+      "inboxRows": null,
+      "businessEffects": null,
+      "duplicateDeliveries": null,
+      "missingEvents": null,
+      "dltRecords": null,
+      "peakConsumerLag": null,
+      "recoverySeconds": null,
+      "cdcCapturedEvents": 140,
+      "fenceAdvancements": 40,
+      "staleRejected": null
+    },
+    "latencyMs": {
+      "commitToCdc": null,
+      "cdcToKafka": null,
+      "kafkaToConsumer": null,
+      "consumerToEffect": null,
+      "commitToFence": null,
+      "endToEnd": null,
+      "semantics": "E18 measures cost, not propagation latency: transaction latency per variant is in comparison.variants (milliseconds, measured in the activity-service JVM around each scratch transaction)."
+    },
+    "trace": [
+      {
+        "label": "registration (live)",
+        "eventId": "567597ac-1601-4d4c-b0df-e123af78dcc0",
+        "notes": "100 registrations; 1 change records each; consumer irrelevant +100",
+        "stages": [
+          {
+            "stage": "business_tx_commit",
+            "at": "2026-12-01T22:32:11.720Z",
+            "source": "lab: first registration of Part A sent",
+            "note": ""
+          },
+          {
+            "stage": "cdc_captured",
+            "at": "2026-12-01T22:32:38.806Z",
+            "source": "lab: last change record observed",
+            "note": ""
+          },
+          {
+            "stage": "outbox_row",
+            "at": null,
+            "source": "unavailable",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "component": "postgres",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:31:41.874Z",
+            "state": "running",
+            "observedBy": "postgres-exporter pg_up or a perf_ro psql session"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "redis",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:31:41.874Z",
+            "state": "running",
+            "observedBy": "redis-exporter PING or the replica's own L2 read"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "debezium",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:31:43.605Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          },
+          {
+            "at": "2026-12-01T22:31:43.605Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          },
+          {
+            "at": "2026-12-01T22:40:15.430Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-cache-cdc (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_cache_slot"
+          },
+          {
+            "at": "2026-12-01T22:40:15.430Z",
+            "state": "running",
+            "observedBy": "Connect REST status of otc-domain-outbox (connector and tasks RUNNING) and pg_replication_slots.active = true for dbz_outbox_slot"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      },
+      {
+        "component": "consumer",
+        "timeline": [
+          {
+            "at": "2026-12-01T22:31:43.605Z",
+            "state": "running",
+            "observedBy": "kafka-consumer-groups --describe cache-invalidation: 2 consumer(s) assigned"
+          }
+        ],
+        "note": "state is what was OBSERVED, never inferred from the container being up"
+      }
+    ],
+    "series": [
+      {
+        "name": "walBytesPerTransaction.registration",
+        "unit": "bytes (median per variant)",
+        "points": [
+          [
+            "BARE",
+            1632
+          ],
+          [
+            "OUTBOX",
+            2632
+          ],
+          [
+            "TRIGGERS",
+            2632
+          ],
+          [
+            "FULL",
+            2800
+          ]
+        ],
+        "source": "pg_current_wal_insert_lsn() before and after each scratch transaction"
+      },
+      {
+        "name": "latencyMsP50.registration",
+        "unit": "ms (median per variant)",
+        "points": [
+          [
+            "BARE",
+            1.648
+          ],
+          [
+            "OUTBOX",
+            3.34
+          ],
+          [
+            "TRIGGERS",
+            3.103
+          ],
+          [
+            "FULL",
+            3.427
+          ]
+        ],
+        "source": "JVM nanoTime around each scratch transaction"
+      }
+    ],
+    "comparison": {
+      "title": "Cost of each mechanism, measured on a scratch copy (same statements as the application, variants rotated over rounds)",
+      "variants": [
+        {
+          "name": "registration:BARE",
+          "unsafeBaseline": false,
+          "metrics": {
+            "transactions": 800,
+            "rounds": 4,
+            "latencyMsP50": 1.648,
+            "latencyMsP95": 16.315,
+            "latencyMsP99": 37.513,
+            "latencyMsMean": 4.574,
+            "walBytesP50": 1632,
+            "walBytesP95": 5688,
+            "walBytesMean": 1899.1,
+            "statementsPerTransaction": 3,
+            "replicaIdentity": "DEFAULT",
+            "triggersEnabled": false,
+            "meaning": "no trigger, REPLICA IDENTITY DEFAULT, no domain outbox row (the registration statements only)"
+          }
+        },
+        {
+          "name": "registration:OUTBOX",
+          "unsafeBaseline": false,
+          "metrics": {
+            "transactions": 800,
+            "rounds": 4,
+            "latencyMsP50": 3.34,
+            "latencyMsP95": 18.003,
+            "latencyMsP99": 29.565,
+            "latencyMsMean": 5.892,
+            "walBytesP50": 2632,
+            "walBytesP95": 6704,
+            "walBytesMean": 2908.2,
+            "statementsPerTransaction": 4,
+            "replicaIdentity": "DEFAULT",
+            "triggersEnabled": false,
+            "meaning": "BARE + the registration_domain_outbox insert (migration V5)"
+          }
+        },
+        {
+          "name": "registration:TRIGGERS",
+          "unsafeBaseline": false,
+          "metrics": {
+            "transactions": 800,
+            "rounds": 4,
+            "latencyMsP50": 3.103,
+            "latencyMsP95": 73.033,
+            "latencyMsP99": 211.422,
+            "latencyMsMean": 15.56,
+            "walBytesP50": 2632,
+            "walBytesP95": 6792,
+            "walBytesMean": 3165.7,
+            "statementsPerTransaction": 4,
+            "replicaIdentity": "DEFAULT",
+            "triggersEnabled": true,
+            "meaning": "OUTBOX + the revision (BEFORE) and cache-outbox (AFTER) triggers of migration V4, REPLICA IDENTITY DEFAULT"
+          }
+        },
+        {
+          "name": "registration:FULL",
+          "unsafeBaseline": false,
+          "metrics": {
+            "transactions": 800,
+            "rounds": 4,
+            "latencyMsP50": 3.427,
+            "latencyMsP95": 22.478,
+            "latencyMsP99": 75.309,
+            "latencyMsMean": 7.304,
+            "walBytesP50": 2800,
+            "walBytesP95": 6624,
+            "walBytesMean": 3082.2,
+            "statementsPerTransaction": 4,
+            "replicaIdentity": "FULL",
+            "triggersEnabled": true,
+            "meaning": "TRIGGERS + REPLICA IDENTITY FULL = the production shape"
+          }
+        },
+        {
+          "name": "metadata:BARE",
+          "unsafeBaseline": false,
+          "metrics": {
+            "transactions": 800,
+            "rounds": 4,
+            "latencyMsP50": 2.638,
+            "latencyMsP95": 26.358,
+            "latencyMsP99": 77.039,
+            "latencyMsMean": 7.151,
+            "walBytesP50": 344,
+            "walBytesP95": 368,
+            "walBytesMean": 348.5,
+            "statementsPerTransaction": 1,
+            "replicaIdentity": "DEFAULT",
+            "triggersEnabled": false,
+            "meaning": "one title UPDATE, no trigger, identity DEFAULT"
+          }
+        },
+        {
+          "name": "metadata:TRIGGERS",
+          "unsafeBaseline": false,
+          "metrics": {
+            "transactions": 800,
+            "rounds": 4,
+            "latencyMsP50": 1.905,
+            "latencyMsP95": 14.695,
+            "latencyMsP99": 28.152,
+            "latencyMsMean": 4.21,
+            "walBytesP50": 576,
+            "walBytesP95": 680,
+            "walBytesMean": 587.5,
+            "statementsPerTransaction": 1,
+            "replicaIdentity": "DEFAULT",
+            "triggersEnabled": true,
+            "meaning": "one title UPDATE with the V4 triggers (revision +1, one cache_invalidation_outbox row), identity DEFAULT"
+          }
+        },
+        {
+          "name": "metadata:FULL",
+          "unsafeBaseline": false,
+          "metrics": {
+            "transactions": 800,
+            "rounds": 4,
+            "latencyMsP50": 3.208,
+            "latencyMsP95": 37.603,
+            "latencyMsP99": 79.718,
+            "latencyMsMean": 9.242,
+            "walBytesP50": 744,
+            "walBytesP95": 848,
+            "walBytesMean": 759,
+            "statementsPerTransaction": 1,
+            "replicaIdentity": "FULL",
+            "triggersEnabled": true,
+            "meaning": "the production shape: triggers + REPLICA IDENTITY FULL"
+          }
+        }
+      ],
+      "increments": {
+        "registration": [
+          {
+            "from": "BARE",
+            "to": "OUTBOX",
+            "latency": {
+              "nA": 800,
+              "nB": 800,
+              "medianA": 1.65,
+              "medianB": 3.353,
+              "diffMedian": 1.703,
+              "ciLo": 1.269,
+              "ciHi": 2.289,
+              "ciLevel": 0.95,
+              "hodgesLehmann": 0.664,
+              "mannWhitneyZ": 10.203,
+              "pValue": 1.92e-24,
+              "resolved": true,
+              "direction": "b slower",
+              "reason": null,
+              "roundDiffsMs": [
+                0.192,
+                0.58,
+                1.704,
+                3.888
+              ],
+              "signsAgree": true,
+              "resolvedAcrossRounds": true
+            },
+            "walMedianDelta": 1000,
+            "walMeanDelta": 1009.2,
+            "walBytes": {
+              "from": {
+                "p50": 1632,
+                "n": 800
+              },
+              "to": {
+                "p50": 2632,
+                "n": 800
+              }
+            }
+          },
+          {
+            "from": "OUTBOX",
+            "to": "TRIGGERS",
+            "latency": {
+              "nA": 800,
+              "nB": 800,
+              "medianA": 3.353,
+              "medianB": 3.104,
+              "diffMedian": -0.248,
+              "ciLo": -0.882,
+              "ciHi": 0.243,
+              "ciLevel": 0.95,
+              "hodgesLehmann": 0.272,
+              "mannWhitneyZ": 2.75,
+              "pValue": 0.006,
+              "resolved": false,
+              "direction": "not resolved",
+              "reason": "the bootstrap interval of the median difference contains 0",
+              "roundDiffsMs": [
+                1.102,
+                -0.09,
+                15.384,
+                -3.029
+              ],
+              "signsAgree": false,
+              "resolvedAcrossRounds": false
+            },
+            "walMedianDelta": 0,
+            "walMeanDelta": 257.5,
+            "walBytes": {
+              "from": {
+                "p50": 2632,
+                "n": 800
+              },
+              "to": {
+                "p50": 2632,
+                "n": 800
+              }
+            }
+          },
+          {
+            "from": "TRIGGERS",
+            "to": "FULL",
+            "latency": {
+              "nA": 800,
+              "nB": 800,
+              "medianA": 3.104,
+              "medianB": 3.43,
+              "diffMedian": 0.326,
+              "ciLo": -0.088,
+              "ciHi": 0.737,
+              "ciLevel": 0.95,
+              "hodgesLehmann": -0.011,
+              "mannWhitneyZ": 0.058,
+              "pValue": 0.954,
+              "resolved": false,
+              "direction": "not resolved",
+              "reason": "the bootstrap interval of the median difference contains 0",
+              "roundDiffsMs": [
+                -0.508,
+                0.894,
+                -15.979,
+                -0.122
+              ],
+              "signsAgree": false,
+              "resolvedAcrossRounds": false
+            },
+            "walMedianDelta": 168,
+            "walMeanDelta": -83.5,
+            "walBytes": {
+              "from": {
+                "p50": 2632,
+                "n": 800
+              },
+              "to": {
+                "p50": 2800,
+                "n": 800
+              }
+            }
+          }
+        ],
+        "metadata": [
+          {
+            "from": "BARE",
+            "to": "TRIGGERS",
+            "latency": {
+              "nA": 800,
+              "nB": 800,
+              "medianA": 2.646,
+              "medianB": 1.906,
+              "diffMedian": -0.739,
+              "ciLo": -1.398,
+              "ciHi": -0.261,
+              "ciLevel": 0.95,
+              "hodgesLehmann": -0.128,
+              "mannWhitneyZ": 1.122,
+              "pValue": 0.262,
+              "resolved": false,
+              "direction": "not resolved",
+              "reason": "Mann-Whitney p 0.262 >= 0.01",
+              "roundDiffsMs": [
+                -0.499,
+                -7.816,
+                2.808,
+                0.294
+              ],
+              "signsAgree": false,
+              "resolvedAcrossRounds": false
+            },
+            "walMedianDelta": 232,
+            "walMeanDelta": 239,
+            "walBytes": {
+              "from": {
+                "p50": 344,
+                "n": 800
+              },
+              "to": {
+                "p50": 576,
+                "n": 800
+              }
+            }
+          },
+          {
+            "from": "TRIGGERS",
+            "to": "FULL",
+            "latency": {
+              "nA": 800,
+              "nB": 800,
+              "medianA": 1.906,
+              "medianB": 3.212,
+              "diffMedian": 1.305,
+              "ciLo": 0.555,
+              "ciHi": 2.162,
+              "ciLevel": 0.95,
+              "hodgesLehmann": 0.475,
+              "mannWhitneyZ": 6.491,
+              "pValue": 8.54e-11,
+              "resolved": true,
+              "direction": "b slower",
+              "reason": null,
+              "roundDiffsMs": [
+                0.231,
+                10.057,
+                1.342,
+                -0.076
+              ],
+              "signsAgree": false,
+              "resolvedAcrossRounds": false
+            },
+            "walMedianDelta": 168,
+            "walMeanDelta": 171.4,
+            "walBytes": {
+              "from": {
+                "p50": 576,
+                "n": 800
+              },
+              "to": {
+                "p50": 744,
+                "n": 800
+              }
+            }
+          }
+        ]
+      },
+      "partA": {
+        "registrations": {
+          "accepted": 100,
+          "confirmed": 100,
+          "seatsTaken": 100,
+          "revisionBefore": 1,
+          "revisionAfter": 1,
+          "cacheOutboxRowsBefore": 1,
+          "cacheOutboxRowsAfter": 1,
+          "domainOutboxRows": 100,
+          "changeRecordsForTheEvent": 100,
+          "changeRecordsInTopic": 100,
+          "changeRecordsWithBeforeImage": 100,
+          "recordsWithRevisionUnchanged": 100,
+          "recordsWithSeatsChanged": 100,
+          "consumerApplied": 0,
+          "consumerIrrelevant": 100,
+          "consumerNoop": 0,
+          "fenceBefore": 1,
+          "fenceAfter": 1,
+          "changeRecordsPerRegistration": 1,
+          "walBytesPerRegistrationAttributed": 19155,
+          "walWholeWindow": {
+            "lsn": 1916088,
+            "bytes": 1894157,
+            "records": 3654,
+            "fpi": 268,
+            "sec": 26.936
+          },
+          "idleWalBytesPerSec": 22
+        },
+        "metadata": {
+          "done": 40,
+          "revisionBefore": 1,
+          "revisionAfter": 41,
+          "cacheOutboxRowsBefore": 1,
+          "cacheOutboxRowsAfter": 41,
+          "changeRecordsForTheEvent": 40,
+          "consumerApplied": 40,
+          "consumerIrrelevant": 0,
+          "converged": true,
+          "walBytesPerUpdateAttributed": 1985.6,
+          "walWholeWindow": {
+            "lsn": 79664,
+            "records": 243,
+            "fpi": 7,
+            "sec": 10.885
+          },
+          "changeRecordsPerUpdate": 1
+        }
+      },
+      "verdictNote": "Part A (live): one registration = 1 change record(s) in Kafka (all irrelevant to the cache: consumer irrelevant +100, applied +0), 100 domain outbox row(s) for 100 registrations, 0 cache outbox rows, revision 1 -> 1, about 19155 WAL bytes. Part B (scratch): registration transaction median 1.648 ms (BARE) to 3.427 ms (FULL), WAL median 1632 to 2800 bytes."
+    },
+    "expectedVsObserved": [
+      {
+        "id": "SCRATCH_BARE",
+        "expected": "no trigger, REPLICA IDENTITY DEFAULT, no domain outbox row (the registration statements only)",
+        "observed": "n 800, latency p50 1.648 ms p95 16.315 ms p99 37.513 ms, WAL p50 1632 B (mean 1899.1, p95 5688), 3 statements"
+      },
+      {
+        "id": "SCRATCH_OUTBOX",
+        "expected": "BARE + the registration_domain_outbox insert (migration V5)",
+        "observed": "n 800, latency p50 3.34 ms p95 18.003 ms p99 29.565 ms, WAL p50 2632 B (mean 2908.2, p95 6704), 4 statements"
+      },
+      {
+        "id": "SCRATCH_TRIGGERS",
+        "expected": "OUTBOX + the revision (BEFORE) and cache-outbox (AFTER) triggers of migration V4, REPLICA IDENTITY DEFAULT",
+        "observed": "n 800, latency p50 3.103 ms p95 73.033 ms p99 211.422 ms, WAL p50 2632 B (mean 3165.7, p95 6792), 4 statements"
+      },
+      {
+        "id": "SCRATCH_FULL",
+        "expected": "TRIGGERS + REPLICA IDENTITY FULL = the production shape",
+        "observed": "n 800, latency p50 3.427 ms p95 22.478 ms p99 75.309 ms, WAL p50 2800 B (mean 3082.2, p95 6624), 4 statements"
+      },
+      {
+        "id": "SCRATCH_META_BARE",
+        "expected": "one title UPDATE, no trigger, identity DEFAULT",
+        "observed": "n 800, latency p50 2.638 ms p95 26.358 ms, WAL p50 344 B (mean 348.5), rows after {\"domainOutboxRowsDelta\":0,\"revisionDelta\":0,\"cacheOutboxRowsDelta\":0,\"seatsTakenDelta\":0,\"transactionsRun\":250}"
+      },
+      {
+        "id": "SCRATCH_META_TRIGGERS",
+        "expected": "one title UPDATE with the V4 triggers (revision +1, one cache_invalidation_outbox row), identity DEFAULT",
+        "observed": "n 800, latency p50 1.905 ms p95 14.695 ms, WAL p50 576 B (mean 587.5), rows after {\"domainOutboxRowsDelta\":0,\"revisionDelta\":250,\"cacheOutboxRowsDelta\":250,\"seatsTakenDelta\":0,\"transactionsRun\":250}"
+      },
+      {
+        "id": "SCRATCH_META_FULL",
+        "expected": "the production shape: triggers + REPLICA IDENTITY FULL",
+        "observed": "n 800, latency p50 3.208 ms p95 37.603 ms, WAL p50 744 B (mean 759), rows after {\"domainOutboxRowsDelta\":0,\"revisionDelta\":250,\"cacheOutboxRowsDelta\":250,\"seatsTakenDelta\":0,\"transactionsRun\":250}"
+      },
+      {
+        "id": "INCREMENT_registration_BARE_to_OUTBOX",
+        "expected": "difference of medians, bootstrap 95 % interval, Mann-Whitney",
+        "observed": "latency 1.703 ms (CI 1.269..2.289, p 1.92e-24, b slower; per-round differences [0.192,0.58,1.704,3.888] ms); WAL median 1000 B, mean 1009.2 B"
+      },
+      {
+        "id": "INCREMENT_registration_OUTBOX_to_TRIGGERS",
+        "expected": "difference of medians, bootstrap 95 % interval, Mann-Whitney",
+        "observed": "latency -0.248 ms (CI -0.882..0.243, p 0.006, not resolved; per-round differences [1.102,-0.09,15.384,-3.029] ms); WAL median 0 B, mean 257.5 B"
+      },
+      {
+        "id": "INCREMENT_registration_TRIGGERS_to_FULL",
+        "expected": "difference of medians, bootstrap 95 % interval, Mann-Whitney",
+        "observed": "latency 0.326 ms (CI -0.088..0.737, p 0.954, not resolved; per-round differences [-0.508,0.894,-15.979,-0.122] ms); WAL median 168 B, mean -83.5 B"
+      },
+      {
+        "id": "INCREMENT_metadata_BARE_to_TRIGGERS",
+        "expected": "difference of medians, bootstrap 95 % interval, Mann-Whitney",
+        "observed": "latency -0.739 ms (CI -1.398..-0.261, p 0.262, not resolved; per-round differences [-0.499,-7.816,2.808,0.294] ms); WAL median 232 B, mean 239 B"
+      },
+      {
+        "id": "INCREMENT_metadata_TRIGGERS_to_FULL",
+        "expected": "difference of medians, bootstrap 95 % interval, Mann-Whitney",
+        "observed": "latency 1.305 ms (CI 0.555..2.162, p 8.54e-11, pooled difference significant but the sign changes between rounds: not resolved (drift); per-round differences [0.231,10.057,1.342,-0.076] ms); WAL median 168 B, mean 171.4 B"
+      },
+      {
+        "id": "PART_A_REGISTRATIONS",
+        "expected": "100 accepted and confirmed; 1 change record each, all irrelevant",
+        "observed": "{\"accepted\":100,\"confirmed\":100,\"seatsTaken\":100,\"revisionBefore\":1,\"revisionAfter\":1,\"cacheOutboxRowsBefore\":1,\"cacheOutboxRowsAfter\":1,\"domainOutboxRows\":100,\"changeRecordsForTheEvent\":100,\"changeRecordsInTopic\":100,\"changeRecordsWithBeforeImage\":100,\"recordsWithRevisionUnchanged\":100,\"recordsWithSeatsChanged\":100,\"consumerApplied\":0,\"consumerIrrelevant\":100,\"consumerNoop\":0,\"fenceBefore\":1,\"fenceAfter\":1,\"changeRecordsPerRegistration\":1,\"walBytesPerRegistrationAttributed\":19155,\"walWholeWindow\":{\"lsn\":1916088,\"bytes\":1894157,\"records\":3654,\"fpi\":268,\"sec\":26.936},\"idleWalBytesPerSec\":22}"
+      },
+      {
+        "id": "PART_A_METADATA",
+        "expected": "40 updates, each one invalidation",
+        "observed": "{\"done\":40,\"revisionBefore\":1,\"revisionAfter\":41,\"cacheOutboxRowsBefore\":1,\"cacheOutboxRowsAfter\":41,\"changeRecordsForTheEvent\":40,\"consumerApplied\":40,\"consumerIrrelevant\":0,\"converged\":true,\"walBytesPerUpdateAttributed\":1985.6,\"walWholeWindow\":{\"lsn\":79664,\"records\":243,\"fpi\":7,\"sec\":10.885},\"changeRecordsPerUpdate\":1}"
+      }
+    ],
+    "faultInjection": [],
+    "observationWindow": null,
+    "alerts": [],
+    "notes": [
+      "Idle WAL rate 22 B/s (before 22, after 22; windows 20 s and 20 s).",
+      "Findings: see comparison.verdictNote and the invariants; no product change was needed or made unless a finding below says otherwise.",
+      "Load average of the lab host (1, 5, 15 min) at the start of the run: 7.63, 11.5, 13.19; at the end: 12.93, 15.31, 14.65.",
+      "Clock offset between the lab host and the activity-service JVM: 0 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+    ]
+  },
+  "syntheticEvents": [
+    {
+      "label": "E18 registrations",
+      "id": "567597ac-1601-4d4c-b0df-e123af78dcc0",
+      "capacity": 120
+    },
+    {
+      "label": "E18 metadata updates",
+      "id": "b63419fc-fecf-4c92-9dbb-c63088d01fb0",
+      "capacity": 50
+    }
+  ],
+  "http": {
+    "total": 100,
+    "byStatus": {
+      "202": 100
+    },
+    "infrastructureErrors": 0
+  },
+  "latency": null,
+  "invariants": [
+    {
+      "id": "SEAT_CHANGES_DO_NOT_ADVANCE_REVISION",
+      "name": "A seats_taken change never advances the revision",
+      "expected": "revision unchanged; every change record has before.revision = after.revision and a changed seats_taken; scratch TRIGGERS and FULL revision delta 0",
+      "observed": "revision 1 -> 1 after 100 registrations; 100 change records, 100 with a before image, 100 with revision unchanged, 100 with seats changed; scratch: revision delta 0 in every TRIGGERS/FULL run",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T22:40:17.735Z"
+    },
+    {
+      "id": "NO_UNNECESSARY_INVALIDATION",
+      "name": "Seat changes cause no cache invalidation",
+      "expected": "no cache outbox row, consumer applied delta 0, irrelevant delta = N, fence unchanged",
+      "observed": "cache outbox rows 1 -> 1; consumer applied +0, noop +0, irrelevant +100 (N 100); fence 1 -> 1; consumer caught up: true",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); activity-service lab state and application meters (per-replica before/after delta); Replica lab state endpoint (L1, L2, fence)",
+      "at": "2026-12-01T22:40:17.735Z"
+    },
+    {
+      "id": "METADATA_CHANGE_INVALIDATES_ONCE",
+      "name": "A metadata change invalidates exactly once",
+      "expected": "40 updates: revision +40, 40 cache outbox rows, 40 change records, consumer applied +40",
+      "observed": "revision +40, cache outbox +40, change records 40, applied +40, irrelevant +0, fence/L1 converged true; scratch: one revision and one outbox row per update",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container); activity-service lab state and application meters (per-replica before/after delta)",
+      "at": "2026-12-01T22:40:17.735Z"
+    },
+    {
+      "id": "OUTBOX_EVENT_FOR_EVERY_COMMIT",
+      "name": "One domain outbox row per confirmed registration",
+      "expected": "outbox rows = confirmed = 100",
+      "observed": "accepted 100, confirmed 100, seats_taken 100, domain outbox rows 100 (before 0), duplicate active 0",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T22:40:17.735Z"
+    },
+    {
+      "id": "AMPLIFICATION_MEASURED",
+      "name": "Change records and WAL per registration were measured",
+      "expected": "records per registration and WAL bytes per registration (idle baseline subtracted)",
+      "observed": "1 change record(s) per registration; 19155 WAL bytes per registration (whole window 1916088 B in 26.9 s, idle 22 B/s); per metadata update 1985.6 B and 1 record(s)",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro); Kafka (kafka-console-consumer / kafka-get-offsets in the broker container)",
+      "at": "2026-12-01T22:40:17.735Z"
+    },
+    {
+      "id": "OVERHEAD_MEASURED",
+      "name": "Latency and WAL per transaction measured for every scratch variant",
+      "expected": "every variant returned its sample in every round",
+      "observed": "registration:BARE n 800; registration:OUTBOX n 800; registration:TRIGGERS n 800; registration:FULL n 800; metadata:BARE n 800; metadata:TRIGGERS n 800; metadata:FULL n 800",
+      "result": "PASS",
+      "source": "activity-service lab endpoint (scratch schema)",
+      "at": "2026-12-01T22:40:17.735Z"
+    },
+    {
+      "id": "PRODUCTION_UNTOUCHED",
+      "name": "Only the scratch schema was used and it was dropped",
+      "expected": "group_events keeps REPLICA IDENTITY FULL and its enabled triggers; the scratch schema is gone",
+      "observed": "before: identity f, triggers 2; after: identity f, triggers 2, scratch schema dropped",
+      "result": "PASS",
+      "source": "PostgreSQL (read-only role perf_ro)",
+      "at": "2026-12-01T22:40:17.735Z"
+    }
+  ],
+  "kpis": {
+    "httpAccepted": 100,
+    "confirmedRegistrations": 100,
+    "expectedLogicalEvents": 100,
+    "committedOutboxRows": 100,
+    "physicalKafkaRecords": 100,
+    "cdcCapturedEvents": 140,
+    "fenceAdvancements": 40
+  },
+  "timeline": [
+    {
+      "at": "2026-12-01T22:31:45.524Z",
+      "tMs": 3676,
+      "label": "live group_events: REPLICA IDENTITY FULL, 2 enabled user triggers"
+    }
+  ],
+  "observations": [
+    "Idle WAL rate 22 B/s (before 22, after 22; windows 20 s and 20 s).",
+    "Findings: see comparison.verdictNote and the invariants; no product change was needed or made unless a finding below says otherwise.",
+    "Load average of the lab host (1, 5, 15 min) at the start of the run: 7.63, 11.5, 13.19; at the end: 12.93, 15.31, 14.65.",
+    "Clock offset between the lab host and the activity-service JVM: 0 ms (+-1 ms, best of 7 round trips). Lab-host timestamps used for latencies are corrected by it; container-side timestamps (source.ts_ms, Kafka record time, application meters) share one Docker VM clock."
+  ],
+  "samples": [],
+  "grafana": {
+    "from": 1796164296847,
+    "to": 1796164832992
+  },
+  "limitations": [
+    "Single-machine run: the lab, the Docker VM, Kafka, Kafka Connect/Debezium, PostgreSQL, Redis, both activity-service replicas and notification-service share one laptop. Numbers characterise this machine, not production scale.",
+    "Kafka CLI tools run inside the broker container (a JVM start takes seconds on this host), so Kafka evidence is read after the measured interval, never inside it; Kafka timestamps are record timestamps, not consumer-observed times.",
+    "Latencies that combine lab-host timestamps with database or application timestamps are corrected by a measured clock offset (reported with its uncertainty); container-side timestamps share one Docker VM clock. A negative or implausible interval is reported as measured, never clipped.",
+    "Other work on the same stack (another lab run, the demo) can add CDC records or registrations during an experiment; counters are therefore compared against the exact expectation of the experiment and an unexplained surplus is INCONCLUSIVE, not PASS.",
+    "Synthetic resources only: events with the title prefix ED- created through the real admin API and cancelled at the end; no reset of global data.",
+    "Part B is a lab-only reproduction: the same statements as RegistrationFulfillmentService (insert PENDING, reserve a seat, confirm, insert the domain outbox row) run as separate transactions on scratch copies in the schema perflab_e18, through the activity-service's own connection pool. Latency is measured in that JVM around each transaction (database-side cost plus the JDBC round trips on the Docker network, without HTTP, Redis or the stream) and is labelled so; it is not the registration latency a user sees.",
+    "The trigger bodies and trigger definitions of the scratch tables are read from the LIVE database catalog (pg_get_*def) and recreated in the scratch schema, so they cannot drift from the migrations; the scratch table has no foreign keys and a single hot event row (the same row every registration updates in production).",
+    "WAL per transaction is the difference of pg_current_wal_insert_lsn() around each transaction. A transaction that is the first to touch a page after a checkpoint also writes a full-page image (8 KB); the medians are robust to that, the means are not, both are reported, and 50 warm-up transactions per call are discarded.",
+    "Part A WAL per registration is the whole PostgreSQL INSTANCE's WAL growth during the run minus an idle baseline measured twice (before and after): it therefore includes the downstream consumer's writes to notification_db (inbox, projection, intent) and any full-page images written because a checkpoint fell inside the window, so it is an upper bound of the activity-service's own share. Part B isolates that share (activity transaction only).",
+    "pg_stat_statements is not installed; 'statements' are counted from the application's SQL (4 per registration transaction, 1 per metadata update) plus the trigger-internal statements the scratch run observes (rows written to the outboxes), not from a statement-level profiler.",
+    "REPLICA IDENTITY is switched only on the scratch copy. The WAL cost of FULL on the real group_events table is therefore inferred from the scratch difference (TRIGGERS to FULL), not from toggling production.",
+    "No optimisation of the product was made or needed on the evidence of this run (see the result's findings)."
+  ],
+  "measurementGaps": [],
+  "summary": "Part A: 100 registrations -> 1 change records each (consumer irrelevant +100, applied +0), revision 1->1, ~19155 WAL B each; 40 metadata updates -> revision +40, 40 outbox rows. Part B: registration p50 1.648 -> 3.427 ms, WAL p50 1632 -> 2800 B (BARE -> FULL)",
+  "log": [
+    {
+      "t": 25,
+      "level": "info",
+      "message": "reachability edge: UP (HTTP 200 in 6 ms)"
+    },
+    {
+      "t": 26,
+      "level": "info",
+      "message": "reachability keycloak: UP (HTTP 200 in 14 ms)"
+    },
+    {
+      "t": 26,
+      "level": "info",
+      "message": "reachability postgres: UP (pg_up = 1 (postgres-exporter, as perf_ro))"
+    },
+    {
+      "t": 26,
+      "level": "info",
+      "message": "reachability redis: UP (redis_up = 1 (redis-exporter PING))"
+    },
+    {
+      "t": 1757,
+      "level": "info",
+      "message": "streaming preflight (cache-cdc, outbox-cdc): streaming (attempt 1)"
+    },
+    {
+      "t": 1812,
+      "level": "info",
+      "message": "run 20261201-143141-e18-f0f3 (E18 Trigger overhead and amplification); replicas: replica-1, replica-2; clock offset lab-host to activity JVM: 0 ms (+-1)"
+    },
+    {
+      "t": 2226,
+      "level": "info",
+      "message": "users: 0 created, 100 reused"
+    },
+    {
+      "t": 2811,
+      "level": "info",
+      "message": "event \"E18 registrations\" created (capacity 120)"
+    },
+    {
+      "t": 3479,
+      "level": "info",
+      "message": "event \"E18 metadata updates\" created (capacity 50)"
+    },
+    {
+      "t": 3676,
+      "level": "info",
+      "message": "live group_events: REPLICA IDENTITY FULL, 2 enabled user triggers"
+    }
+  ]
+}

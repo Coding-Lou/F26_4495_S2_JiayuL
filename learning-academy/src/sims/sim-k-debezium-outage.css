@@ -1,0 +1,22 @@
+/* Playground K — Debezium outage and WAL retention. */
+.simk { display: flex; flex-direction: column; gap: 12px; }
+.simk-chart { width: 100%; height: auto; max-height: 220px; display: block; }
+.simk-bar { fill: var(--accent); transition: height 0.2s, y 0.2s; }
+.simk-bar.down { fill: var(--bad); opacity: 0.75; }
+.simk-lag { fill: var(--warn); opacity: 0.25; }
+.simk-line { stroke-width: 1; stroke-dasharray: 4 3; }
+.simk-line.cap { stroke: var(--bad); }
+.simk-line.crit { stroke: var(--bad); opacity: 0.6; }
+.simk-line.warn { stroke: var(--warn); }
+.simk-tick { font-size: 8px; fill: var(--muted); }
+.simk-legend { font-size: 0.8em; margin-top: 4px; }
+.simk-h4 { margin-top: 10px; }
+.simk-alerts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.85em; }
+.simk-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--border); vertical-align: middle; }
+.simk-alerts .al-pending .simk-dot { background: var(--warn); }
+.simk-alerts .al-firing { font-weight: 600; color: var(--bad); }
+.simk-alerts .al-firing .simk-dot { background: var(--bad); }
+.simk td.ok { color: var(--ok); }
+.simk td.warn { color: var(--warn); }
+.simk td.bad { color: var(--bad); }
+.reduced .simk * { transition: none !important; }

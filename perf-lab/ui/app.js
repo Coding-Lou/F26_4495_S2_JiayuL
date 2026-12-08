@@ -73,9 +73,10 @@
     var g = $("grafana-link"), url = hl && (hl.grafanaUrl || (hl.grafana && hl.grafana.url));
     if (url && /^https?:\/\//.test(url)) { g.href = url; g.hidden = false; } else g.hidden = true;
     var fb = $("fixture-banner");
-    fb.hidden = !isFixture();
-    if (isFixture()) fb.innerHTML = '<strong>DEV FIXTURE: NOT MEASURED.</strong> This page is served by the UI development fixture server. Every number, chart and verdict is invented sample data. Nothing was run against Redis, PostgreSQL or the Group Events service.';
-    document.body.classList.toggle("is-fixture", isFixture());
+    fb.hidden = !isFixture() && !S.fixtureActive;
+    if (S.fixtureActive && !isFixture()) fb.innerHTML = '<strong>ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN.</strong> The event-driven result on this page is hand-written sample data loaded through the ?fixture= parameter. Nothing was measured.';
+    else if (isFixture()) fb.innerHTML = '<strong>DEV FIXTURE: NOT MEASURED.</strong> This page is served by the UI development fixture server. Every number, chart and verdict is invented sample data. Nothing was run against Redis, PostgreSQL or the Group Events service.';
+    document.body.classList.toggle("is-fixture", isFixture() || !!S.fixtureActive);
     var act = $("active-run");
     if (S.live && S.live.running && !(S.ctx && S.ctx.id === S.live.scenarioId)) {
       act.hidden = false; u.clear(act);
@@ -97,6 +98,12 @@
     nav.appendChild(h("li", { class: "nav-sep", role: "separator" }));
     nav.appendChild(h("li", { class: "nav-group", role: "presentation", text: "Cache Performance and Consistency" }));
     PL.content.SIDEBAR_CACHE.forEach(function (s) { nav.appendChild(item("#/scenario/" + s[0], s[1], s[0])); });
+    nav.appendChild(h("li", { class: "nav-sep", role: "separator" }));
+    nav.appendChild(h("li", { class: "nav-group", role: "presentation", text: "Event-driven Architecture & CDC Reliability" }));
+    nav.appendChild(item("#/events/architecture", "Architecture Explorer"));
+    nav.appendChild(item("#/events/runner", "Experiment Runner"));
+    nav.appendChild(item("#/events/compare", "Compare event runs"));
+    PL.evc.EXPERIMENT_IDS.forEach(function (id) { nav.appendChild(item("#/scenario/" + id, (S.byId[id] && S.byId[id].title) || "Experiment " + id, id)); });
     nav.appendChild(h("li", { class: "nav-sep", role: "separator" }));
     nav.appendChild(item("#/history", "Test History"));
     nav.appendChild(item("#/architecture", "Architecture"));
@@ -233,8 +240,9 @@
     S.ctx = null; renderNav(); renderHeader(); setRecordedStrip(null);
     u.clear(main);
     document.title = "Performance & Reliability Lab";
-    if (S.apiUp === false && parts[0] !== "file") { main.appendChild(viewUnreachable()); main.focus(); return; }
-    if (S.apiUp === null && parts[0] !== "file") { main.appendChild(h("p", { class: "muted pad", text: "Connecting to the orchestrator…" })); return; }
+    S.fixtureActive = false;
+    if (S.apiUp === false && parts[0] !== "file" && parts[0] !== "fixture") { main.appendChild(viewUnreachable()); main.focus(); return; }
+    if (S.apiUp === null && parts[0] !== "file" && parts[0] !== "fixture") { main.appendChild(h("p", { class: "muted pad", text: "Connecting to the orchestrator…" })); return; }
     var v;
     switch (parts[0]) {
       case "scenario": v = viewScenario(parts[1] || "S01"); break;
@@ -243,6 +251,12 @@
       case "history": v = viewHistory(); break;
       case "compare": v = viewCompare(parts[1], parts[2]); break;
       case "architecture": v = viewArchitecture(parts[1]); break;
+      case "fixture": v = viewFixture(); break;
+      case "events":
+        if (parts[1] === "runner") v = viewEventsRunner(parts[2]);
+        else if (parts[1] === "compare") v = viewEventsCompare(parts[2], parts[3]);
+        else v = viewEventsArchitecture(parts[2]);
+        break;
       default: v = viewScenario("S01");
     }
     main.appendChild(v); main.scrollTop = 0; window.scrollTo(0, 0);
@@ -285,6 +299,13 @@
     var meta = metaOf(id), root = h("div", { class: "page" });
     document.title = id + " " + titleOf(id) + " | Performance & Reliability Lab";
     if (!meta && S.scenarios.length) {
+      if (PL.evc.isEventsId(id)) {
+        root.appendChild(h("p", { class: "eyebrow", text: id }));
+        root.appendChild(h("h1", { text: "Experiment " + id }));
+        root.appendChild(h("p", { class: "lead" }, u.badge("NOT RUN"), " Not exposed by the orchestrator yet: GET /api/scenarios has no descriptor for " + id + ", so it cannot be started and no result is shown."));
+        root.appendChild(h("p", null, h("a", { href: "#/events/runner" }, "Back to the Experiment Runner")));
+        return root;
+      }
       root.appendChild(h("h1", { text: "Unknown scenario" }));
       root.appendChild(h("p", { text: "The orchestrator does not define scenario " + id + "." }));
       return root;
@@ -614,7 +635,7 @@
       var rows = S.history.filter(function (r) { return !filter || scnId(r.scenario) === filter; });
       var f = h("div", { class: "panel btn-row" });
       var sel = h("select", { "aria-label": "Filter by scenario", onchange: function () { filter = sel.value; draw(); } }, h("option", { value: "", text: "All scenarios" }));
-      PL.content.SIDEBAR.concat(PL.content.SIDEBAR_CACHE).forEach(function (s) { sel.appendChild(h("option", { value: s[0], text: s[0] + " " + s[1] })); }); sel.value = filter;
+      PL.content.SIDEBAR.concat(PL.content.SIDEBAR_CACHE).forEach(function (s) { sel.appendChild(h("option", { value: s[0], text: s[0] + " " + s[1] })); }); PL.evc.EXPERIMENT_IDS.forEach(function (id) { sel.appendChild(h("option", { value: id, text: id + " " + eventTitle(id) })); }); sel.value = filter;
       var cmp = h("button", { class: "btn btn-primary", type: "button", disabled: "", onclick: function () { var k = Object.keys(checked).filter(function (x) { return checked[x]; }); location.hash = "#/compare/" + encodeURIComponent(k[0]) + "/" + encodeURIComponent(k[1]); } }, "Compare selected (2)");
       var reload = h("button", { class: "btn btn-secondary", type: "button", onclick: function () { loadHistory().then(draw); } }, "Refresh");
       f.appendChild(h("label", null, "Scenario ", sel)); f.appendChild(cmp); f.appendChild(reload); f.appendChild(fileOpener()); box.appendChild(f);
@@ -711,14 +732,140 @@
     return root;
   }
 
+  /* ---------- Event-driven Architecture & CDC Reliability (E01-E18) ---------- */
+  var FIXTURES = ["e05-pass", "e04-fail", "e08-inconclusive", "e11-null-stages", "e04-comparison", "e15-relay", "e15-cdc", "e17-faults"];
+  function eventIds() {
+    var ids = PL.evc.EXPERIMENT_IDS.slice();
+    S.scenarios.forEach(function (s) { if (PL.evc.isEventsId(s.id) && ids.indexOf(s.id) < 0) ids.push(s.id); });
+    return ids.sort();
+  }
+  function eventTitle(id) { var m = metaOf(id); return m && m.title ? m.title : id; }
+  function lastRunOf(id) {
+    var all = [];
+    (S.history || []).forEach(function (r) { if (scnId(r.scenario) === id) all.push({ r: r, src: "h" }); });
+    (S.recorded || []).forEach(function (r) { if ((scnId(r.scenario) || r.scenarioId) === id) all.push({ r: r, src: "r" }); });
+    all.sort(function (a, b) { return String(b.r.startedAt).localeCompare(String(a.r.startedAt)); });
+    return all[0] || null;
+  }
+  function eventRuns(id) {
+    var out = [];
+    (S.history || []).forEach(function (r) { if (PL.evc.isEventsId(scnId(r.scenario)) && (!id || scnId(r.scenario) === id)) out.push({ key: "h~" + r.runId, r: r, label: "History" }); });
+    (S.recorded || []).forEach(function (r) { var sid = scnId(r.scenario) || r.scenarioId; if (PL.evc.isEventsId(sid) && (!id || sid === id)) out.push({ key: "r~" + (r.runId || r.id), r: r, label: "Recorded" }); });
+    return out;
+  }
+  function paramSummary(meta) {
+    var p = (meta && meta.params) || [];
+    return p.length ? p.map(function (x) { return x.name + (x.min != null && x.max != null ? " " + x.min + "-" + x.max : "") + (x.unit ? " " + x.unit : ""); }).join(", ") : null;
+  }
+  function faultsOf(meta) {
+    var f = meta && meta.faults; if (!f || !f.length) return null;
+    return f.map(function (x) { return typeof x === "string" ? x : (x.component ? x.component + ": " : "") + (x.action || x.name || u.fmtAny(x)); }).join("; ");
+  }
+
+  function viewEventsArchitecture(exp) {
+    S.ctx = null;
+    var root = h("div", { class: "page" });
+    root.appendChild(h("header", { class: "page-head" }, h("p", { class: "eyebrow", text: "Event-driven Architecture & CDC Reliability" }), h("h1", { text: "Architecture Explorer" }),
+      h("p", { class: "lead", text: "Both pipelines of the event-driven design: CDC cache invalidation (Pipeline A) and domain events through the transactional outbox (Pipeline B). Click a component to inspect it." })));
+    PL.ea.create(root, { exp: exp && PL.evc.isEventsId(exp) ? exp : "", titleOf: eventTitle });
+    return root;
+  }
+
+  function viewEventsRunner(sel) {
+    S.ctx = null;
+    var root = h("div", { class: "page" });
+    root.appendChild(h("header", { class: "page-head" }, h("p", { class: "eyebrow", text: "Event-driven Architecture & CDC Reliability" }), h("h1", { text: "Experiment Runner" }),
+      h("p", { class: "lead", text: "E01 to E18. Select an experiment to set its parameters (within the bounds the orchestrator enforces), start it, follow its stage and stop it. Faults are injected only by the experiments themselves; nothing here accepts a command." })));
+    var liveBar = h("p", { class: "ea-liveline", role: "status" }); root.appendChild(liveBar);
+    function liveUpd() {
+      if (!root.isConnected) { PL.evlive.unsubscribe(liveUpd); return; }
+      var ls = PL.evlive.state; liveBar.className = "ea-liveline " + (ls.status === "ok" ? "ok" : "na");
+      liveBar.textContent = ls.status === "ok" ? "Live instrumentation connected (GET /api/events/live, " + Object.keys(ls.byKey).length + " components reported)." : ls.status === "unknown" ? "Live instrumentation: reading..." : "Live instrumentation unavailable: " + (ls.error || "no observation") + ".";
+    }
+    PL.evlive.start(liveUpd); liveUpd();
+    var tbl = h("table", { class: "data ev-runner" }, h("thead", null, h("tr", null, ["Experiment", "Last result", "Why not run / notes", "Parameters (bounds)", "Declared faults", ""].map(function (c) { return h("th", { scope: "col", text: c }); }))));
+    var tb = h("tbody");
+    eventIds().forEach(function (id) {
+      var meta = metaOf(id), last = lastRunOf(id), live = S.live && S.live.scenarioId === id ? S.live : null;
+      var notRun = !meta || meta.implemented === false || meta.status === "NOT RUN";
+      var st = live && live.state ? live.state : last ? last.r.status : "NOT RUN";
+      var reason = !meta ? "Not exposed by the orchestrator yet (no descriptor in /api/scenarios)." : (meta.notRunReason || meta.reason || (notRun ? "Marked not implemented by the orchestrator." : last ? "" : "No recorded run yet."));
+      tb.appendChild(h("tr", { class: id === sel ? "ev-sel" : "" }, h("th", { scope: "row" }, h("a", { href: "#/events/runner/" + id }, id), " ", h("span", { text: meta && meta.title && meta.title !== id ? meta.title : "" })),
+        h("td", null, u.badge(st), last && !live ? h("div", { class: "small muted", text: u.fmtTime(last.r.startedAt) + (last.src === "r" ? " (recorded)" : "") }) : null), h("td", { text: reason }),
+        h("td", { class: "small", text: paramSummary(meta) || "n/a" }), h("td", { class: "small", text: faultsOf(meta) || (meta ? "none declared by the descriptor" : "n/a") }),
+        h("td", null, h("a", { class: "btn btn-secondary", href: "#/events/runner/" + id, "aria-label": "Select experiment " + id }, id === sel ? "Selected" : "Select"))));
+    });
+    tbl.appendChild(tb); root.appendChild(h("div", { class: "table-scroll panel" }, tbl));
+    if (sel && PL.evc.isEventsId(sel)) {
+      var wrap = h("div", { class: "ev-embed" }, metaOf(sel) ? h("h2", { text: sel + " " + eventTitle(sel) }) : null);
+      var sv = viewScenario(sel); sv.classList.remove("page"); sv.classList.add("ev-embedded");
+      var hd = sv.querySelector(".page-head"); if (hd) hd.remove();
+      wrap.appendChild(sv); root.appendChild(wrap);
+    } else root.appendChild(h("p", { class: "muted", text: "Select an experiment above." }));
+    return root;
+  }
+
+  function loadRunByKey(key) {
+    var p = String(key || "").split("~"), id = p.slice(1).join("~");
+    return (p[0] === "r" ? api.recordedRun(id) : api.run(id));
+  }
+  function viewEventsCompare(ka, kb) {
+    S.ctx = null;
+    var root = h("div", { class: "page" });
+    root.appendChild(h("header", { class: "page-head" }, h("p", { class: "eyebrow", text: "Event-driven Architecture & CDC Reliability" }), h("h1", { text: "Compare event runs" }),
+      h("p", { class: "lead", text: "Select two runs of the same experiment: before and after, inbox versus unsafe baseline, relay versus CDC, trigger overhead. Differences use only values present in both runs." })));
+    var runs = eventRuns(null), selA = h("select", { "aria-label": "Run A" }), selB = h("select", { "aria-label": "Run B" });
+    function fill(sel, cur) { sel.appendChild(h("option", { value: "", text: runs.length ? "Select a run..." : "No event runs recorded yet" })); runs.forEach(function (x) { sel.appendChild(h("option", { value: x.key, text: x.label + " · " + scnId(x.r.scenario || x.r.scenarioId) + " · " + (x.r.status || "") + " · " + u.fmtTime(x.r.startedAt) })); }); sel.value = cur || ""; }
+    fill(selA, ka); fill(selB, kb);
+    var out = h("div", { class: "ev-cmp-out" });
+    var go = h("button", { class: "btn btn-primary", type: "button", onclick: function () { if (selA.value && selB.value) location.hash = "#/events/compare/" + encodeURIComponent(selA.value) + "/" + encodeURIComponent(selB.value); } }, "Compare");
+    root.appendChild(h("div", { class: "panel btn-row" }, h("label", null, "Run A ", selA), h("label", null, "Run B ", selB), go));
+    root.appendChild(out);
+    if (ka && kb) {
+      out.appendChild(h("p", { class: "muted", text: "Loading both runs..." }));
+      Promise.all([loadRunByKey(ka), loadRunByKey(kb)]).then(function (r) {
+        u.clear(out);
+        if (scnId(r[0].scenario) !== scnId(r[1].scenario)) { out.appendChild(h("p", { class: "err", text: "These runs belong to different experiments (" + scnId(r[0].scenario) + " and " + scnId(r[1].scenario) + ") and cannot be compared." })); return; }
+        var host = h("div"); out.appendChild(host); PL.ec.runs(host, r[0], r[1]);
+      }, function (e) { u.clear(out); out.appendChild(h("p", { class: "err", text: "Could not load the runs: " + e.message })); });
+    }
+    return root;
+  }
+
+  /* Dev-only: ?fixture=<name>[,<name>] shows hand-written fixtures. Never listed as recorded, never saved. */
+  function fixtureNames() { var m = /[?&]fixture=([^&#]*)/.exec(location.search); return m ? decodeURIComponent(m[1]).split(",").filter(function (x) { return /^[a-z0-9-]+$/.test(x); }) : []; }
+  function viewFixture() {
+    S.ctx = null; S.fixtureActive = true; renderHeader();
+    var names = fixtureNames(), root = h("div", { class: "page ev-fixture" });
+    root.appendChild(h("header", { class: "page-head" }, h("p", { class: "eyebrow", text: "dev fixture" }), h("h1", { text: "ILLUSTRATIVE FIXTURE, NOT A RECORDED RUN" }),
+      h("p", { class: "lead", text: "Hand-written sample data that follows docs/performance-lab/EVENTS_RESULT_SCHEMA.md. Loaded only through the ?fixture= URL parameter; never part of the recorded runs." })));
+    var chips = h("div", { class: "chips", role: "group", "aria-label": "Fixtures" });
+    FIXTURES.forEach(function (f) { chips.appendChild(h("a", { class: "chip", href: "?fixture=" + f + "#/fixture", "aria-current": names.length === 1 && names[0] === f ? "true" : null }, f)); });
+    chips.appendChild(h("a", { class: "chip", href: "?fixture=e15-relay,e15-cdc#/fixture" }, "compare e15-relay with e15-cdc"));
+    root.appendChild(chips);
+    var box = h("div"); root.appendChild(box);
+    if (!names.length) { box.appendChild(h("p", { class: "muted", text: "Choose a fixture above." })); return root; }
+    Promise.all(names.slice(0, 2).map(function (n) { return fetch("dev/fixtures/" + n + ".json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("fixture " + n + " not found"); return r.json(); }); })).then(function (rs) {
+      if (rs.length === 2) { if (scnId(rs[0].scenario) !== scnId(rs[1].scenario)) { box.appendChild(h("p", { class: "err", text: "Different experiments cannot be compared." })); return; } var hh = h("div"); box.appendChild(hh); PL.ec.runs(hh, rs[0], rs[1]); return; }
+      var r = rs[0], id = scnId(r.scenario), meta = metaOf(id) || { id: id, title: r.scenario.title, params: [], invariants: [] };
+      box.appendChild(h("p", { class: "lead" }, u.badge(r.status, { big: true }), " " + id + " " + (r.scenario.title || "")));
+      var rr = h("div", { class: "results recorded" }); box.appendChild(rr);
+      PL.rv.create(rr, { scenarioId: id, meta: meta }).update({ meta: meta, scenarioId: id, state: r.status, running: false, kpis: r.kpis || {}, samples: [], result: r, log: r.log || [], live: false }, { force: true });
+    }, function (e) { box.appendChild(h("p", { class: "err", text: "Could not load the fixture: " + e.message })); });
+    return root;
+  }
+
   /* ---------- boot ---------- */
   function boot() {
+    if (fixtureNames().length && !/^#\/fixture/.test(location.hash)) location.hash = "#/fixture";
     renderNav(); renderHeader();
     window.addEventListener("hashchange", route);
+    if (fixtureNames().length) route(); /* fixtures need no orchestrator */
     poll().then(function () { return loadHistory(); }).then(function () { if (S.apiUp) pickUpCurrent(); route(); });
     setInterval(poll, 3000);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") { var t = document.querySelector(".chart-tip"); if (t) t.hidden = true; } });
   }
-  PL.app = { state: S, route: route };
+  function grafanaFor(result, scn) { var w = runWindow(result); return grafanaHref(scn || scnId(result.scenario), w[0], w[1]); }
+  PL.app = { state: S, route: route, grafanaFor: grafanaFor };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
