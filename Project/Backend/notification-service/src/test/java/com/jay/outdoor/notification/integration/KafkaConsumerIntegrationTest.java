@@ -53,7 +53,8 @@ class KafkaConsumerIntegrationTest extends AbstractKafkaTest {
                     new org.apache.kafka.common.TopicPartition(TOPIC, 2), org.apache.kafka.clients.admin.OffsetSpec.latest()))
                     .all();
             try {
-                return end.get().entrySet().stream()
+                // Bounded: an unreachable broker must fail this wait, not block the test run forever.
+                return end.get(5, java.util.concurrent.TimeUnit.SECONDS).entrySet().stream()
                         .allMatch(en -> en.getValue().offset() == 0 || committed(TOPIC, en.getKey().partition()) >= en.getValue().offset());
             } catch (Exception e) {
                 return false;

@@ -89,6 +89,16 @@ abstract class AbstractKafkaTest {
 
     @BeforeEach
     void healthyConsumer() {
+        // TopicProvisioner works asynchronously (ADR-8) and the test broker cannot auto-create topics,
+        // so a test that publishes before provisioning finished would time out on producer metadata.
+        Eventually.await("the topics are provisioned", () -> {
+            try {
+                return admin().describeTopics(List.of(TOPIC, DLT)).allTopicNames()
+                        .get(5, java.util.concurrent.TimeUnit.SECONDS).size() == 2;
+            } catch (Exception e) {
+                return false;
+            }
+        });
         faults.arm(FaultMode.NONE, 0);
         strategy.set(ConsumerMode.INBOX);
         MessageListenerContainer container = container();
@@ -138,7 +148,7 @@ abstract class AbstractKafkaTest {
     static long committed(String topic, int partition) {
         try {
             Map<TopicPartition, OffsetAndMetadata> offsets = admin().listConsumerGroupOffsets(GROUP)
-                    .partitionsToOffsetAndMetadata().get();
+                    .partitionsToOffsetAndMetadata().get(15, java.util.concurrent.TimeUnit.SECONDS);
             OffsetAndMetadata offset = offsets.get(new TopicPartition(topic, partition));
             return offset == null ? -1 : offset.offset();
         } catch (Exception e) {
